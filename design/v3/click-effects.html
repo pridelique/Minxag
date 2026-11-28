@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>minxag ver.3 — click effects</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Griffy&family=Princess+Sofia&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink:#3E2620; --ink-2:#6B4A40; --paper:#FBF3E4; --white:#FFFDF8; --rose:#E8A3B8; --rose-soft:#F6D9E1; --pink:#D94A86; --chartreuse:#CDD36A; --chartreuse-soft:#EEF0C6; --olive:#6E7B3C; --cherry:#C2333B; --butter:#F3E3A6; --cobalt:#2F4BB5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'DM Sans', system-ui, sans-serif; color: var(--ink);
+    background: linear-gradient(90deg, rgba(205,211,106,.42) 50%, transparent 0) 0 0/32px 32px, linear-gradient(rgba(205,211,106,.42) 50%, transparent 0) 0 0/32px 32px, #F4F3DA; min-height: 100vh; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-family: 'Minx Title', 'Princess Sofia', cursive; font-weight: 400; font-size: 52px; margin: 0; }
+  .lead { color: var(--ink-2); margin: 6px 0 26px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
+  .tile { position: relative; height: 190px; border: 1px solid rgba(62,38,32,.42); border-radius: 14px; background: var(--white); cursor: pointer; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; user-select: none; transition: box-shadow .15s; box-shadow: 0 10px 22px -16px rgba(62,38,32,.5); font: inherit; color: inherit; text-align: left; }
+  .tile:nth-child(4n+1) { background: var(--rose-soft); } .tile:nth-child(4n+2) { background: var(--chartreuse-soft); } .tile:nth-child(4n+3) { background: #F8EDC6; }
+  .tile.chosen { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .tile b { font-family: 'Griffy', serif; font-weight: 400; font-size: 21px; }
+  .tile span.n { font-size: 12px; color: var(--ink-2); font-weight: 700; }
+  .tile p { margin: 0; font-size: 13px; color: var(--ink-2); }
+  .tile .try { align-self: center; font-size: 12px; color: var(--ink-2); opacity: .8; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 22px; background: var(--ink); color: var(--paper); border-radius: 12px; font-size: 14px; }
+  .bar strong { color: var(--chartreuse); }
+  /* effect pieces */
+  .fx { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 999; will-change: transform, opacity; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Click effects</h1>
+  <p class="lead">Click a card to try it — and then click anywhere on the page: the chosen one follows you everywhere. Tell me the number you like.</p>
+  <div class="bar">Chosen: <strong id="chosen">1 · Sticker pop</strong></div>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const C = { ink:'#3E2620', rose:'#E8A3B8', pink:'#D94A86', chart:'#CDD36A', olive:'#6E7B3C', cherry:'#C2333B', butter:'#F3E3A6', cobalt:'#2F4BB5', white:'#FFFDF8' };
+const PAL = [C.rose, C.pink, C.chart, C.olive, C.cherry, C.butter];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+function piece(x, y, html, style = '') {
+  const el = document.createElement('div');
+  el.className = 'fx';
+  el.style.cssText = `transform:translate(${x}px,${y}px);${style}`;
+  el.innerHTML = html;
+  document.body.appendChild(el);
+  return el;
+}
+function run(el, frames, opts) { const a = el.animate(frames, { easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards', ...opts }); a.onfinish = () => el.remove(); }
+const at = (x, y, extra = '') => `translate(${x}px,${y}px) ${extra}`;
+
+const heart = (c, s) => `<svg width="${s}" height="${s}" viewBox="0 0 48 48"><path d="M24 41S6 30 6 17.5C6 11.2 10.8 7 16 7c3.6 0 6.4 2 8 4.8C25.6 9 28.4 7 32 7c5.2 0 10 4.2 10 10.5C42 30 24 41 24 41z" fill="${c}"/></svg>`;
+const star = (c, s) => `<svg width="${s}" height="${s}" viewBox="0 0 48 48"><path d="M24 4l5.8 12.6 13.7 1.5-10.2 9.3 2.9 13.5L24 34l-12.2 6.9 2.9-13.5L4.5 18.1l13.7-1.5z" fill="${c}" stroke="${c}" stroke-width="4" stroke-linejoin="round"/></svg>`;
+const sparkle = (c, s) => `<svg width="${s}" height="${s}" viewBox="0 0 48 48"><path d="M24 3c1.6 10.6 4.7 14 18 21-13.3 7-16.4 10.4-18 21-1.6-10.6-4.7-14-18-21 13.3-7 16.4-10.4 18-21z" fill="${c}"/></svg>`;
+const STICKERS = ['star-pink', 'star-dots', 'bow-brown', 'button', 'eight-ball', 'heart-key'];
+
+// Burst helper: n pieces fly outwards from (x, y)
+function burst(x, y, n, make, { dist = [26, 54], size = [10, 16], dur = [520, 760], spin = 180, gravity = 0 } = {}) {
+  for (let i = 0; i < n; i++) {
+    const s = rnd(...size), a = (i / n) * Math.PI * 2 + rnd(-.35, .35), d = rnd(...dist);
+    const el = piece(0, 0, make(s, i), `width:${s}px;height:${s}px;margin:${-s / 2}px 0 0 ${-s / 2}px`);
+    const dx = Math.cos(a) * d, dy = Math.sin(a) * d, r = rnd(-spin, spin);
+    run(el, [
+      { transform: at(x, y, 'scale(.3) rotate(0deg)'), opacity: 1 },
+      { transform: at(x + dx * .8, y + dy * .8, `scale(1) rotate(${r * .7}deg)`), opacity: 1, offset: .6 },
+      { transform: at(x + dx, y + dy + gravity, `scale(.6) rotate(${r}deg)`), opacity: 0 },
+    ], { duration: rnd(...dur) });
+  }
+}
+
+const EFFECTS = [
+  { name: 'Sticker pop', desc: 'One of the real ver.3 stickers slaps down where you click, then peels away.', fn(x, y) {
+      const s = 40, el = piece(0, 0, `<img src="/v3/stickers/${pick(STICKERS)}.png" style="width:${s}px;height:${s}px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(62,38,32,.25))">`, `margin:${-s / 2}px 0 0 ${-s / 2}px`);
+      const r = rnd(-20, 20);
+      run(el, [
+        { transform: at(x, y, `scale(.2) rotate(${r - 40}deg)`), opacity: 0 },
+        { transform: at(x, y, `scale(1.15) rotate(${r}deg)`), opacity: 1, offset: .25 },
+        { transform: at(x, y, `scale(1) rotate(${r}deg)`), opacity: 1, offset: .7 },
+        { transform: at(x, y - 10, `scale(.9) rotate(${r + 12}deg)`), opacity: 0 },
+      ], { duration: 900, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+  } },
+  { name: 'Heart confetti', desc: 'Six little hearts in rose, hot pink and cherry.', fn(x, y) {
+      burst(x, y, 6, (s) => heart(pick([C.rose, C.pink, C.cherry]), s), { size: [9, 15], gravity: 10 });
+  } },
+  { name: 'Polka dots', desc: 'Round dots in the whole palette, like the polka bag.', fn(x, y) {
+      burst(x, y, 8, (s) => `<div style="width:${s}px;height:${s}px;border-radius:50%;background:${pick(PAL)}"></div>`, { size: [5, 10], dist: [20, 44], spin: 0 });
+  } },
+  { name: 'Washi tape', desc: 'A small strip of themed tape is stuck on, then fades.', fn(x, y) {
+      const tapes = [
+        `linear-gradient(90deg,rgba(232,163,184,.7) 50%,transparent 0) 0 0/8px 8px,linear-gradient(rgba(232,163,184,.7) 50%,rgba(255,253,248,.85) 0) 0 0/8px 8px`,
+        `radial-gradient(circle,rgba(62,38,32,.8) 1.4px,transparent 1.8px) 0 0/8px 8px,${C.butter}`,
+        `repeating-linear-gradient(90deg,${C.chart} 0 5px,rgba(255,253,248,.9) 5px 9px)`,
+      ];
+      const el = piece(0, 0, '', `width:56px;height:16px;margin:-8px 0 0 -28px;background:${pick(tapes)};box-shadow:0 1px 1px rgba(62,38,32,.15);clip-path:polygon(0 8%,4% 0,8% 10%,12% 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)`);
+      const r = rnd(-14, 14);
+      run(el, [
+        { transform: at(x, y, `rotate(${r}deg) scaleX(0)`), transformOrigin: 'left', opacity: 1 },
+        { transform: at(x, y, `rotate(${r}deg) scaleX(1)`), opacity: 1, offset: .3 },
+        { transform: at(x, y, `rotate(${r}deg) scaleX(1)`), opacity: 1, offset: .75 },
+        { transform: at(x, y - 6, `rotate(${r + 6}deg) scaleX(1)`), opacity: 0 },
+      ], { duration: 900 });
+  } },
+  { name: 'Stitch ring', desc: 'A dashed sewing-stitch circle spins outwards.', fn(x, y) {
+      const el = piece(0, 0, `<svg width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="none" stroke="${C.ink}" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round"/></svg>`, 'margin:-30px 0 0 -30px');
+      run(el, [{ transform: at(x, y, 'scale(.2) rotate(0)'), opacity: 1 }, { transform: at(x, y, 'scale(1) rotate(90deg)'), opacity: 0 }], { duration: 650 });
+  } },
+  { name: 'Lace ring', desc: 'A scalloped lace doily blooms and fades.', fn(x, y) {
+      let d = ''; for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; d += `<circle cx="${30 + Math.cos(a) * 22}" cy="${30 + Math.sin(a) * 22}" r="5.2"/>`; }
+      const el = piece(0, 0, `<svg width="60" height="60" viewBox="0 0 60 60"><g fill="${C.white}" stroke="${C.rose}" stroke-width="1.2">${d}</g><circle cx="30" cy="30" r="21" fill="${C.white}"/><circle cx="30" cy="30" r="16" fill="none" stroke="${C.rose}" stroke-width="1" stroke-dasharray="2 3"/></svg>`, 'margin:-30px 0 0 -30px;filter:drop-shadow(0 2px 2px rgba(62,38,32,.15))');
+      run(el, [{ transform: at(x, y, 'scale(.1) rotate(-30deg)'), opacity: 1 }, { transform: at(x, y, 'scale(.9) rotate(0)'), opacity: 1, offset: .45 }, { transform: at(x, y, 'scale(1.05) rotate(10deg)'), opacity: 0 }], { duration: 800 });
+  } },
+  { name: 'Sparkles', desc: 'Four-point sparkles in butter, chartreuse and rose.', fn(x, y) {
+      burst(x, y, 5, (s) => sparkle(pick([C.butter, C.chart, C.rose, C.pink]), s), { size: [10, 18], dist: [18, 40], spin: 90 });
+  } },
+  { name: 'Dotted stars', desc: 'Rounded stars like the pink polka stickers.', fn(x, y) {
+      burst(x, y, 5, (s) => star(pick([C.rose, C.pink, C.chart]), s), { size: [10, 17], dist: [22, 46] });
+  } },
+  { name: 'Ink blot', desc: 'A soft chocolate splat squishes in and shrinks away.', fn(x, y) {
+      let pts = ''; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, r = i % 2 ? rnd(9, 12) : rnd(13, 17); pts += `${i ? 'L' : 'M'}${20 + Math.cos(a) * r} ${20 + Math.sin(a) * r}`; }
+      const el = piece(0, 0, `<svg width="40" height="40" viewBox="0 0 40 40"><path d="${pts}Z" fill="${C.ink}" stroke="${C.ink}" stroke-width="5" stroke-linejoin="round" opacity=".85"/></svg>`, 'margin:-20px 0 0 -20px');
+      run(el, [{ transform: at(x, y, 'scale(.2)'), opacity: 1 }, { transform: at(x, y, 'scale(1.1,0.9)'), opacity: .9, offset: .25 }, { transform: at(x, y, 'scale(.95,1.05)'), opacity: .8, offset: .45 }, { transform: at(x, y, 'scale(.3)'), opacity: 0 }], { duration: 700 });
+      burst(x, y, 4, (s) => `<div style="width:${s}px;height:${s}px;border-radius:50%;background:${C.ink}"></div>`, { size: [3, 5], dist: [22, 32], spin: 0, dur: [400, 520] });
+  } },
+  { name: 'Gingham bits', desc: 'Tiny gingham squares tumble down like fabric scraps.', fn(x, y) {
+      const g = (c) => `linear-gradient(90deg,${c} 50%,transparent 0) 0 0/4px 4px,linear-gradient(${c} 50%,#FFFDF8 0) 0 0/4px 4px`;
+      burst(x, y, 6, (s) => `<div style="width:${s}px;height:${s}px;border-radius:1px;background:${g(pick(['rgba(232,163,184,.8)', 'rgba(205,211,106,.9)', 'rgba(194,51,59,.6)']))}"></div>`, { size: [8, 12], dist: [20, 40], spin: 300, gravity: 28, dur: [700, 900] });
+  } },
+  { name: 'Doodle lines', desc: 'Little hand-drawn comic lines pop out — quiet and minimal.', fn(x, y) {
+      const n = 7;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 360 + rnd(-8, 8);
+        const el = piece(0, 0, `<div style="width:10px;height:2px;border-radius:2px;background:${i % 2 ? C.pink : C.ink}"></div>`, 'margin:-1px 0 0 0');
+        run(el, [
+          { transform: at(x, y, `rotate(${a}deg) translateX(6px) scaleX(.2)`), opacity: 1 },
+          { transform: at(x, y, `rotate(${a}deg) translateX(14px) scaleX(1)`), opacity: 1, offset: .5 },
+          { transform: at(x, y, `rotate(${a}deg) translateX(22px) scaleX(.3)`), opacity: 0 },
+        ], { duration: 450 });
+      }
+  } },
+  { name: 'Matcha bubbles', desc: 'Chartreuse and olive bubbles drift up like a whisked matcha.', fn(x, y) {
+      for (let i = 0; i < 6; i++) {
+        const s = rnd(5, 12), c = pick([C.chart, C.olive, '#E6E9AC']);
+        const el = piece(0, 0, `<div style="width:${s}px;height:${s}px;border-radius:50%;border:1.5px solid ${c};background:${i % 2 ? c : 'transparent'}"></div>`, `margin:${-s / 2}px 0 0 ${-s / 2}px`);
+        const dx = rnd(-22, 22), dy = rnd(-40, -70);
+        run(el, [{ transform: at(x, y, 'scale(.3)'), opacity: 1 }, { transform: at(x + dx * .6, y + dy * .6, 'scale(1)'), opacity: 1, offset: .6 }, { transform: at(x + dx, y + dy, 'scale(1.2)'), opacity: 0 }], { duration: rnd(700, 1000), delay: i * 40, easing: 'ease-out' });
+      }
+  } },
+];
+
+// Mixes of the shortlisted three (6 Lace ring, 8 Dotted stars, 9 Ink blot)
+const [lace, stars, blot] = [EFFECTS[5].fn, EFFECTS[7].fn, EFFECTS[8].fn];
+const fewStars = (x, y) => burst(x, y, 4, (s) => star(pick([C.rose, C.pink, C.chart]), s), { size: [8, 13], dist: [28, 44] });
+EFFECTS.push(
+  { name: 'Lace + stars', desc: 'Shortlist mix 6 + 8: the doily blooms and a few small stars fly off it.', fn(x, y) { lace(x, y); fewStars(x, y); } },
+  { name: 'Ink + stars', desc: 'Shortlist mix 9 + 8: a chocolate splat with pink stars bursting out.', fn(x, y) { blot(x, y); fewStars(x, y); } },
+  { name: 'Lace + ink', desc: 'Shortlist mix 6 + 9: a little ink blot sitting in the middle of a doily.', fn(x, y) { lace(x, y); setTimeout(() => blot(x, y), 80); } },
+  { name: 'Take turns', desc: 'Shortlist 6, 8 and 9 in rotation: each click shows the next one.', fn: (() => { let k = 0; return (x, y) => [lace, stars, blot][k++ % 3](x, y); })() },
+);
+
+let chosen = 0;
+const grid = document.getElementById('grid');
+EFFECTS.forEach((e, i) => {
+  const b = document.createElement('button');
+  b.className = 'tile' + (i === 0 ? ' chosen' : '');
+  b.innerHTML = `<div><span class="n">${i + 1}</span><br><b>${e.name}</b><p>${e.desc}</p></div><span class="try">Click to try</span>`;
+  b.addEventListener('pointerdown', (ev) => {
+    ev.stopPropagation();
+    chosen = i;
+    document.querySelectorAll('.tile').forEach((t, k) => t.classList.toggle('chosen', k === i));
+    document.getElementById('chosen').textContent = `${i + 1} · ${e.name}`;
+    if (!reduce) e.fn(ev.clientX, ev.clientY);
+  });
+  grid.appendChild(b);
+});
+document.addEventListener('pointerdown', (ev) => { if (!reduce) EFFECTS[chosen].fn(ev.clientX, ev.clientY); });
+</script>
+</body>
+</html>

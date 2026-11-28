@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>minxag lamplight preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@500;700&family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  /* ---------- Design tokens (single source) ---------- */
+  :root {
+    --umber: #3B2A1E;  --umber-2: #6A5444;
+    --oxblood: #8E3B2F; --oxblood-deep: #6B2A21;
+    --moss: #4F6B3A; --dusk: #2F5A5E; --lamp: #F2C46B;
+    --parchment: #F1E3C4; --parchment-hi: #FAF1DC; --page: #E9DCC0; --line: #D6C29C;
+    --font-display: 'Kaisei Decol', Georgia, serif;
+    --font-ui: 'Zen Maru Gothic', system-ui, sans-serif;
+    --font-hand: 'Klee One', 'Zen Maru Gothic', serif;
+    --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
+    --r-md: 14px; --r-lg: 22px;
+    --shadow: 0 2px 0 rgba(107,42,33,.10), 0 16px 32px -18px rgba(40,24,12,.55);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--umber); font: 16px/1.6 var(--font-ui); }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: var(--s-7) var(--s-5) 96px; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; }
+  .doc-title { font-size: 40px; line-height: 1.15; }
+  .doc-note { color: var(--umber-2); margin: var(--s-2) 0 0; max-width: 66ch; }
+  .sec { margin-top: 64px; }
+  .sec > h2 { font-size: 26px; }
+  .sec > p { color: var(--umber-2); margin: 4px 0 var(--s-5); max-width: 66ch; }
+
+  .art { position: relative; overflow: hidden; background: #4a3a2c; }
+  .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .card { background: var(--parchment); border-radius: var(--r-md); box-shadow: var(--shadow); }
+  .glass { background: rgba(250,241,220,.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: var(--shadow); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--oxblood); color: #FFF7EA; font: 700 15px var(--font-ui); box-shadow: 0 3px 0 var(--oxblood-deep); cursor: pointer; white-space: nowrap; transition: transform .15s ease, box-shadow .15s ease; }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--oxblood-deep); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--oxblood-deep); }
+  .btn:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+  .btn.ghost { background: var(--parchment-hi); color: var(--umber); box-shadow: 0 3px 0 var(--line); border: 1.5px solid var(--line); }
+  .btn.sm { min-height: 36px; padding: 0 16px; font-size: 14px; }
+  .chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; background: #E6D3AC; color: var(--umber); white-space: nowrap; margin-left: auto; }
+  .chip.vi { background: var(--oxblood); color: #FFF7EA; font-weight: 700; }
+  .box { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--moss); flex-shrink: 0; display: grid; place-items: center; background: var(--parchment-hi); }
+  .box.on { background: var(--moss); }
+  .box.on::after { content: ''; width: 9px; height: 5px; border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: rotate(-45deg) translate(1px,-1px); }
+  .row { display: flex; align-items: center; gap: var(--s-3); }
+  .between { justify-content: space-between; }
+  .item { display: flex; align-items: center; gap: var(--s-3); padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+  .item:last-child { border-bottom: 0; }
+  .done { text-decoration: line-through; color: var(--umber-2); }
+  .muted { color: var(--umber-2); font-size: 14px; }
+  .num { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .coin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFE7A8, var(--lamp) 60%, #C9963E); box-shadow: inset 0 -1px 0 rgba(0,0,0,.2); vertical-align: -3px; }
+  .bar { height: 8px; background: #DECBA4; border-radius: 99px; margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--moss); border-radius: 99px; }
+
+  /* App shell */
+  .shell { display: grid; grid-template-columns: 228px 1fr; border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow); background: var(--page); min-height: 720px; }
+  .side { background: var(--umber); color: #E2D2B4; padding: 22px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .brand { font-family: var(--font-display); font-size: 26px; color: var(--lamp); padding: 0 12px 18px; }
+  .nav { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 12px; font-size: 15px; }
+  .nav svg { width: 19px; height: 19px; flex-shrink: 0; }
+  .nav.on { background: rgba(242,196,107,.16); color: #FFF3D9; font-weight: 700; box-shadow: inset 3px 0 0 var(--lamp); }
+  .nav .tail { margin-left: auto; font-size: 12px; color: var(--lamp); font-weight: 700; }
+  .grp { font-size: 12px; color: #C4AF8C; padding: 16px 12px 4px; }
+  .main { position: relative; min-width: 0; }
+
+  /* Dashboard */
+  .dash-art { height: 350px; }
+  .dash-art img { object-position: 50% 30%; }
+  .dash-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 45%, var(--page) 100%); }
+  .dash-top { position: absolute; top: 24px; left: 28px; right: 28px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .greet { padding: 14px 20px; border-radius: var(--r-md); }
+  .greet h2 { font-size: 30px; line-height: 1.2; }
+  .dash-body { position: relative; margin-top: -118px; padding: 0 28px 28px; display: grid; gap: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .stat { padding: 16px 18px; }
+  .stat .v { font-size: 28px; line-height: 1.2; margin-top: 2px; }
+  .cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
+  .panel { padding: 20px; }
+  .panel h3 { font-size: 19px; margin-bottom: 6px; }
+  .quote { font-family: var(--font-hand); font-size: 19px; line-height: 1.6; margin: 0; }
+
+  /* Focus */
+  .focus { min-height: 720px; }
+  .focus .art { position: absolute; inset: 0; }
+  .focus .art img { object-position: 75% 50%; }
+  .focus .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20,12,6,.6), rgba(20,12,6,.15) 45%, transparent 70%); }
+  .timer { position: absolute; left: 32px; top: 50%; transform: translateY(-50%); width: min(390px, calc(100% - 48px)); padding: 24px 26px 26px; border-radius: 26px; }
+  .modes { display: inline-flex; background: #E3CFA6; border-radius: 99px; padding: 4px; gap: 2px; margin-bottom: 16px; }
+  .modes span { padding: 6px 16px; border-radius: 99px; font-size: 14px; color: var(--umber-2); }
+  .modes .on { background: var(--parchment-hi); color: var(--umber); font-weight: 700; }
+  .bubble { font-family: var(--font-hand); font-size: 17px; background: var(--parchment-hi); border: 1.5px solid var(--line); border-radius: 18px; padding: 12px 16px; position: relative; margin-bottom: 20px; }
+  .bubble small { display: block; font-family: var(--font-ui); font-size: 12px; color: var(--umber-2); }
+  .bubble::after { content: ''; position: absolute; left: 34px; bottom: -9px; width: 16px; height: 16px; background: var(--parchment-hi); border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); transform: rotate(45deg); }
+  .clock { font-size: 64px; line-height: 1; }
+  .acts { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .today-pill { position: absolute; right: 24px; bottom: 24px; padding: 10px 16px; border-radius: 14px; font-size: 14px; }
+  .today-pill .num { font-size: 19px; margin-left: 6px; }
+  .lamp-glow { position: absolute; left: 62%; top: 22%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; background: radial-gradient(circle, rgba(255,214,130,.28), transparent 62%); mix-blend-mode: screen; pointer-events: none; animation: glow 5s ease-in-out infinite alternate; }
+  @keyframes glow { from { opacity: .6; transform: scale(.97); } to { opacity: 1; transform: scale(1.03); } }
+
+  /* Sign in */
+  .signin { border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow); }
+  .signin .art { height: 520px; }
+  .signin .art img { object-position: 30% 50%; }
+  .signin .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(270deg, rgba(20,12,6,.5), transparent 60%); }
+  .login { position: absolute; right: 6%; top: 50%; transform: translateY(-50%); width: min(340px, 88%); padding: 24px; border-radius: 22px; z-index: 1; }
+  .lbl { font-size: 13px; font-weight: 700; margin-top: 12px; display: block; }
+  .field { display: block; width: 100%; height: 42px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--parchment-hi); margin-top: 6px; padding: 0 12px; font: inherit; color: var(--umber); }
+  .field:focus { outline: 2px solid var(--dusk); outline-offset: 1px; }
+
+  /* Gallery */
+  .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+  .page { border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow); background: var(--page); display: flex; flex-direction: column; }
+  .page .art { height: 230px; }
+  .page .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 50%, var(--page)); }
+  .page .ui { position: relative; margin: -74px 16px 14px; padding: 16px 18px; }
+  .page .ui h3 { font-size: 20px; }
+  .page .why { padding: 0 20px 18px; margin: 0; font-size: 14px; color: var(--umber-2); }
+  .page .why b { color: var(--umber); }
+  .mini-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
+  .mini-cal i { aspect-ratio: 1; border-radius: 5px; background: #E3CFA6; font-style: normal; font-size: 11px; display: grid; place-items: center; color: var(--umber); }
+  .mini-cal i.on { background: var(--moss); color: #fff; }
+  .mini-cal i.l1 { background: #C3D3CD; } .mini-cal i.l2 { background: #4E7876; color: #fff; } .mini-cal i.l3 { background: var(--dusk); color: #fff; }
+  .mini-cal i.today { outline: 2px solid var(--oxblood); outline-offset: 1px; }
+  .tiles { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 10px; }
+  .tiles div { border-radius: 10px; min-height: 70px; background-size: cover; background-position: center; }
+  .letter { margin-top: 10px; padding: 12px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: repeating-linear-gradient(135deg, var(--parchment-hi) 0 10px, #EFDFBD 10px 20px); }
+  .seal { width: 28px; height: 28px; border-radius: 50%; background: var(--oxblood); color: #FFF0D6; display: grid; place-items: center; font-family: var(--font-display); font-size: 13px; flex-shrink: 0; box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }
+
+  @media (prefers-reduced-motion: reduce) { .lamp-glow { animation: none; } .btn { transition: none; } }
+  @media (max-width: 920px) {
+    .wrap { padding: 32px 16px 64px; }
+    .shell { grid-template-columns: 1fr; } .side { display: none; }
+    .stats { grid-template-columns: repeat(2, 1fr); } .cols, .gallery { grid-template-columns: 1fr; }
+    .dash-top { flex-direction: column; left: 16px; right: 16px; } .dash-body { padding: 0 16px 16px; }
+    .focus { min-height: 0; }
+    .focus .art { position: relative; height: 380px; }
+    .focus .art img { object-position: 80% 50%; }
+    .focus .art::after { background: linear-gradient(to bottom, transparent 55%, rgba(20,12,6,.5)); }
+    .timer { position: relative; left: auto; top: auto; transform: none; width: auto; margin: -80px 16px 16px; }
+    .clock { font-size: 52px; }
+    .today-pill { top: 16px; bottom: auto; right: 16px; }
+    .doc-title { font-size: 30px; }
+    .login { right: 50%; transform: translate(50%, -50%); }
+    .signin .art::after { background: rgba(20,12,6,.35); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="doc-title">minxag, by lamplight</h1>
+  <p class="doc-note">Twelve painted places in one world: dark wood, oxblood paint, moss, dusk-teal skies and warm lamplight. Text always sits on parchment cards so it stays readable over the paintings.</p>
+
+  <section class="sec">
+    <h2>Sign in</h2>
+    <p>An ivy-covered shop door at dusk, with a bell, a lantern and a black cat on the step. Arriving home.</p>
+    <div class="signin"><div class="art" data-art="signin">
+      <form class="login glass" onsubmit="return false">
+        <h3 style="font-size:26px">minxag</h3>
+        <p class="muted" style="margin:2px 0 4px">Sign in to continue.</p>
+        <label class="lbl">Name<input class="field" autocomplete="off"></label>
+        <label class="lbl">Password<input class="field" type="password" autocomplete="off"></label>
+        <button class="btn" style="width:100%;margin-top:18px">Sign in</button>
+        <p class="muted" style="text-align:center;margin:12px 0 0">New here? <a href="#" style="color:var(--dusk);font-weight:700">Create a profile</a></p>
+      </form>
+    </div></div>
+  </section>
+
+  <section class="sec">
+    <h2>Dashboard</h2>
+    <p>A sunny rooftop terrace with geraniums and a view to the sea. The brightest, most open scene, for a quick look at the whole day.</p>
+    <div class="shell">
+      <nav class="side" aria-label="Main">
+        <div class="brand">minxag</div>
+        <a class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Dashboard</a>
+        <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>Focus</a>
+        <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>To-do</a>
+        <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Calendar</a>
+        <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>Habits</a>
+        <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7"/></svg>Rewards<span class="tail">42</span></a>
+        <div class="grp">Keepsakes</div>
+        <a class="nav">Vision board</a><a class="nav">Countdowns</a><a class="nav">Letters</a><a class="nav">Notes</a>
+        <div class="grp"></div><a class="nav">Settings</a>
+      </nav>
+      <div class="main">
+        <div class="art dash-art" data-art="dashboard"></div>
+        <div class="dash-top">
+          <div class="greet glass"><h2>Good afternoon.</h2><p class="muted" style="margin:2px 0 0">Friday, 27 November 2026</p></div>
+          <button class="btn">Start focusing</button>
+        </div>
+        <div class="dash-body">
+          <div class="stats">
+            <div class="card stat"><div class="muted">Focus today</div><div class="v num">1h 15m</div><div class="bar"><i style="width:62%"></i></div></div>
+            <div class="card stat"><div class="muted">Streak</div><div class="v num">6 days</div></div>
+            <div class="card stat"><div class="muted">To-do completed</div><div class="v num">3 / 5</div></div>
+            <div class="card stat"><div class="muted">Coins</div><div class="v num"><span class="coin"></span> 42</div></div>
+          </div>
+          <div class="cols">
+            <div class="card panel"><h3>Today’s to-do</h3>
+              <div class="item"><span class="box on"></span><span class="done">Review lecture notes</span><span class="chip">Task</span></div>
+              <div class="item"><span class="box"></span>Submit the lab report<span class="chip vi">Very important</span></div>
+              <div class="item"><span class="box"></span>Read chapter 4<span class="chip">Task</span></div>
+              <div class="item"><span class="box"></span>Call the dentist<span class="chip">Others</span></div>
+            </div>
+            <div class="card panel">
+              <h3>Words for today</h3>
+              <p class="quote">“Well begun is half done.”</p>
+              <p class="muted" style="margin:0">Aristotle</p>
+              <h3 style="margin-top:16px">Habits</h3>
+              <div class="item"><span class="box on"></span>Focus for 2h<span class="chip">Automatic</span></div>
+              <div class="item"><span class="box"></span>Exercise for 30 minutes</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Focus</h2>
+    <p>A desk under one green lamp at night, with a tabby cat asleep in its light. The painting fills the page; the timer sits in the dark half so the lamp and the cat stay in view.</p>
+    <div class="shell">
+      <nav class="side" aria-label="Main">
+        <div class="brand">minxag</div>
+        <a class="nav">Dashboard</a>
+        <a class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>Focus<span class="tail">24:13</span></a>
+        <a class="nav">To-do</a><a class="nav">Calendar</a><a class="nav">Habits</a><a class="nav">Rewards</a>
+      </nav>
+      <div class="main focus">
+        <div class="art" data-art="focus"><span class="lamp-glow"></span></div>
+        <div class="timer glass">
+          <div class="modes"><span class="on">Stopwatch</span><span>Countdown</span></div>
+          <div class="bubble">“The secret of getting ahead is getting started.”<small>Mark Twain</small></div>
+          <div class="clock num">00:24:13</div>
+          <div class="muted" style="margin-top:8px">Reading: Organic chemistry, chapter 4</div>
+          <div class="acts"><button class="btn">Pause</button><button class="btn ghost">Finish and save</button></div>
+        </div>
+        <div class="today-pill glass">Today<span class="num">1h 15m</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Every other page</h2>
+    <p>Indoor rooms where you plan, read and write; open landscapes where you look ahead.</p>
+    <div class="gallery">
+      <div class="page"><div class="art" data-art="todo"></div>
+        <div class="ui card"><h3>To-do</h3>
+          <div class="item"><span class="box on"></span><span class="done">Buy groceries</span><span class="chip">Morning</span></div>
+          <div class="item"><span class="box"></span>Finish the essay draft<span class="chip vi">Very important</span></div>
+        </div>
+        <p class="why"><b>Kitchen in the morning</b> · copper pans, red cabinets and a checkered floor for everyday tasks.</p></div>
+
+      <div class="page"><div class="art" data-art="calendar"></div>
+        <div class="ui card"><div class="row between"><h3>November 2026</h3><span class="muted">Focus time</span></div>
+          <div class="mini-cal"><i>1</i><i class="l1">2</i><i class="l2">3</i><i>4</i><i class="l3">5</i><i class="l1">6</i><i>7</i><i class="l2">8</i><i class="l3">9</i><i class="l1">10</i><i>11</i><i class="l2">12</i><i class="l3 today">13</i><i>14</i></div>
+        </div>
+        <p class="why"><b>Tiled window nook</b> · a calm, open wall so the busy grid stays easy to read.</p></div>
+
+      <div class="page"><div class="art" data-art="habits"></div>
+        <div class="ui card"><div class="row between"><h3>Exercise</h3><span class="muted">9 / 27 days</span></div>
+          <div class="mini-cal"><i class="on">1</i><i class="on">2</i><i>3</i><i class="on">4</i><i class="on">5</i><i>6</i><i class="on">7</i><i class="on">8</i><i class="on">9</i><i>10</i><i class="on">11</i><i>12</i><i class="on today">13</i><i>14</i></div>
+        </div>
+        <p class="why"><b>Greenhouse of seedlings</b> · habits grow a little every day.</p></div>
+
+      <div class="page"><div class="art" data-art="rewards"></div>
+        <div class="ui card"><div class="row between"><h3>Rewards</h3><span class="num" style="font-size:20px"><span class="coin"></span> 42</span></div>
+          <div class="item">One episode of a series<span class="muted" style="margin-left:auto"><span class="coin"></span> 10</span><button class="btn sm">Redeem</button></div>
+        </div>
+        <p class="why"><b>Night lantern festival</b> · treats you earned, under strings of paper lanterns.</p></div>
+
+      <div class="page"><div class="art" data-art="vision"></div>
+        <div class="ui card"><h3>Vision board</h3>
+          <div class="tiles"><div data-bg="countdowns"></div><div data-bg="letters"></div></div>
+        </div>
+        <p class="why"><b>Flower field under a big sky</b> · room to imagine where you are going.</p></div>
+
+      <div class="page"><div class="art" data-art="countdowns"></div>
+        <div class="ui card"><div class="row between"><h3>Final examination</h3><span class="muted">12 Dec</span></div>
+          <div class="row" style="align-items:baseline;gap:6px;margin-top:4px"><span class="num" style="font-size:40px;line-height:1">15</span><span class="muted">days</span></div>
+          <div class="bar"><i style="width:70%;background:var(--dusk)"></i></div>
+        </div>
+        <p class="why"><b>Harbour lighthouse at dusk</b> · something on the horizon, getting closer.</p></div>
+
+      <div class="page"><div class="art" data-art="letters"></div>
+        <div class="ui card"><h3>Letters to my future self</h3>
+          <div class="letter row"><span class="seal">m</span><div><b>To me, after graduation</b><div class="muted">Sealed until 1 June 2027</div></div></div>
+        </div>
+        <p class="why"><b>Hilltop postbox at sunset</b> · writing to the person you will become.</p></div>
+
+      <div class="page"><div class="art" data-art="notes"></div>
+        <div class="ui card"><h3>Notes</h3>
+          <div class="item"><b>On deep work</b><span class="muted" style="margin-left:auto">Edited today</span></div>
+          <div class="item">Quotes worth keeping<span class="muted" style="margin-left:auto">2 days ago</span></div>
+        </div>
+        <p class="why"><b>Library workroom at dusk</b> · the calmest room, with an owl on the shelf, for the page you read most.</p></div>
+
+      <div class="page" style="grid-column:1 / -1"><div class="art" data-art="settings"></div>
+        <div class="ui card" style="max-width:520px"><h3>Settings</h3>
+          <div class="item">Export backup<button class="btn ghost sm" style="margin-left:auto">Export</button></div>
+          <div class="item">Signed in as Tester<button class="btn ghost sm" style="margin-left:auto">Sign out</button></div>
+        </div>
+        <p class="why"><b>Attic workshop</b> · practical and tucked away; a mouse peeks out from behind a crate.</p></div>
+    </div>
+  </section>
+</div>
+<script>
+  const small = innerWidth < 920;
+  const src = (n) => `/art/${n}${small ? '-sm' : ''}.webp`;
+  document.querySelectorAll('[data-art]').forEach((el) => {
+    const img = new Image();
+    img.alt = '';
+    img.decoding = 'async';
+    img.loading = 'lazy';
+    img.src = src(el.dataset.art);
+    el.prepend(img);
+  });
+  document.querySelectorAll('[data-bg]').forEach((el) => { el.style.backgroundImage = `url(${src(el.dataset.bg)})`; });
+</script>
+</body>
+</html>

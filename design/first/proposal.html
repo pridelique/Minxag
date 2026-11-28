@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>minxag redesign proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=M+PLUS+Rounded+1c:wght@400;500;700&family=Mochiy+Pop+One&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --sky-100:#EAF4F7; --sky-300:#A9D3EC; --sky-500:#6FA8CF;
+    --leaf-300:#B5D29A; --leaf-500:#7FAE6E; --leaf-700:#3F6B45;
+    --sun-300:#F8DE97; --sun-500:#F2B880; --rose-300:#F2C4CE; --plum-500:#9C6B98;
+    --ink-900:#2E3A4B; --ink-600:#56606F; --paper:#FFFDF8; --mist:#F1F5EF; --line:#DCE3D6;
+    --font-display:'Mochiy Pop One', 'M PLUS Rounded 1c', sans-serif;
+    --font-ui:'M PLUS Rounded 1c', system-ui, sans-serif;
+    --font-hand:'Klee One', 'M PLUS Rounded 1c', serif;
+    --r-sm:10px; --r-md:16px; --r-lg:24px;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--mist); color:var(--ink-900); font-family:var(--font-ui); font-size:16px; line-height:1.6; }
+  .wrap { max-width:1120px; margin:0 auto; padding:48px 24px 96px; }
+  h1,h2,h3 { font-family:var(--font-display); font-weight:400; margin:0; letter-spacing:.01em; }
+  h1 { font-size:40px; line-height:1.15; }
+  h2 { font-size:26px; margin-bottom:8px; }
+  h3 { font-size:18px; }
+  p { margin:0; max-width:68ch; }
+  .lede { color:var(--ink-600); margin-top:12px; font-size:17px; }
+  section { margin-top:64px; }
+  .note { color:var(--ink-600); margin-bottom:20px; }
+
+  .scene { position:relative; border-radius:var(--r-lg); overflow:hidden; background:var(--sky-100); }
+  .scene svg { display:block; width:100%; height:100%; }
+  .hero-scene { height:300px; margin-top:28px; }
+
+  .swatches { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .sw { background:var(--paper); border-radius:var(--r-md); overflow:hidden; border:1px solid var(--line); }
+  .sw i { display:block; height:72px; }
+  .sw div { padding:10px 12px; font-size:13px; }
+  .sw b { display:block; font-weight:700; font-size:14px; }
+  .sw span { color:var(--ink-600); }
+
+  .type { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .type .card { padding:20px; }
+  .card { background:var(--paper); border-radius:var(--r-md); border:1px solid var(--line); }
+  .specimen-d { font-family:var(--font-display); font-size:34px; line-height:1.2; margin:8px 0; }
+  .specimen-u { font-size:17px; margin:8px 0; }
+  .specimen-h { font-family:var(--font-hand); font-size:24px; margin:8px 0; line-height:1.5; }
+  .meta { font-size:13px; color:var(--ink-600); }
+
+  .scenes { display:grid; grid-template-columns:repeat(2,1fr); gap:20px; }
+  .sc { background:var(--paper); border-radius:var(--r-lg); border:1px solid var(--line); overflow:hidden; }
+  .sc .scene { height:150px; border-radius:0; }
+  .sc .txt { padding:16px 18px 20px; }
+  .sc .txt p { color:var(--ink-600); font-size:14px; margin-top:4px; }
+  .sc .page { font-size:13px; color:var(--leaf-700); font-weight:700; }
+
+  .mock { border-radius:var(--r-lg); overflow:hidden; border:1px solid var(--line); background:var(--mist); display:grid; grid-template-columns:220px 1fr; min-height:640px; }
+  .side { background:var(--paper); border-right:1px solid var(--line); padding:22px 14px; display:flex; flex-direction:column; gap:2px; }
+  .brand { font-family:var(--font-display); font-size:24px; padding:0 10px 16px; color:var(--leaf-700); }
+  .nav { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:12px; color:var(--ink-600); font-size:15px; }
+  .nav svg { width:18px; height:18px; flex-shrink:0; }
+  .nav.on { background:#E3EEDB; color:var(--ink-900); font-weight:700; }
+  .grp { font-size:12px; color:var(--ink-600); padding:14px 12px 4px; }
+  .main { position:relative; }
+  .banner { height:230px; border-radius:0; }
+  .banner-text { position:absolute; left:32px; top:28px; }
+  .banner-text h2 { font-size:30px; margin:0; }
+  .banner-text p { font-size:15px; color:var(--ink-900); margin-top:4px; }
+  .content { position:relative; margin-top:-56px; padding:0 28px 28px; display:grid; gap:16px; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .stat { padding:16px; background:var(--paper); border-radius:var(--r-md); box-shadow:0 2px 0 #E3E9DE, 0 10px 24px -14px rgba(46,58,75,.35); }
+  .stat .l { font-size:13px; color:var(--ink-600); }
+  .stat .v { font-family:var(--font-display); font-size:26px; margin-top:2px; }
+  .bar { height:8px; background:#E7EEE2; border-radius:99px; margin-top:10px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:62%; background:var(--leaf-500); border-radius:99px; }
+  .two { display:grid; grid-template-columns:1.2fr 1fr; gap:14px; }
+  .panel { padding:18px; background:var(--paper); border-radius:var(--r-md); box-shadow:0 2px 0 #E3E9DE; }
+  .panel h3 { margin-bottom:10px; }
+  .todo { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px dashed var(--line); font-size:15px; }
+  .todo:last-child { border:0; }
+  .box { width:22px; height:22px; border-radius:7px; border:2px solid var(--leaf-500); flex-shrink:0; display:grid; place-items:center; }
+  .box.on { background:var(--leaf-500); }
+  .done { text-decoration:line-through; color:var(--ink-600); }
+  .tag { white-space:nowrap; margin-left:auto; font-size:12px; padding:2px 10px; border-radius:99px; background:#EEF3EA; color:var(--ink-600); }
+  .tag.vi { background:var(--rose-300); color:var(--ink-900); font-weight:700; }
+  .btn { display:inline-flex; align-items:center; gap:8px; height:46px; padding:0 22px; border-radius:99px; border:0; background:var(--leaf-700); color:#fff; font:700 15px var(--font-ui); box-shadow:0 3px 0 #2C4D31; cursor:pointer; }
+  .btn.alt { background:var(--paper); color:var(--ink-900); box-shadow:0 3px 0 var(--line); border:1.5px solid var(--line); }
+  .cta { position:absolute; right:28px; top:30px; }
+  .quote { font-family:var(--font-hand); font-size:18px; }
+
+  .focus-mock { border-radius:var(--r-lg); overflow:hidden; position:relative; height:clamp(440px, 40vw, 500px); border:1px solid var(--line); }
+  .focus-mock .scene { position:absolute; inset:0; border-radius:0; }
+  .focus-card { position:absolute; left:50%; top:50%; transform:translate(-50%,-46%); width:min(480px,90%); background:rgba(255,253,248,.92); border-radius:28px; padding:28px; text-align:center; box-shadow:0 20px 50px -24px rgba(46,58,75,.5); }
+  .bubble { font-family:var(--font-hand); font-size:18px; background:#fff; border-radius:20px; padding:12px 18px; position:relative; display:inline-block; margin-bottom:18px; border:1.5px solid var(--line); }
+  .bubble:after { content:''; position:absolute; left:50%; bottom:-9px; width:16px; height:16px; background:#fff; border-right:1.5px solid var(--line); border-bottom:1.5px solid var(--line); transform:translateX(-50%) rotate(45deg); }
+  .clock { font-family:var(--font-display); font-size:76px; line-height:1; letter-spacing:.02em; }
+  .ring { display:flex; justify-content:center; gap:10px; margin-top:22px; }
+
+  .drift { animation:drift 26s ease-in-out infinite alternate; }
+  .sway { animation:sway 5s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:50% 100%; }
+  .bob { animation:bob 4s ease-in-out infinite alternate; }
+  .twinkle { animation:twinkle 3s ease-in-out infinite alternate; }
+  .glow { animation:glow 4s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform:translateX(40px); } }
+  @keyframes sway { from { transform:rotate(-2deg); } to { transform:rotate(2deg); } }
+  @keyframes bob { to { transform:translateY(-5px); } }
+  @keyframes twinkle { from { opacity:.25; } to { opacity:1; } }
+  @keyframes glow { from { opacity:.65; } to { opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { .drift,.sway,.bob,.twinkle,.glow { animation:none; } }
+
+  @media (max-width:860px) {
+    .type,.scenes,.two,.stats { grid-template-columns:1fr; }
+    .mock { grid-template-columns:1fr; } .side { display:none; }
+    h1 { font-size:30px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>minxag, painted</h1>
+  <p class="lede">A redesign proposal. Each page becomes a small place in the same gouache world: soft skies, fluffy clouds, warm light, and a few tiny things to find. Text always sits on paper cards, never directly on the painting.</p>
+  <div class="scene hero-scene" data-scene="meadow"></div>
+
+  <section>
+    <h2>Palette</h2>
+    <p class="note">One palette for every scene. Ink replaces black for text; leaf green carries every primary action.</p>
+    <div class="swatches" id="swatches"></div>
+  </section>
+
+  <section>
+    <h2>Typography</h2>
+    <p class="note">Three Japanese-designed families with full Latin support, so the mood comes from the letterforms themselves.</p>
+    <div class="type">
+      <div class="card"><div class="meta">Display · page titles, big numbers</div><div class="specimen-d">Good morning.</div><div class="meta">Mochiy Pop One</div></div>
+      <div class="card"><div class="meta">Interface · body, buttons, forms</div><div class="specimen-u">Carry over unfinished items from yesterday. 3 of 5 completed.</div><div class="meta">M PLUS Rounded 1c, 400 / 500 / 700</div></div>
+      <div class="card"><div class="meta">Handwritten · quotes, letters, notes</div><div class="specimen-h">Dear future me, I hope the hard work paid off.</div><div class="meta">Klee One</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Dashboard, sketched</h2>
+    <p class="note">The scene is a window at the top of the page. Cards rise out of its lower edge, so the content stays on calm paper.</p>
+    <div class="mock">
+      <div class="side">
+        <div class="brand">minxag</div>
+        <div class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Dashboard</div>
+        <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>Focus</div>
+        <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>To-do</div>
+        <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Calendar</div>
+        <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21v-9M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>Habits</div>
+        <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v2M7 7h10l-1 11a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3z"/></svg>Rewards</div>
+        <div class="grp">Keepsakes</div>
+        <div class="nav">Vision board</div><div class="nav">Countdowns</div><div class="nav">Letters</div><div class="nav">Notes</div>
+      </div>
+      <div class="main">
+        <div class="scene banner" data-scene="meadow"></div>
+        <div class="banner-text"><h2>Good morning, Mint.</h2><p>Friday, 27 November 2026</p></div>
+        <button class="btn cta">Start focusing</button>
+        <div class="content">
+          <div class="stats">
+            <div class="stat"><div class="l">Focus today</div><div class="v">1h 15m</div><div class="bar"><i></i></div></div>
+            <div class="stat"><div class="l">Streak</div><div class="v">6 days</div></div>
+            <div class="stat"><div class="l">To-do completed</div><div class="v">3 / 5</div></div>
+            <div class="stat"><div class="l">Coins</div><div class="v">42</div></div>
+          </div>
+          <div class="two">
+            <div class="panel"><h3>Today’s to-do</h3>
+              <div class="todo"><span class="box on"></span><span class="done">Review lecture notes</span><span class="tag">Task</span></div>
+              <div class="todo"><span class="box"></span>Submit the lab report<span class="tag vi">Very important</span></div>
+              <div class="todo"><span class="box"></span>Call the dentist<span class="tag">Others</span></div>
+            </div>
+            <div class="panel"><h3>Words for today</h3><p class="quote">“Well begun is half done.”</p><p class="meta" style="margin-top:6px">Aristotle</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Focus, sketched</h2>
+    <p class="note">The one page where the painting fills the screen: you sit at the window while the timer runs. The cat on the sill wakes up when a countdown ends.</p>
+    <div class="focus-mock">
+      <div class="scene" data-scene="study"></div>
+      <div class="focus-card">
+        <div class="bubble">“The secret of getting ahead is getting started.”</div>
+        <div class="clock">00:24:13</div>
+        <div class="ring"><button class="btn">Pause</button><button class="btn alt">Finish and save</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>A place for every page</h2>
+    <p class="note">Scenes follow what you do on each page: open and bright where you get an overview, quiet and indoors where you read and write.</p>
+    <div class="scenes" id="scenes"></div>
+  </section>
+</div>
+<script type="module" src="./proposal.ts"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+/* minxag ver.2: playful extras on top of the normal theme (src/index.css). */
+
+/* ---------- Loading screen between pages: "Ink logo" ---------- */
+.v2-ink { position: fixed; inset: 0; z-index: 900; pointer-events: auto; }
+.v2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.v2-ink-paper {
+  position: absolute; inset: 0; opacity: 0; transition: opacity .35s ease;
+  background: var(--parchment) radial-gradient(rgba(127, 174, 110, .12) 1.2px, transparent 1.4px) 0 0 / 22px 22px;
+}
+.v2-ink.show .v2-ink-paper { opacity: 1; }
+.v2-ink.out .v2-ink-paper { opacity: 0; transition-delay: .2s; }
+.v2-ink-word { position: absolute; left: 50%; top: 50%; width: min(520px, 80vw); transform: translate(-50%, -62%); overflow: visible; transition: opacity .35s ease, transform .4s ease; }
+.v2-ink-word text { font-family: var(--font-display); font-size: 96px; fill: transparent; stroke: var(--oxblood); stroke-width: 1.6; stroke-dasharray: 520; stroke-dashoffset: 520; }
+.v2-ink.show .v2-ink-word text { animation: v2-ink-draw .9s ease forwards .15s, v2-ink-fill .4s ease forwards .85s; }
+.v2-ink.out .v2-ink-word { opacity: 0; transform: translate(-50%, -80%); }
+@keyframes v2-ink-draw { to { stroke-dashoffset: 0; } }
+@keyframes v2-ink-fill { to { fill: var(--oxblood); } }
+.v2-ink-quote {
+  position: absolute; left: 50%; top: calc(50% + 60px); transform: translate(-50%, -50%); width: min(460px, 84vw); margin: 0; text-align: center;
+  font-family: var(--font-hand); color: var(--umber-2); font-size: 16px; opacity: 0; transition: opacity .3s ease;
+}
+.v2-ink.show .v2-ink-quote { opacity: 1; transition-delay: .25s; }
+.v2-ink.out .v2-ink-quote { opacity: 0; transition-delay: 0s; }
+
+/* ---------- Toasts ---------- */
+.v2-toasts { position: fixed; right: 20px; bottom: 20px; z-index: 950; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+.v2-toast {
+  display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px; border-radius: 16px;
+  background: var(--parchment); color: var(--umber); box-shadow: var(--shadow-lg); font-weight: 500; max-width: 340px;
+  animation: v2-toast-in .45s cubic-bezier(.2, 1.4, .4, 1) both, v2-toast-out .35s ease-in 2.6s forwards;
+}
+.v2-toast-icon { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; font-size: 13px; background: var(--moss-soft); color: var(--moss); }
+.v2-toast.done .v2-toast-icon { background: var(--moss); color: #fff; }
+.v2-toast.celebrate { background: linear-gradient(120deg, #FFF6DA, #FCE4EA 55%, #E4F1F9); }
+.v2-toast.celebrate .v2-toast-icon { background: #F8DE97; color: var(--umber); }
+.v2-toast.coin .v2-toast-icon { background: #F2B880; color: #fff; }
+.v2-toast.letter .v2-toast-icon { background: #F2C4CE; color: var(--umber); }
+@keyframes v2-toast-in { from { opacity: 0; transform: translateY(16px) scale(.92); } }
+@keyframes v2-toast-out { to { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 760px) { .v2-toasts { left: 16px; right: 16px; bottom: 16px; align-items: stretch; } .v2-toast { max-width: none; } }
+
+/* ---------- Sidebar ---------- */
+.v2 .sidebar { position: relative; }
+.v2 .nav-link { position: relative; z-index: 1; }
+.v2 .nav-link.active { background: transparent; }
+.v2-nav-pill {
+  position: absolute; left: 12px; right: 12px; top: 0; z-index: 0; border-radius: 12px; background: var(--moss-soft);
+  transition: transform .45s cubic-bezier(.3, 1.35, .5, 1), height .3s ease; pointer-events: none;
+}
+/* ---------- Focus ring ---------- */
+.v2-ring { position: relative; width: min(340px, 78vw); aspect-ratio: 1; margin: 0 auto; display: grid; place-items: center; }
+.v2-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.v2-ring-track { fill: none; stroke: var(--tan); stroke-width: 10; }
+.v2-ring-bar { fill: none; stroke: var(--moss); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+.v2-ring.running .v2-ring-bar { filter: drop-shadow(0 0 6px rgba(127, 174, 110, .55)); }
+.v2-ring.running { animation: v2-breathe 4s ease-in-out infinite; }
+@keyframes v2-breathe { 50% { transform: scale(1.015); } }
+.v2-ring-inner .timer-display { font-size: clamp(30px, 11vw, 50px); letter-spacing: 0; }
+.v2-ring.paused .v2-ring-bar { stroke: var(--line-strong); }
+
+/* ---------- Finished to-dos ---------- */
+/* The line follows the words exactly (and wraps with them); it fades in when ticked. */
+.v2 .done-text { text-decoration: line-through; text-decoration-thickness: 1.5px; animation: v2-strike .4s ease-out; }
+@keyframes v2-strike { from { text-decoration-color: transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .v2-nav-pill { transition: none; }
+  .v2-ring.running { animation: none; }
+}

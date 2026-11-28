@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>minxag ver.3 — showpiece loaders</title>
+<link rel="icon" type="image/svg+xml" href="/v3/logo-tile.svg" />
+<style>
+  @font-face { font-family: 'Minx Brand'; src: url('/v3/fonts/Rascal.ttf') format('truetype'); font-display: swap; }
+  @font-face { font-family: 'Minx Sub'; src: url('/v3/fonts/CutieQueues.ttf') format('truetype'); font-display: swap; }
+  @font-face { font-family: 'Minx Body'; src: url('/v3/fonts/PeonyCharming.ttf') format('truetype'); font-display: swap; }
+  :root {
+    --ink: #3E2620; --ink-2: #6B4A40; --line: rgba(62,38,32,.42); --paper: #FBF3E4; --white: #FFFDF8;
+    --rose: #E8A3B8; --rose-soft: #F6D9E1; --pink: #D94A86; --pink-ink: #A92D63; --chartreuse: #CDD36A;
+    --chartreuse-soft: #EEF0C6; --olive: #6E7B3C; --cherry: #C2333B; --cobalt: #2F4BB5; --butter: #F3E3A6; --kraft: #DCC6A2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); min-height: 100vh; font-family: 'Minx Body', 'DM Sans', system-ui, sans-serif; font-size: 17px;
+    -webkit-text-stroke: .55px currentColor; paint-order: stroke fill; word-spacing: -.14em;
+    background: linear-gradient(90deg, rgba(232,163,184,.4) 50%, transparent 0) 0 0/32px 32px, linear-gradient(rgba(232,163,184,.4) 50%, transparent 0) 0 0/32px 32px, #F9EDEF; }
+  main { max-width: 1160px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-family: 'Minx Brand', cursive; font-weight: 400; font-size: 58px; line-height: 1; margin: 0; -webkit-text-stroke: 0; }
+  .lead { color: var(--ink-2); margin: 10px 0 24px; max-width: 72ch; line-height: 1.45; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .tile { border: 1px solid var(--line); border-radius: 14px; background: var(--white); overflow: hidden; box-shadow: 0 10px 22px -16px rgba(62,38,32,.5); }
+  .tile .stage { aspect-ratio: 16 / 10; border-bottom: 1px solid rgba(62,38,32,.15); }
+  .info { padding: 12px 16px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: start; }
+  .info .n { font-size: 13px; color: var(--ink-2); }
+  .info b { font-family: 'Minx Sub', cursive; font-weight: 400; font-size: 25px; line-height: 1.1; -webkit-text-stroke: .9px currentColor; }
+  .info p { grid-column: 1 / -1; margin: 2px 0 0; font-size: 15px; color: var(--ink-2); line-height: 1.4; }
+  .play { grid-row: 1 / 3; grid-column: 2; align-self: center; font: inherit; font-size: 15px; color: var(--paper); background: var(--ink); border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; -webkit-text-stroke: .4px currentColor; }
+  .play:hover { background: var(--pink-ink); }
+  .tile:nth-child(4n+1) .info { background: var(--rose-soft); } .tile:nth-child(4n+2) .info { background: var(--chartreuse-soft); } .tile:nth-child(4n+3) .info { background: #F8EDC6; }
+
+  .stage { position: relative; overflow: hidden; isolation: isolate; -webkit-text-stroke: 0; }
+  .stage.full { position: fixed; inset: 0; z-index: 50; aspect-ratio: auto; border: 0; }
+  .stage > *, .stage .abs { position: absolute; }
+  .sticker { display: block; filter: drop-shadow(0 3px 3px rgba(62,38,32,.25)); }
+  .spark { clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Showpiece loaders</h1>
+  <p class="lead">No words this time, only movement. Each one plays for a little over two seconds between pages. The small boxes replay on a loop; press Play to see one over the whole screen.</p>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const STICKERS = ['rosette', 'star-pink', 'star-dots', 'star-brown', 'bow-ribbon', 'bow-brown', 'heart-doily', 'heart-key', 'button', 'matcha-cup', 'tag-gingham', 'eight-ball', 'sunglasses', 'cassette'].map((s) => `/v3/stickers/${s}.png`);
+const COLOURS = ['#D94A86', '#E8A3B8', '#CDD36A', '#6E7B3C', '#F3E3A6', '#C2333B', '#2F4BB5', '#FFFDF8'];
+const PAPERS = [
+  'linear-gradient(90deg, rgba(232,163,184,.7) 50%, transparent 0) 0 0 / 16px 16px, linear-gradient(rgba(232,163,184,.7) 50%, #FFFDF8 0) 0 0 / 16px 16px',
+  'linear-gradient(90deg, rgba(205,211,106,.7) 50%, transparent 0) 0 0 / 16px 16px, linear-gradient(rgba(205,211,106,.7) 50%, #FFFDF8 0) 0 0 / 16px 16px',
+  'radial-gradient(circle, #E8A3B8 2.4px, transparent 2.8px) 0 0 / 12px 12px, radial-gradient(circle, #E8A3B8 2.4px, transparent 2.8px) 6px 6px / 12px 12px, #3E2620',
+  'radial-gradient(circle, rgba(62,38,32,.7) 1.6px, transparent 2px) 0 0 / 9px 9px, #F3E3A6',
+  'repeating-linear-gradient(90deg, #CDD36A 0 6px, #FFFDF8 6px 11px)',
+  'repeating-linear-gradient(-45deg, #D94A86 0 7px, #FBF3E4 7px 14px)',
+  'linear-gradient(rgba(110,123,60,.25) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, rgba(110,123,60,.25) 1px, transparent 1px) 0 0 / 12px 12px, #F4F3DA',
+  '#DCC6A2',
+];
+const LEN = 2300;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const HEART = 'M50 92S6 64 6 34C6 17 19 6 33 6c8 0 14 4 17 10 3-6 9-10 17-10 14 0 27 11 27 28 0 30-44 58-44 58z';
+const heartSvg = (fill, stroke = '#3E2620') => `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block;overflow:visible"><path d="${HEART}" fill="${fill}" stroke="${stroke}" stroke-width="3.5"/></svg>`;
+
+function kit(stage) {
+  const r = stage.getBoundingClientRect();
+  const W = r.width, H = r.height, S = Math.min(W, H), D = Math.hypot(W, H);
+  const el = (tag, cls = '', css = {}, parent = stage) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, css); parent.appendChild(e); return e; };
+  const go = (e, frames, opts) => e.animate(frames, { fill: 'both', easing: 'ease', ...opts });
+  const img = (src, w, css = {}, parent) => { const e = el('img', 'sticker abs', { width: w + 'px', ...css }, parent); e.src = src; e.alt = ''; return e; };
+  // something centred on a point (default: the middle of the stage)
+  const at = (e, w, h = w, x = W / 2, y = H / 2) => { Object.assign(e.style, { left: x - w / 2 + 'px', top: y - h / 2 + 'px', width: w + 'px', height: h + 'px' }); return e; };
+  return { W, H, S, D, el, go, img, at };
+}
+
+const LOADERS = [
+  { id: 'mandala', name: 'Sticker kaleidoscope', desc: 'Three rings of stickers fan out and spin in opposite directions like a kaleidoscope around the hourglass, then the whole mandala rushes towards you and bursts.',
+    build(stage) {
+      const { W, H, S, D, el, go, img, at } = kit(stage);
+      stage.style.background = 'radial-gradient(circle at 50% 50%, #FFFDF8, #F6D9E1 70%)';
+      const all = el('div', 'abs', { inset: 0 });
+      go(all, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1)', opacity: 1, offset: .72 }, { transform: 'scale(4)', opacity: 0 }], { duration: LEN, easing: 'cubic-bezier(.6,0,.4,1)' });
+      const rays = at(el('div', 'abs', { borderRadius: '50%', background: 'repeating-conic-gradient(rgba(232,163,184,.55) 0 7.5deg, transparent 7.5deg 15deg)', WebkitMask: 'radial-gradient(circle, #000 25%, transparent 70%)', mask: 'radial-gradient(circle, #000 25%, transparent 70%)' }, all), D, D);
+      go(rays, [{ transform: 'rotate(0) scale(.3)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'rotate(120deg) scale(1)', opacity: 1 }], { duration: LEN, easing: 'linear' });
+      [[8, .2, .11, 1], [12, .33, .1, -1], [16, .47, .085, 1]].forEach(([n, rad, sz, dir], ring) => {
+        const wrap = at(el('div', 'abs', {}, all), 0, 0);
+        go(wrap, [{ transform: 'rotate(0)' }, { transform: `rotate(${dir * 200}deg)` }], { duration: LEN, easing: 'cubic-bezier(.3,0,.5,1)' });
+        const src = STICKERS[ring * 3 % STICKERS.length], src2 = STICKERS[(ring * 3 + 5) % STICKERS.length];
+        for (let i = 0; i < n; i++) {
+          const a = i / n * 360, size = S * sz;
+          const s = img(i % 2 ? src : src2, size, { left: -size / 2 + 'px', top: -size / 2 + 'px' }, wrap);
+          go(s, [{ transform: `rotate(${a}deg) translateY(0) rotate(${-a}deg) scale(0)` }, { transform: `rotate(${a}deg) translateY(-${S * rad * 1.15}px) rotate(${-a + 30}deg) scale(1.2)`, offset: .6 }, { transform: `rotate(${a}deg) translateY(-${S * rad}px) rotate(${-a}deg) scale(1)` }], { duration: 650, delay: 120 + ring * 140 + i * 18, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+        }
+      });
+      const logo = img('/v3/logo-tile.svg', S * .2, {}, all); at(logo, S * .2);
+      go(logo, [{ transform: 'scale(0) rotate(-360deg)' }, { transform: 'scale(1.2) rotate(15deg)', offset: .5 }, { transform: 'scale(1) rotate(0)', offset: .65 }, { transform: 'scale(1) rotate(180deg)' }], { duration: 1500, easing: 'cubic-bezier(.4,0,.2,1)' });
+    } },
+
+  { id: 'ribbons', name: 'Ribbon whirl', desc: 'Satin ribbons in pink, chartreuse, olive and butter draw themselves in sweeping loops across the screen, wrap it up completely, then whip away in one pull.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      stage.style.background = 'radial-gradient(circle, rgba(232,163,184,.4) 2px, transparent 2.6px) 0 0 / 18px 18px, #FBF3E4';
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible';
+      stage.appendChild(svg);
+      const cols = ['#D94A86', '#CDD36A', '#E8A3B8', '#6E7B3C', '#F3E3A6', '#C2333B', '#2F4BB5'];
+      const n = 7, thick = S * .2;
+      for (let i = 0; i < n; i++) {
+        const y0 = H * (i + .5) / n, amp = H * rnd(.18, .32), loops = 3;
+        let d = `M ${-W * .2} ${y0}`;
+        for (let k = 1; k <= loops * 2; k++) {
+          const x = -W * .2 + (W * 1.4) * k / (loops * 2), y = y0 + (k % 2 ? -amp : amp);
+          d += ` Q ${x - W * .7 / loops / 2} ${k % 2 ? y0 + amp * 1.6 : y0 - amp * 1.6} ${x} ${y}`;
+        }
+        const mk = (stroke, w, dash) => { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', stroke); p.setAttribute('stroke-width', w); p.setAttribute('stroke-linecap', 'round'); if (dash) p.setAttribute('stroke-dasharray', dash); svg.appendChild(p); return p; };
+        const edge = mk('#3E2620', thick + 3), body = mk(cols[i], thick), stitch = mk('rgba(255,253,248,.8)', 2, '6 7');
+        const len = body.getTotalLength();
+        [edge, body, stitch].forEach((p, j) => {
+          if (j < 2) { p.setAttribute('stroke-dasharray', `${len} ${len}`); }
+          const frames = j < 2
+            ? [{ strokeDashoffset: len }, { strokeDashoffset: 0, offset: .55 }, { strokeDashoffset: 0, offset: .78 }, { strokeDashoffset: -len }]
+            : [{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1, offset: .55 }, { opacity: 1, offset: .74 }, { opacity: 0, offset: .8 }];
+          go(p, frames, { duration: LEN, delay: i * 50, easing: 'cubic-bezier(.5,0,.3,1)' });
+        });
+      }
+      for (let i = 0; i < 16; i++) {
+        const sz = S * rnd(.04, .08), sp = el('div', 'abs spark', { width: sz + 'px', height: sz + 'px', left: rnd(5, 95) + '%', top: rnd(5, 95) + '%', background: '#FFFDF8', zIndex: 2, filter: 'drop-shadow(0 0 4px rgba(255,255,255,.9))' });
+        go(sp, [{ transform: 'scale(0) rotate(0)', opacity: 0 }, { transform: 'scale(1.3) rotate(90deg)', opacity: 1, offset: .5 }, { transform: 'scale(0) rotate(180deg)', opacity: 0 }], { duration: 600, delay: 900 + rnd(0, 700) });
+      }
+    } },
+
+  { id: 'tiles', name: 'Paper tile wave', desc: 'The screen breaks into a grid of paper squares that flip over in a diagonal wave, each one landing on a different scrapbook paper, then flip back and fall away like cards.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      stage.style.background = '#3E2620'; stage.style.perspective = S * 2.5 + 'px';
+      const size = Math.max(36, S / 5.2), cols = Math.ceil(W / size), rows = Math.ceil(H / size);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const t = el('div', 'abs', { left: c * size + 'px', top: r * size + 'px', width: size + 'px', height: size + 'px', transformStyle: 'preserve-3d' });
+        const front = el('div', 'abs', { inset: '1px', borderRadius: '3px', background: '#FBF3E4', backfaceVisibility: 'hidden' }, t);
+        const back = el('div', 'abs', { inset: '1px', borderRadius: '3px', background: PAPERS[(r * 3 + c * 5) % PAPERS.length], backfaceVisibility: 'hidden', transform: 'rotateY(180deg)', border: '1px solid rgba(62,38,32,.3)' }, t);
+        if ((r * 7 + c * 3) % 9 === 0) { const s = el('img', 'sticker abs', { left: '15%', top: '15%', width: '70%' }, back); s.src = pick(STICKERS); s.alt = ''; }
+        const wave = (r + c) * 45, fall = rnd(-1, 1);
+        go(t, [{ transform: 'rotateY(0) translateZ(0)' }, { transform: 'rotateY(0) translateZ(0)', offset: 0 },
+          { transform: `rotateY(180deg) translateZ(${size * .3}px)`, offset: .3 }, { transform: 'rotateY(180deg) translateZ(0)', offset: .38 },
+          { transform: 'rotateY(180deg) translateZ(0)', offset: .66 },
+          { transform: `rotateY(180deg) translate3d(${fall * size}px, ${H * 1.3}px, 0) rotateZ(${fall * 90}deg)` }],
+          { duration: LEN - 300, delay: wave * Math.min(1, 10 / (cols + rows)), easing: 'cubic-bezier(.45,0,.3,1)' });
+      }
+    } },
+
+  { id: 'tunnel', name: 'Polka tunnel', desc: 'Rings of gingham, polka dots and stripes rush out from the centre like flying down a scrapbook tunnel, while the hourglass spins at the end of it and sparkles streak past.',
+    build(stage) {
+      const { W, H, S, D, el, go, img, at } = kit(stage);
+      stage.style.background = '#2A1814';
+      const n = 9;
+      for (let i = 0; i < n; i++) {
+        const ring = at(el('div', 'abs', { borderRadius: '50%', background: PAPERS[i % PAPERS.length], border: `${Math.max(2, S * .012)}px solid #3E2620`, boxShadow: '0 0 0 3px rgba(255,253,248,.6), 0 0 40px rgba(0,0,0,.6) inset' }), D * 1.1, D * 1.1);
+        ring.style.zIndex = i + 1;
+        go(ring, [{ transform: 'scale(.02) rotate(0)', opacity: 0 }, { opacity: 1, offset: .1 }, { transform: `scale(1) rotate(${i % 2 ? 90 : -90}deg)`, opacity: 1 }], { duration: 1500, delay: i * 120, easing: 'cubic-bezier(.7,0,.9,.6)', fill: 'both' });
+      }
+      const logo = img('/v3/logo-tile.svg', S * .2, { zIndex: 20, filter: 'drop-shadow(0 0 12px rgba(255,253,248,.9))' }); at(logo, S * .2);
+      go(logo, [{ transform: 'scale(0) rotate(0)' }, { transform: 'scale(1) rotate(540deg)', offset: .5 }, { transform: 'scale(1.1) rotate(720deg)', offset: .8 }, { transform: 'scale(8) rotate(900deg)', opacity: 0 }], { duration: LEN, easing: 'cubic-bezier(.5,0,.3,1)' });
+      for (let i = 0; i < 26; i++) {
+        const a = rnd(0, Math.PI * 2), sz = S * rnd(.02, .045);
+        const sp = el('div', 'abs spark', { width: sz + 'px', height: sz * 4 + 'px', left: W / 2 + 'px', top: H / 2 + 'px', background: pick(['#FFFDF8', '#F3E3A6', '#E8A3B8', '#CDD36A']), zIndex: 30 });
+        const x = Math.cos(a) * D * .6, y = Math.sin(a) * D * .6, deg = a * 180 / Math.PI + 90;
+        go(sp, [{ transform: `translate(0,0) rotate(${deg}deg) scale(0)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translate(${x}px,${y}px) rotate(${deg}deg) scale(1.4)`, opacity: 0 }], { duration: 700, delay: 300 + rnd(0, 1300), easing: 'cubic-bezier(.6,0,1,1)' });
+      }
+    } },
+
+  { id: 'hearts', name: 'Heart balloons', desc: 'Dozens of heart balloons float up from the bottom and sway, the hourglass flips in the middle with falling sparkle sand, and every balloon pops into a puff of stars as it clears.',
+    build(stage) {
+      const { W, H, S, el, go, img, at } = kit(stage);
+      stage.style.background = 'linear-gradient(#F6D9E1, #FBF3E4)';
+      const logo = img('/v3/logo-tile.svg', S * .26, { zIndex: 1, filter: 'drop-shadow(0 6px 8px rgba(62,38,32,.3))' }); at(logo, S * .26);
+      go(logo, [{ transform: 'scale(0)' }, { transform: 'scale(1.15) rotate(0)', offset: .2 }, { transform: 'scale(1) rotate(0)', offset: .3 }, { transform: 'scale(1) rotate(180deg)', offset: .55 }, { transform: 'scale(1) rotate(180deg)', offset: .8 }, { transform: 'scale(0) rotate(240deg)' }], { duration: LEN, easing: 'cubic-bezier(.5,0,.3,1.3)' });
+      for (let i = 0; i < 10; i++) {
+        const sz = S * .02, g = el('div', 'abs spark', { width: sz + 'px', height: sz + 'px', left: W / 2 - sz / 2 + rnd(-S * .03, S * .03) + 'px', top: H / 2 - S * .1 + 'px', background: '#D94A86', zIndex: 2 });
+        go(g, [{ transform: 'translateY(0) scale(0)', opacity: 0 }, { transform: `translateY(${S * .08}px) scale(1)`, opacity: 1, offset: .5 }, { transform: `translateY(${S * .2}px) scale(.4)`, opacity: 0 }], { duration: 600, delay: 1300 + i * 70, easing: 'ease-in' });
+      }
+      const n = Math.round(22 + W / 60);
+      for (let i = 0; i < n; i++) {
+        const sz = S * rnd(.1, .2), x = rnd(-.05, 1.05) * W, rise = H * rnd(.45, 1), delay = rnd(0, 700);
+        const b = el('div', 'abs', { left: x - sz / 2 + 'px', top: H + sz * .2 + 'px', width: sz + 'px', height: sz * 1.5 + 'px', zIndex: 3 + (i % 3) });
+        b.innerHTML = `<div style="height:${sz}px">${heartSvg(pick(['#D94A86', '#E8A3B8', '#CDD36A', '#F3E3A6', '#C2333B', '#FFFDF8']))}</div><svg viewBox="0 0 10 50" width="${sz * .12}" height="${sz * .5}" style="display:block;margin:-2px auto 0"><path d="M5 0c-4 10 4 18 0 26s4 16 0 24" fill="none" stroke="#3E2620" stroke-width="1.2"/></svg>`;
+        const sway = rnd(-1, 1) * S * .08, popAt = .72 + rnd(0, .14);
+        go(b, [{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${sway}px, -${rise * .5}px) rotate(${sway / 4}deg)`, offset: popAt * .5 }, { transform: `translate(${-sway}px, -${rise}px) rotate(${-sway / 4}deg) scale(1)`, opacity: 1, offset: popAt }, { transform: `translate(${-sway}px, -${rise}px) scale(1.5)`, opacity: 0, offset: Math.min(1, popAt + .04) }, { opacity: 0 }], { duration: LEN - delay, delay, easing: 'ease-out' });
+        for (let k = 0; k < 4; k++) {
+          const a = k / 4 * Math.PI * 2 + rnd(0, 1), sp = el('div', 'abs spark', { width: sz * .3 + 'px', height: sz * .3 + 'px', left: x - sz * .15 - sway + 'px', top: H + sz * .2 + sz * .35 - rise + 'px', background: pick(['#F3E3A6', '#D94A86', '#CDD36A']), zIndex: 6 });
+          const t0 = delay + (LEN - delay) * popAt;
+          go(sp, [{ transform: 'translate(0,0) scale(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * sz * .6}px, ${Math.sin(a) * sz * .6}px) scale(1) rotate(90deg)`, opacity: 1, offset: .6 }, { transform: `translate(${Math.cos(a) * sz * .8}px, ${Math.sin(a) * sz * .8}px) scale(0) rotate(180deg)`, opacity: 0 }], { duration: 380, delay: t0 });
+        }
+      }
+    } },
+
+  { id: 'cannons', name: 'Confetti cannons', desc: 'Two confetti cannons fire from the bottom corners, streamers curl through the air, stickers tumble down from the top and a gingham wipe sweeps the whole party off the screen.',
+    build(stage) {
+      const { W, H, S, D, el, go, img } = kit(stage);
+      stage.style.background = 'radial-gradient(circle, rgba(110,123,60,.2) 2px, transparent 2.6px) 0 0 / 18px 18px, #EEF0C6';
+      [0, 1].forEach((side) => {
+        const sx = side ? W : 0, dir = side ? -1 : 1;
+        const flash = el('div', 'abs', { left: sx - S * .3 + 'px', top: H - S * .3 + 'px', width: S * .6 + 'px', height: S * .6 + 'px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,253,248,.95), rgba(243,227,166,.6) 40%, transparent 70%)', zIndex: 5 });
+        go(flash, [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1.4)', opacity: 0 }], { duration: 450, delay: 80 + side * 180, easing: 'ease-out' });
+        for (let i = 0; i < 46; i++) {
+          const isStreamer = i % 6 === 0, sz = S * rnd(.02, .045);
+          const p = el('div', 'abs', { left: sx + 'px', top: H + 'px', width: (isStreamer ? sz * .5 : sz) + 'px', height: (isStreamer ? sz * 6 : sz * rnd(.5, 1.6)) + 'px', background: isStreamer ? `repeating-linear-gradient(${pick(COLOURS)} 0 8px, ${pick(COLOURS)} 8px 16px)` : pick(COLOURS), borderRadius: isStreamer ? '3px' : (i % 3 ? '2px' : '50%'), border: '1px solid rgba(62,38,32,.3)', zIndex: 4 });
+          const ang = rnd(55, 82) * Math.PI / 180, v = rnd(.55, 1.05) * D * .75;
+          const px = Math.cos(ang) * v * dir, py = -Math.sin(ang) * v;
+          const delay = 80 + side * 180 + rnd(0, 120), spin = rnd(-900, 900);
+          go(p, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 },
+            { transform: `translate(${px * .75}px, ${py * .9}px) rotate(${spin * .5}deg) ${isStreamer ? 'skewY(25deg)' : ''}`, offset: .4 },
+            { transform: `translate(${px}px, ${py * .55 + H * .35}px) rotate(${spin}deg) ${isStreamer ? 'skewY(-25deg)' : ''}`, opacity: .9 }],
+            { duration: 1700, delay, easing: 'cubic-bezier(.15,.75,.4,1)' });
+        }
+      });
+      for (let i = 0; i < 10; i++) {
+        const sz = S * rnd(.1, .16);
+        const s = img(pick(STICKERS), sz, { left: rnd(4, 92) + '%', top: -sz * 1.2 + 'px', zIndex: 3 });
+        go(s, [{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(${H * rnd(.55, .9)}px) rotate(${rnd(-180, 180)}deg)` }], { duration: 1300, delay: 450 + i * 70, easing: 'cubic-bezier(.4,0,.6,1.3)' });
+      }
+      const wipe = el('div', 'abs', { top: -H * .2 + 'px', bottom: -H * .2 + 'px', left: 0, width: W * 1.5 + 'px', background: `linear-gradient(90deg, transparent, #FBF3E4 8%), ${PAPERS[0]}`, zIndex: 10, transform: 'skewX(-14deg)' });
+      wipe.style.background = PAPERS[0];
+      wipe.style.borderLeft = `${S * .025}px solid #D94A86`;
+      go(wipe, [{ transform: `translateX(${W * 1.1}px) skewX(-14deg)` }, { transform: `translateX(${W * 1.1}px) skewX(-14deg)`, offset: .62 }, { transform: `translateX(-${W * .2}px) skewX(-14deg)` }], { duration: LEN, easing: 'cubic-bezier(.7,0,.3,1)' });
+    } },
+];
+
+const grid = document.getElementById('grid');
+function run(stage, l, loop) {
+  stage.replaceChildren(); stage.removeAttribute('style');
+  l.build(stage);
+  if (loop) stage._t = setTimeout(() => run(stage, l, true), LEN + 700);
+}
+grid.innerHTML = LOADERS.map((l, i) => `<div class="tile"><div class="stage" data-k="${l.id}"></div>
+  <div class="info"><span class="n">${i + 1}</span><button class="play" data-id="${l.id}">Play</button><b>${l.name}</b><p>${l.desc}</p></div></div>`).join('');
+document.fonts.ready.then(() => grid.querySelectorAll('.stage').forEach((s, i) => setTimeout(() => run(s, LOADERS.find((l) => l.id === s.dataset.k), true), i * 250)));
+
+let busy = false;
+grid.addEventListener('click', (e) => {
+  const b = e.target.closest('.play'); if (!b || busy) return;
+  busy = true;
+  const s = document.createElement('div'); s.className = 'stage full';
+  document.body.appendChild(s);
+  run(s, LOADERS.find((x) => x.id === b.dataset.id), false);
+  setTimeout(() => { s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => { s.remove(); busy = false; }; }, LEN);
+});
+</script>
+</body>
+</html>

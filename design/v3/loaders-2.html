@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>minxag ver.3 — grand loading screens</title>
+<link rel="icon" type="image/svg+xml" href="/v3/logo-tile.svg" />
+<style>
+  @font-face { font-family: 'Minx Brand'; src: url('/v3/fonts/Rascal.ttf') format('truetype'); font-display: swap; }
+  @font-face { font-family: 'Minx Sub'; src: url('/v3/fonts/CutieQueues.ttf') format('truetype'); font-display: swap; }
+  @font-face { font-family: 'Minx Body'; src: url('/v3/fonts/PeonyCharming.ttf') format('truetype'); font-display: swap; }
+
+  :root {
+    --ink: #3E2620; --ink-2: #6B4A40; --line: rgba(62,38,32,.42); --paper: #FBF3E4; --white: #FFFDF8;
+    --rose: #E8A3B8; --rose-soft: #F6D9E1; --pink: #D94A86; --pink-ink: #A92D63; --chartreuse: #CDD36A;
+    --chartreuse-soft: #EEF0C6; --olive: #6E7B3C; --cherry: #C2333B; --cobalt: #2F4BB5; --butter: #F3E3A6; --kraft: #DCC6A2;
+    --gingham-rose: linear-gradient(90deg, rgba(232,163,184,.62) 50%, transparent 0) 0 0 / 18px 18px, linear-gradient(rgba(232,163,184,.62) 50%, var(--white) 0) 0 0 / 18px 18px;
+    --gingham-green: linear-gradient(90deg, rgba(205,211,106,.6) 50%, transparent 0) 0 0 / 18px 18px, linear-gradient(rgba(205,211,106,.6) 50%, var(--white) 0) 0 0 / 18px 18px;
+    --polka-choc: radial-gradient(circle, var(--rose) 2.6px, transparent 3px) 0 0 / 14px 14px, radial-gradient(circle, var(--rose) 2.6px, transparent 3px) 7px 7px / 14px 14px, var(--ink);
+    --lined: repeating-linear-gradient(transparent 0 19px, rgba(47,75,181,.2) 19px 20px), var(--white);
+    --graph: linear-gradient(rgba(110,123,60,.2) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(90deg, rgba(110,123,60,.2) 1px, transparent 1px) 0 0 / 14px 14px, #F4F3DA;
+    --tape-polka: radial-gradient(circle, rgba(62,38,32,.75) 1.6px, transparent 2px) 0 0 / 9px 9px, rgba(243,227,166,.92);
+    --tape-stripe: repeating-linear-gradient(90deg, rgba(205,211,106,.92) 0 6px, rgba(255,253,248,.82) 6px 10px);
+    --tape-rose: radial-gradient(circle, rgba(255,253,248,.9) 1.5px, transparent 1.9px) 0 0 / 8px 8px, rgba(217,74,134,.8);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); min-height: 100vh; font-family: 'Minx Body', 'DM Sans', system-ui, sans-serif; font-size: 17px;
+    -webkit-text-stroke: .55px currentColor; paint-order: stroke fill; word-spacing: -.14em;
+    background: linear-gradient(90deg, rgba(232,163,184,.4) 50%, transparent 0) 0 0/32px 32px, linear-gradient(rgba(232,163,184,.4) 50%, transparent 0) 0 0/32px 32px, #F9EDEF; }
+  main { max-width: 1160px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-family: 'Minx Brand', cursive; font-weight: 400; font-size: 58px; line-height: 1; margin: 0; -webkit-text-stroke: 0; }
+  .lead { color: var(--ink-2); margin: 10px 0 18px; max-width: 72ch; line-height: 1.45; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 24px; }
+  .bar label { font-family: 'Minx Sub', cursive; font-size: 22px; }
+  .bar select { font: inherit; font-size: 16px; color: var(--ink); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .tile { border: 1px solid var(--line); border-radius: 14px; background: var(--white); overflow: hidden; box-shadow: 0 10px 22px -16px rgba(62,38,32,.5); }
+  .tile .stage { aspect-ratio: 16 / 10; border-bottom: 1px solid rgba(62,38,32,.15); }
+  .info { padding: 12px 16px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: start; }
+  .info .n { font-size: 13px; color: var(--ink-2); }
+  .info b { font-family: 'Minx Sub', cursive; font-weight: 400; font-size: 25px; line-height: 1.1; -webkit-text-stroke: .9px currentColor; }
+  .info p { grid-column: 1 / -1; margin: 2px 0 0; font-size: 15px; color: var(--ink-2); line-height: 1.4; }
+  .play { grid-row: 1 / 3; grid-column: 2; align-self: center; font: inherit; font-size: 15px; color: var(--paper); background: var(--ink); border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; -webkit-text-stroke: .4px currentColor; }
+  .play:hover { background: var(--pink-ink); }
+  .tile:nth-child(4n+1) .info { background: var(--rose-soft); } .tile:nth-child(4n+2) .info { background: var(--chartreuse-soft); } .tile:nth-child(4n+3) .info { background: #F8EDC6; }
+
+  /* ---------- Stage ---------- */
+  .stage { position: relative; overflow: hidden; -webkit-text-stroke: 0; isolation: isolate; }
+  .stage.full { position: fixed; inset: 0; z-index: 50; aspect-ratio: auto; border: 0; }
+  .stage > * , .stage .abs { position: absolute; }
+  .fill { inset: 0; }
+  .center { left: 50%; top: 50%; }
+  .word { font-family: 'Minx Brand', cursive; line-height: 1; white-space: nowrap; display: flex; }
+  .word span { display: inline-block; }
+  .sub { font-family: 'Minx Sub', cursive; line-height: 1; white-space: nowrap; -webkit-text-stroke: .6px currentColor; }
+  .sticker { display: block; filter: drop-shadow(0 3px 3px rgba(62,38,32,.25)); }
+  .sheet { border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 18px 30px -22px rgba(62,38,32,.7); }
+  .tape { opacity: .95; }
+  .confetti { border-radius: 2px; }
+  .spark { clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+  .heart-shape { clip-path: path('M50 92S6 64 6 34C6 17 19 6 33 6c8 0 14 4 17 10 3-6 9-10 17-10 14 0 27 11 27 28 0 30-44 58-44 58z'); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Grand loading screens</h1>
+  <p class="lead">A bigger, showier round. Each one plays for about two and a half seconds when you move to another page, then clears away to show the new page. The small boxes replay on a loop; press Play to see one over the whole screen.</p>
+  <div class="bar"><label for="page">Going to</label>
+    <select id="page"><option>Dashboard</option><option selected>Focus</option><option>To-do</option><option>Calendar</option><option>Habits</option><option>Rewards</option><option>Vision board</option><option>Countdowns</option><option>Letters</option><option>Notes</option><option>Settings</option></select>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const STICKERS = ['rosette', 'star-pink', 'star-dots', 'star-brown', 'bow-ribbon', 'bow-brown', 'heart-doily', 'heart-key', 'button', 'matcha-cup', 'tag-gingham', 'eight-ball', 'sunglasses', 'cassette'].map((s) => `/v3/stickers/${s}.png`);
+const COLOURS = ['#D94A86', '#E8A3B8', '#CDD36A', '#6E7B3C', '#F3E3A6', '#C2333B', '#2F4BB5', '#FFFDF8'];
+const LEN = 2500; // every loader lasts this long
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+// Small helpers: make an element, animate it, and keep every animation so the stage can control them
+function kit(stage) {
+  const r = stage.getBoundingClientRect();
+  const W = r.width, H = r.height, S = Math.min(W, H);
+  const anims = [];
+  const el = (tag, cls = '', css = {}, parent = stage) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, css); parent.appendChild(e); return e; };
+  const go = (e, frames, opts) => { const a = e.animate(frames, { fill: 'both', easing: 'ease', ...opts }); anims.push(a); return a; };
+  const img = (src, w, css = {}, parent) => { const e = el('img', 'sticker abs', { width: w + 'px', ...css }, parent); e.src = src; e.alt = ''; return e; };
+  // a page name whose letters bounce in one at a time
+  const letters = (text, size, css, delay, parent, colour = 'var(--ink)') => {
+    const w = el('div', 'word abs', { fontSize: size + 'px', color: colour, ...css }, parent);
+    [...text].forEach((ch, i) => {
+      const s = el('span', '', {}, w); s.textContent = ch === ' ' ? ' ' : ch;
+      go(s, [{ transform: 'translateY(60%) scale(0) rotate(-20deg)', opacity: 0 }, { transform: 'translateY(-18%) scale(1.25) rotate(6deg)', opacity: 1, offset: .6 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: delay + i * 55, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    });
+    return w;
+  };
+  return { W, H, S, el, go, img, letters, anims };
+}
+
+const LOADERS = [
+  { id: 'storm', name: 'Sticker storm', desc: 'The hourglass pops up and spins, a ring of ink ripples out, and a whole burst of stickers and paper confetti blasts across the screen before the page name bounces in letter by letter.',
+    build(stage, page) {
+      const { W, H, S, el, go, img, letters } = kit(stage);
+      stage.style.background = 'radial-gradient(circle, rgba(232,163,184,.45) 2px, transparent 2.6px) 0 0 / 18px 18px, var(--paper)';
+      for (let i = 0; i < 3; i++) {
+        const ring = el('div', 'abs center', { width: S * .3 + 'px', height: S * .3 + 'px', marginLeft: -S * .15 + 'px', marginTop: -S * .15 + 'px', borderRadius: '50%', border: `${Math.max(2, S * .012)}px ${i === 1 ? 'dashed' : 'solid'} ${['#D94A86', '#CDD36A', '#E8A3B8'][i]}` });
+        go(ring, [{ transform: 'scale(.2)', opacity: 0 }, { opacity: 1, offset: .1 }, { transform: `scale(${5 + i})`, opacity: 0 }], { duration: 1300, delay: 260 + i * 140, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      }
+      const n = Math.round(18 + S / 30);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + rnd(-.2, .2), d = rnd(.45, .95) * Math.hypot(W, H) / 2;
+        const isSticker = i % 3 === 0;
+        const size = isSticker ? S * rnd(.1, .17) : S * rnd(.025, .05);
+        const p = isSticker ? img(pick(STICKERS), size, { left: '50%', top: '50%', marginLeft: -size / 2 + 'px', marginTop: -size / 2 + 'px' })
+          : el('div', 'abs confetti center', { width: size + 'px', height: size * rnd(.4, 1.4) + 'px', marginLeft: -size / 2 + 'px', background: pick(COLOURS), border: '1px solid rgba(62,38,32,.35)' });
+        const x = Math.cos(a) * d, y = Math.sin(a) * d, spin = rnd(-540, 540);
+        go(p, [{ transform: 'translate(0,0) scale(0) rotate(0)', opacity: 1 }, { transform: `translate(${x * .8}px,${y * .8}px) scale(1) rotate(${spin * .7}deg)`, opacity: 1, offset: .45 }, { transform: `translate(${x}px,${y + S * .5}px) scale(.9) rotate(${spin}deg)`, opacity: 0 }], { duration: 1700, delay: 380 + rnd(0, 120), easing: 'cubic-bezier(.15,.8,.4,1)' });
+      }
+      const logo = img('/v3/logo-tile.svg', S * .3, { left: '50%', top: '50%', marginLeft: -S * .15 + 'px', marginTop: -S * .2 + 'px', filter: 'none' });
+      go(logo, [{ transform: 'scale(0) rotate(-180deg)' }, { transform: 'scale(1.3) rotate(20deg)', offset: .35 }, { transform: 'scale(1) rotate(180deg)', offset: .7 }, { transform: 'translateY(-28%) scale(.62) rotate(180deg)' }], { duration: 1500, easing: 'cubic-bezier(.4,0,.2,1)' });
+      const word = letters(page, S * .19, { left: '50%', top: '50%', transform: 'translate(-50%, 20%)' }, 1050);
+      word.style.translate = '-50% 20%'; word.style.transform = '';
+      const sub = el('div', 'sub abs', { left: '50%', top: '50%', fontSize: S * .065 + 'px', color: 'var(--pink-ink)', translate: `-50% ${S * .34}px` });
+      sub.textContent = '✦ here we go ✦';
+      go(sub, [{ opacity: 0, transform: 'translateY(30%)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 1600 });
+    } },
+
+  { id: 'collage', name: 'Paper collage', desc: 'Five different papers (kraft, gingham, notebook, graph and chocolate polka) fly in from every side and pile up, washi tape slaps across them, then a pink stamp thumps the page name on top.',
+    build(stage, page) {
+      const { W, H, S, el, go, img } = kit(stage);
+      stage.style.background = 'var(--rose-soft)';
+      const papers = ['var(--kraft)', 'var(--gingham-green)', 'var(--polka-choc)', 'var(--graph)', 'var(--gingham-rose)', 'radial-gradient(circle, rgba(232,163,184,.5) 1.6px, transparent 2px) 0 0 / 14px 14px, var(--white)'];
+      const w = S * .95, h = S * .66;
+      papers.forEach((bg, i) => {
+        const s = el('div', 'abs sheet center', { width: w + 'px', height: h + 'px', marginLeft: -w / 2 + 'px', marginTop: -h / 2 + 'px', background: bg });
+        const from = [[-1.2, -1], [1.2, -.8], [-1.3, .9], [1.2, 1], [0, -1.4], [0, 1.4]][i];
+        const rot = [-14, 11, -7, 9, -3, 2][i], ox = [-.12, .1, -.06, .08, -.02, 0][i] * S, oy = [-.06, .05, .08, -.07, .03, 0][i] * S;
+        go(s, [{ transform: `translate(${from[0] * W}px,${from[1] * H}px) rotate(${rot * 4}deg)` }, { transform: `translate(${ox}px,${oy}px) rotate(${rot}deg) scale(1.04)`, offset: .82 }, { transform: `translate(${ox}px,${oy}px) rotate(${rot}deg)` }], { duration: 520, delay: i * 120, easing: 'cubic-bezier(.2,.9,.3,1)' });
+      });
+      [['var(--tape-polka)', -.38, -.33, -12], ['var(--tape-stripe)', .36, -.3, 16], ['var(--tape-rose)', -.34, .33, 10], ['var(--tape-polka)', .38, .3, -8]].forEach(([bg, x, y, r], i) => {
+        const t = el('div', 'abs tape center', { width: S * .3 + 'px', height: S * .075 + 'px', marginLeft: -S * .15 + 'px', marginTop: -S * .0375 + 'px', background: bg });
+        go(t, [{ transform: `translate(${x * S}px,${y * S}px) rotate(${r}deg) scale(2.2)`, opacity: 0 }, { transform: `translate(${x * S}px,${y * S}px) rotate(${r}deg) scale(1)`, opacity: .95 }], { duration: 260, delay: 820 + i * 80, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+      });
+      const d = S * .5;
+      const stamp = el('div', 'abs center', { width: d + 'px', height: d + 'px', marginLeft: -d / 2 + 'px', marginTop: -d / 2 + 'px', borderRadius: '50%', color: 'var(--pink-ink)', border: `${S * .012}px solid`, outline: `${S * .006}px solid`, outlineOffset: S * .012 + 'px', display: 'grid', placeItems: 'center', textAlign: 'center' });
+      stamp.innerHTML = `<div style="display:grid;gap:${S * .02}px;justify-items:center"><span class="sub" style="font-size:${S * .05}px;letter-spacing:.12em">MINXAG</span><span class="word" style="font-size:${S * .1}px;position:static">${page}</span><span class="sub" style="font-size:${S * .05}px">✦ ✦ ✦</span></div>`;
+      go(stamp, [{ transform: 'scale(3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(.92) rotate(-9deg)', opacity: .92, offset: .55 }, { transform: 'scale(1) rotate(-9deg)', opacity: .92 }], { duration: 420, delay: 1250, easing: 'cubic-bezier(.5,0,.6,1.3)' });
+      go(stage, [{ transform: 'none' }, { transform: `translate(${S * .012}px, ${S * .02}px)` }, { transform: `translate(-${S * .01}px, -${S * .008}px)` }, { transform: 'none' }], { duration: 220, delay: 1480, fill: 'none' });
+      for (let i = 0; i < 10; i++) {
+        const a = rnd(0, Math.PI * 2), r0 = d * .5, r1 = d * rnd(.62, .85), sz = S * rnd(.012, .03);
+        const dot = el('div', 'abs center', { width: sz + 'px', height: sz + 'px', borderRadius: '50%', background: 'var(--pink-ink)' });
+        go(dot, [{ transform: `translate(${Math.cos(a) * r0}px,${Math.sin(a) * r0}px) scale(0)`, opacity: .9 }, { transform: `translate(${Math.cos(a) * r1}px,${Math.sin(a) * r1}px) scale(1)`, opacity: .85 }], { duration: 300, delay: 1460, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      }
+      ['star-pink', 'bow-ribbon', 'heart-key'].forEach((s, i) => {
+        const sz = S * [.17, .2, .13][i];
+        const st = img(`/v3/stickers/${s}.png`, sz, { left: '50%', top: '50%', marginLeft: -sz / 2 + 'px', marginTop: -sz / 2 + 'px' });
+        const [x, y, r] = [[.42, -.27, 14], [-.44, .24, -12], [.4, .27, 8]][i];
+        go(st, [{ transform: `translate(${x * S}px,${y * S}px) scale(0) rotate(0)` }, { transform: `translate(${x * S}px,${y * S}px) scale(1.3) rotate(${r * 2}deg)`, offset: .6 }, { transform: `translate(${x * S}px,${y * S}px) scale(1) rotate(${r}deg)` }], { duration: 420, delay: 1700 + i * 110, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+      });
+    } },
+
+  { id: 'theatre', name: 'Gingham theatre', desc: 'A chocolate stage with scalloped valance: the rose gingham curtains swing open, a spotlight sweeps on, the page name drops in and sparkles twinkle while confetti falls from the top.',
+    build(stage, page) {
+      const { W, H, S, el, go, letters } = kit(stage);
+      stage.style.background = 'radial-gradient(ellipse at 50% 120%, #6B4A40, #2A1814 70%)';
+      const spot = el('div', 'abs', { left: '50%', bottom: '-10%', width: S * 1.1 + 'px', height: H * 1.2 + 'px', marginLeft: -S * .55 + 'px', background: 'radial-gradient(ellipse at 50% 85%, rgba(255,247,214,.85), rgba(255,247,214,.25) 45%, transparent 70%)', clipPath: 'polygon(38% 0, 62% 0, 100% 100%, 0 100%)', transformOrigin: '50% 0' });
+      go(spot, [{ opacity: 0, transform: 'rotate(-25deg)' }, { opacity: 1, transform: 'rotate(8deg)', offset: .6 }, { opacity: 1, transform: 'rotate(0)' }], { duration: 900, delay: 650, easing: 'cubic-bezier(.4,0,.2,1)' });
+      const floor = el('div', 'abs', { left: '50%', bottom: H * .1 + 'px', width: S * .8 + 'px', height: S * .14 + 'px', marginLeft: -S * .4 + 'px', borderRadius: '50%', background: 'radial-gradient(rgba(255,247,214,.55), transparent 70%)' });
+      go(floor, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 1100 });
+      const word = letters(page, S * .2, { left: '50%', top: '42%', translate: '-50% -50%' }, 1150, stage, '#FBF3E4');
+      word.style.textShadow = '0 0 18px rgba(255,247,214,.6)';
+      for (let i = 0; i < 9; i++) {
+        const sz = S * rnd(.05, .1);
+        const sp = el('div', 'abs spark', { width: sz + 'px', height: sz + 'px', left: 50 + rnd(-32, 32) + '%', top: 42 + rnd(-24, 24) + '%', background: pick(['#F3E3A6', '#E8A3B8', '#CDD36A', '#FFFDF8']) });
+        go(sp, [{ transform: 'scale(0) rotate(0)', opacity: 0 }, { transform: 'scale(1.2) rotate(90deg)', opacity: 1, offset: .5 }, { transform: 'scale(0) rotate(180deg)', opacity: 0 }], { duration: 700, delay: 1300 + i * 110 });
+      }
+      for (let i = 0; i < 34; i++) {
+        const sz = S * rnd(.018, .035);
+        const c = el('div', 'abs confetti', { width: sz + 'px', height: sz * 1.6 + 'px', left: rnd(0, 100) + '%', top: -sz * 2 + 'px', background: pick(COLOURS) });
+        go(c, [{ transform: 'translateY(0) rotate(0)' }, { transform: `translate(${rnd(-40, 40)}px, ${H * 1.15}px) rotate(${rnd(-720, 720)}deg)` }], { duration: rnd(1200, 1700), delay: 900 + rnd(0, 600), easing: 'cubic-bezier(.3,.1,.6,1)' });
+      }
+      const folds = 'linear-gradient(90deg, rgba(62,38,32,.28), transparent 18%, rgba(62,38,32,.2) 34%, transparent 50%, rgba(62,38,32,.24) 68%, transparent 84%, rgba(62,38,32,.3)), ' + getComputedStyle(document.documentElement).getPropertyValue('--gingham-rose');
+      ['left', 'right'].forEach((side, i) => {
+        const c = el('div', 'abs', { top: 0, bottom: 0, [side]: 0, width: '51%', background: folds, borderRadius: i ? '0 0 0 40% / 0 0 0 8%' : '0 0 40% 0 / 0 0 8% 0', boxShadow: '0 0 30px rgba(0,0,0,.5)', transformOrigin: `${side} top`, zIndex: 3 });
+        go(c, [{ transform: 'none' }, { transform: 'none', offset: .25 }, { transform: `scaleX(.2) skewY(${i ? -3 : 3}deg)` }], { duration: 1100, easing: 'cubic-bezier(.6,0,.25,1)' });
+      });
+      const val = el('div', 'abs', { left: 0, right: 0, top: 0, height: S * .14 + 'px', zIndex: 4, background: `radial-gradient(circle at 50% 100%, transparent ${S * .045}px, #D94A86 ${S * .047}px) 0 0 / ${S * .12}px 100%`, borderBottom: '0', filter: 'drop-shadow(0 4px 4px rgba(0,0,0,.35))' });
+      go(val, [{ transform: 'translateY(-100%)' }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+      const fringe = el('div', 'abs', { left: 0, right: 0, top: S * .14 - 3 + 'px', height: S * .02 + 'px', zIndex: 4, background: `radial-gradient(circle, #F3E3A6 ${S * .008}px, transparent ${S * .009}px) 0 0 / ${S * .04}px 100%` });
+      go(fringe, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 250 });
+    } },
+
+  { id: 'book', name: 'Scrapbook page turn', desc: 'An open scrapbook fills the screen and its right-hand page turns over in 3D with a soft shadow, revealing a fresh gingham page where stickers slap on and the page name writes itself in.',
+    build(stage, page) {
+      const { W, H, S, el, go, img, letters } = kit(stage);
+      stage.style.background = 'radial-gradient(ellipse at 50% 40%, #F6D9E1, #E8A3B8)';
+      stage.style.perspective = S * 3 + 'px';
+      const bw = Math.min(W * .9, S * 1.5), bh = Math.min(H * .78, bw * .64);
+      const book = el('div', 'abs', { left: '50%', top: '50%', width: bw + 'px', height: bh + 'px', marginLeft: -bw / 2 + 'px', marginTop: -bh / 2 + 'px', transformStyle: 'preserve-3d' });
+      go(book, [{ transform: 'translateY(40%) rotateX(35deg) scale(.6)', opacity: 0 }, { transform: 'rotateX(10deg) scale(1)', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
+      el('div', 'abs', { inset: `-${S * .025}px`, borderRadius: S * .03 + 'px', background: 'var(--ink)', boxShadow: '0 30px 50px -30px rgba(62,38,32,.9)' }, book);
+      const L = el('div', 'abs sheet', { left: 0, top: 0, width: '50%', height: '100%', background: 'var(--lined)', borderRadius: '6px 0 0 6px' }, book);
+      L.innerHTML = `<div class="sub" style="position:absolute;left:12%;top:16%;font-size:${S * .055}px;color:var(--ink-2)">yesterday</div>`;
+      const R = el('div', 'abs sheet', { right: 0, top: 0, width: '50%', height: '100%', background: 'var(--gingham-rose)', borderRadius: '0 6px 6px 0', overflow: 'hidden' }, book);
+      const card = el('div', 'abs', { left: '12%', right: '12%', top: '26%', bottom: '26%', background: 'var(--white)', border: '1px solid var(--line)', borderRadius: '6px', display: 'grid', placeItems: 'center', rotate: '-3deg' }, R);
+      letters(page, Math.min(S * .12, bw * .08), { left: '50%', top: '50%', translate: '-50% -50%' }, 1250, card);
+      const tape = el('div', 'abs tape', { left: '50%', top: '22%', width: '34%', height: S * .06 + 'px', marginLeft: '-17%', background: 'var(--tape-polka)', rotate: '5deg' }, R);
+      go(tape, [{ opacity: 0, transform: 'scale(2)' }, { opacity: .95, transform: 'none' }], { duration: 240, delay: 1150, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+      const flip = el('div', 'abs', { right: 0, top: 0, width: '50%', height: '100%', transformOrigin: 'left center', transformStyle: 'preserve-3d' }, book);
+      const front = el('div', 'abs sheet', { inset: 0, background: 'var(--graph)', borderRadius: '0 6px 6px 0', backfaceVisibility: 'hidden' }, flip);
+      front.innerHTML = `<div class="sub" style="position:absolute;left:14%;top:16%;font-size:${S * .055}px;color:var(--olive)">turn the page</div>`;
+      const back = el('div', 'abs sheet', { inset: 0, background: 'var(--kraft)', borderRadius: '6px 0 0 6px', backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }, flip);
+      go(flip, [{ transform: 'rotateY(0)' }, { transform: 'rotateY(0)', offset: .3 }, { transform: 'rotateY(-180deg)' }], { duration: 1300, easing: 'cubic-bezier(.55,0,.25,1)' });
+      const shade = el('div', 'abs', { inset: 0, background: 'linear-gradient(90deg, rgba(62,38,32,.35), transparent 60%)' }, R);
+      go(shade, [{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1300 });
+      [['rosette', .2, .78, .1, -10], ['star-dots', .14, .86, .66, 14], ['bow-brown', .17, .58, .06, 8]].forEach(([s, sz, x, y, r], i) => {
+        const st = img(`/v3/stickers/${s}.png`, S * sz, { left: x * 100 + '%', top: y * 100 + '%' }, book);
+        go(st, [{ transform: 'scale(0)', opacity: 0 }, { transform: `scale(1.35) rotate(${r * 2}deg)`, opacity: 1, offset: .6 }, { transform: `scale(1) rotate(${r}deg)`, opacity: 1 }], { duration: 420, delay: 1500 + i * 130, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+      });
+    } },
+
+  { id: 'gift', name: 'Gift box surprise', desc: 'A kraft gift box with a pink ribbon bounces in and shakes, the lid flies off spinning, and a fountain of hearts, stars and ribbons shoots out as the page name rises from inside.',
+    build(stage, page) {
+      const { W, H, S, el, go, img, letters } = kit(stage);
+      stage.style.background = 'radial-gradient(circle, rgba(110,123,60,.18) 2px, transparent 2.6px) 0 0 / 18px 18px, var(--chartreuse-soft)';
+      const bw = S * .42, bh = S * .3, top = H * .62;
+      const glow = el('div', 'abs', { left: '50%', top: top + 'px', width: S * 1.2 + 'px', height: S * 1.2 + 'px', marginLeft: -S * .6 + 'px', marginTop: -S * .6 + 'px', borderRadius: '50%', background: 'repeating-conic-gradient(rgba(243,227,166,.9) 0 10deg, transparent 10deg 22deg)', WebkitMask: 'radial-gradient(circle, #000 20%, transparent 70%)', mask: 'radial-gradient(circle, #000 20%, transparent 70%)' });
+      go(glow, [{ opacity: 0, transform: 'scale(.3) rotate(0)' }, { opacity: 1, transform: 'scale(1) rotate(60deg)', offset: .5 }, { opacity: .9, transform: 'scale(1.1) rotate(120deg)' }], { duration: 1500, delay: 900, easing: 'linear' });
+      const word = letters(page, S * .19, { left: '50%', top: top + 'px', translate: '-50% -50%' }, 9e9);
+      word.style.zIndex = 1;
+      go(word, [{ transform: 'translateY(10%) scale(.2)', opacity: 0 }, { transform: `translateY(-${S * .4}px) scale(1.15)`, opacity: 1, offset: .7 }, { transform: `translateY(-${S * .36}px) scale(1)`, opacity: 1 }], { duration: 800, delay: 1000, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
+      word.querySelectorAll('span').forEach((s) => { s.getAnimations().forEach((a) => a.cancel()); });
+      const box = el('div', 'abs', { left: '50%', top: top + 'px', width: bw + 'px', height: bh + 'px', marginLeft: -bw / 2 + 'px', zIndex: 2 });
+      el('div', 'abs sheet', { inset: 0, background: 'linear-gradient(90deg, transparent 43%, #D94A86 43% 57%, transparent 57%), var(--kraft)', borderRadius: '4px' }, box);
+      const lid = el('div', 'abs sheet', { left: -bw * .06 + 'px', right: -bw * .06 + 'px', top: -bh * .28 + 'px', height: bh * .3 + 'px', background: 'linear-gradient(90deg, transparent 43%, #D94A86 43% 57%, transparent 57%), #E9D6B4', borderRadius: '4px', zIndex: 3 }, box);
+      const bow = img('/v3/stickers/bow-ribbon.png', bw * .7, { left: '50%', top: -bh * .32 + 'px', marginLeft: -bw * .35 + 'px' }, lid);
+      go(box, [{ transform: `translateY(${H}px)` }, { transform: 'translateY(-8%)', offset: .5 }, { transform: 'none', offset: .7 }, { transform: 'rotate(-6deg)', offset: .78 }, { transform: 'rotate(6deg)', offset: .86 }, { transform: 'rotate(-4deg)', offset: .93 }, { transform: 'none' }], { duration: 1000, easing: 'ease-out' });
+      go(lid, [{ transform: 'none' }, { transform: `translate(${S * .5}px, -${H * .9}px) rotate(260deg)`, opacity: 0 }], { duration: 800, delay: 1000, easing: 'cubic-bezier(.2,.6,.4,1)' });
+      for (let i = 0; i < 26; i++) {
+        const isSt = i % 3 === 0, sz = isSt ? S * rnd(.09, .14) : S * rnd(.04, .07);
+        const p = isSt ? img(pick(STICKERS), sz, { left: '50%', top: top + 'px', marginLeft: -sz / 2 + 'px' })
+          : el('div', 'abs ' + (i % 2 ? 'spark' : 'heart-shape'), { left: '50%', top: top + 'px', marginLeft: -sz / 2 + 'px', width: sz + 'px', height: sz + 'px', background: pick(['#D94A86', '#E8A3B8', '#CDD36A', '#F3E3A6', '#C2333B']) });
+        if (!isSt && i % 2 === 0) { p.style.clipPath = ''; p.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M50 92S6 64 6 34C6 17 19 6 33 6c8 0 14 4 17 10 3-6 9-10 17-10 14 0 27 11 27 28 0 30-44 58-44 58z" fill="${p.style.background}" stroke="#3E2620" stroke-width="4"/></svg>`; p.style.background = 'none'; }
+        const x = rnd(-.75, .75) * W * .5, peak = -rnd(.45, .8) * H, spin = rnd(-360, 360);
+        go(p, [{ transform: 'translate(0,0) scale(.3)', opacity: 0 }, { transform: `translate(${x * .6}px, ${peak}px) scale(1) rotate(${spin / 2}deg)`, opacity: 1, offset: .45 }, { transform: `translate(${x}px, ${peak * .2 + H * .2}px) scale(.9) rotate(${spin}deg)`, opacity: 0 }], { duration: 1400, delay: 1000 + rnd(0, 250), easing: 'cubic-bezier(.2,.7,.4,1)' });
+      }
+    } },
+
+  { id: 'heart', name: 'Heart iris', desc: 'The screen closes into a chocolate heart that beats twice, rings of dotted hearts pulse outward, then the heart bursts wide open to reveal the next page’s paper with its name.',
+    build(stage, page) {
+      const { W, H, S, el, go, img, letters } = kit(stage);
+      stage.style.background = 'var(--gingham-rose)';
+      const card = el('div', 'abs', { left: '50%', top: '50%', translate: '-50% -50%', padding: `${S * .05}px ${S * .1}px`, background: 'var(--white)', border: '1px solid var(--line)', borderRadius: '10px', rotate: '-3deg', boxShadow: '0 18px 30px -20px rgba(62,38,32,.7)', minWidth: S * .5 + 'px', height: S * .3 + 'px' });
+      letters(page, S * .17, { left: '50%', top: '50%', translate: '-50% -50%' }, 1500, card);
+      go(card, [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 500, delay: 1400, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+      svg.style.cssText = 'position:absolute;inset:0;z-index:5;overflow:visible';
+      const id = 'm' + Math.random().toString(36).slice(2);
+      const heart = 'M50 92S6 64 6 34C6 17 19 6 33 6c8 0 14 4 17 10 3-6 9-10 17-10 14 0 27 11 27 28 0 30-44 58-44 58z';
+      svg.innerHTML = `<defs><mask id="${id}"><rect width="${W}" height="${H}" fill="#fff"/><g class="hole" style="transform-origin:${W / 2}px ${H / 2}px"><path d="${heart}" transform="translate(${W / 2 - 50} ${H / 2 - 50})" fill="#000"/></g></mask></defs>
+        <rect width="${W}" height="${H}" fill="#3E2620" mask="url(#${id})"/>`;
+      stage.appendChild(svg);
+      const hole = svg.querySelector('.hole');
+      const big = Math.hypot(W, H) / 30;
+      go(hole, [{ transform: `scale(${big})` }, { transform: `scale(${S / 260})`, offset: .26 }, { transform: `scale(${S / 220})`, offset: .32 }, { transform: `scale(${S / 260})`, offset: .38 }, { transform: `scale(${S / 210})`, offset: .44 }, { transform: `scale(${S / 260})`, offset: .5 }, { transform: `scale(${S / 300})`, offset: .55 }, { transform: `scale(${big * 1.1})` }], { duration: 2200, easing: 'cubic-bezier(.5,0,.3,1)' });
+      for (let i = 0; i < 4; i++) {
+        const sz = S * .3;
+        const r = el('div', 'abs', { left: '50%', top: '50%', width: sz + 'px', height: sz + 'px', marginLeft: -sz / 2 + 'px', marginTop: -sz / 2 + 'px', zIndex: 6 });
+        r.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%" style="overflow:visible"><path d="${heart}" fill="none" stroke="${['#E8A3B8', '#CDD36A', '#D94A86', '#F3E3A6'][i]}" stroke-width="2.4" stroke-dasharray="2 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+        go(r, [{ transform: 'scale(.6)', opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `scale(${3 + i})`, opacity: 0 }], { duration: 1000, delay: 600 + i * 160, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      }
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2, d = S * rnd(.5, .9), sz = S * rnd(.04, .08);
+        const sp = el('div', 'abs spark', { left: '50%', top: '50%', width: sz + 'px', height: sz + 'px', marginLeft: -sz / 2 + 'px', marginTop: -sz / 2 + 'px', background: pick(['#F3E3A6', '#E8A3B8', '#CDD36A', '#FFFDF8', '#D94A86']), zIndex: 6 });
+        go(sp, [{ transform: 'translate(0,0) scale(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(1) rotate(180deg)`, opacity: 1, offset: .6 }, { transform: `translate(${Math.cos(a) * d * 1.2}px, ${Math.sin(a) * d * 1.2}px) scale(0) rotate(270deg)`, opacity: 0 }], { duration: 900, delay: 1250, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      }
+    } },
+];
+
+const pageSel = document.getElementById('page');
+const grid = document.getElementById('grid');
+
+// Build a loader into a stage; in a tile it replays forever
+function run(stage, l, loop) {
+  stage.replaceChildren(); stage.removeAttribute('style');
+  l.build(stage, pageSel.value);
+  if (loop) stage._t = setTimeout(() => run(stage, l, true), LEN + 600);
+}
+
+function draw() {
+  grid.querySelectorAll('.stage').forEach((s) => clearTimeout(s._t));
+  grid.innerHTML = LOADERS.map((l, i) => `<div class="tile"><div class="stage" data-k="${l.id}"></div>
+    <div class="info"><span class="n">${i + 1}</span><button class="play" data-id="${l.id}">Play</button><b>${l.name}</b><p>${l.desc}</p></div></div>`).join('');
+  grid.querySelectorAll('.stage').forEach((s, i) => setTimeout(() => run(s, LOADERS.find((l) => l.id === s.dataset.k), true), i * 250));
+}
+
+let busy = false;
+grid.addEventListener('click', (e) => {
+  const b = e.target.closest('.play'); if (!b || busy) return;
+  busy = true;
+  const l = LOADERS.find((x) => x.id === b.dataset.id);
+  const s = document.createElement('div'); s.className = 'stage full';
+  document.body.appendChild(s);
+  run(s, l, false);
+  setTimeout(() => { s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }).onfinish = () => { s.remove(); busy = false; }; }, LEN);
+});
+pageSel.addEventListener('change', draw);
+document.fonts.ready.then(draw);
+</script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import { useData } from '../store/data';
+import { CategorySelect, Check, PageHead, SlotSelect } from '../components/ui';
+import { addDays, dayKey, formatDay } from '../lib/date';
+import { CATEGORIES, SLOTS, categoryLabel, type Category, type Slot, type Todo } from '../store/types';
+
+export function TodoRow({ t, compact }: { t: Todo; compact?: boolean }) {
+  const { setTodoDone, deleteTodo, todoToCalendar, updateTodo } = useData.getState();
+  return (
+    <div className="list-item">
+      <Check on={t.done} onChange={(v) => setTodoDone(t.id, v)} />
+      <span className={t.done ? 'grow done-text' : 'grow'}>{t.title}</span>
+      {t.category === 'very-important' ? <span className="chip strong">Very important</span> : <span className="chip">{categoryLabel(t.category)}</span>}
+      {!compact && t.source === 'carried' && <span className="chip">From yesterday</span>}
+      {!compact && t.eventId && <span className="chip">In calendar</span>}
+      {!compact && (
+        <div className="actions">
+          <select className="select" style={{ height: 28, width: 100, fontSize: 12 }} value={t.slot} onChange={(e) => updateTodo(t.id, { slot: e.target.value as Slot })} aria-label="Time of day">
+            {SLOTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+          {!t.eventId && <button className="btn ghost sm" onClick={() => todoToCalendar(t.id)}>Add to calendar</button>}
+          <button className="btn ghost sm danger" onClick={() => deleteTodo(t.id)}>Delete</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function TodoPage() {
+  const todos = useData((s) => s.todos);
+  const events = useData((s) => s.events);
+  const bucket = useData((s) => s.bucket);
+  const { addTodo, carryOver, importEvents, addBucket, toggleBucket, deleteBucket } = useData.getState();
+
+  const [day, setDay] = useState(dayKey());
+  const [slotFilter, setSlotFilter] = useState<Slot | 'all'>('all');
+  const [catFilter, setCatFilter] = useState<Category | 'all'>('all');
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState<Category | ''>('');
+  const [slot, setSlot] = useState<Slot>('later');
+  const [bucketTitle, setBucketTitle] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const dayTodos = todos.filter((t) => t.date === day);
+  const filtered = dayTodos.filter((t) => (slotFilter === 'all' || t.slot === slotFilter) && (catFilter === 'all' || t.category === catFilter));
+  const yesterdayPending = todos.filter((t) => t.date === addDays(day, -1) && !t.done).length;
+  const linked = useMemo(() => new Set(dayTodos.map((t) => t.eventId).filter(Boolean)), [dayTodos]);
+  const importable = events.filter((e) => e.date === day && !linked.has(e.id)).length;
+  const doneCount = dayTodos.filter((t) => t.done).length;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    if (!category) return setMsg('Please select a category before adding the item.');
+    addTodo({ title: title.trim(), category, slot, date: day });
+    setTitle('');
+    setMsg('');
+  };
+
+  const flash = (text: string) => {
+    setMsg(text);
+    setTimeout(() => setMsg(''), 3000);
+  };
+
+  return (
+    <div className="page">
+      <PageHead title="To-do" subtitle={`${formatDay(day)} · ${doneCount} of ${dayTodos.length} completed`}>
+        <button className="btn ghost icon" onClick={() => setDay(addDays(day, -1))} aria-label="Previous day">‹</button>
+        <button className="btn sm" onClick={() => setDay(dayKey())} disabled={day === dayKey()}>Today</button>
+        <button className="btn ghost icon" onClick={() => setDay(addDays(day, 1))} aria-label="Next day">›</button>
+      </PageHead>
+
+      <form className="card" onSubmit={submit}>
+        <div className="row wrap">
+          <input className="input grow" style={{ minWidth: 200 }} placeholder="Add a new item" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <div style={{ width: 170 }}><CategorySelect value={category} onChange={setCategory} /></div>
+          <div style={{ width: 120 }}><SlotSelect value={slot} onChange={setSlot} /></div>
+          <button className="btn primary">Add</button>
+        </div>
+        <div className="row wrap mt">
+          <button type="button" className="btn sm" disabled={!yesterdayPending} onClick={() => flash(`${carryOver(addDays(day, -1), day)} item(s) carried over from the previous day.`)}>
+            Carry over unfinished ({yesterdayPending})
+          </button>
+          <button type="button" className="btn sm" disabled={!importable} onClick={() => flash(`${importEvents(day)} item(s) imported from the calendar.`)}>
+            Import from calendar ({importable})
+          </button>
+          {msg && <span className="small muted">{msg}</span>}
+        </div>
+      </form>
+
+      <div className="row wrap between mt">
+        <div className="row wrap">
+          <span className="small muted">Time</span>
+          <select className="select" style={{ width: 130 }} value={slotFilter} onChange={(e) => setSlotFilter(e.target.value as Slot | 'all')}>
+            <option value="all">All</option>
+            {SLOTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+          <span className="small muted">Category</span>
+          <select className="select" style={{ width: 150 }} value={catFilter} onChange={(e) => setCatFilter(e.target.value as Category | 'all')}>
+            <option value="all">All</option>
+            {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-2 mt" style={{ alignItems: 'start' }}>
+        <div className="stack" style={{ gap: 16 }}>
+          {SLOTS.filter((s) => slotFilter === 'all' || s.value === slotFilter).map((s) => {
+            const items = filtered
+              .filter((t) => t.slot === s.value)
+              .sort((a, b) => Number(a.done) - Number(b.done) || Number(b.category === 'very-important') - Number(a.category === 'very-important'));
+            return (
+              <div key={s.value} className="card">
+                <div className="card-title"><h2>{s.label}</h2><span className="small muted num">{items.length}</span></div>
+                {items.length === 0 ? <div className="empty">Nothing planned.</div> : items.map((t) => <TodoRow key={t.id} t={t} />)}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="card">
+          <div className="card-title">
+            <h2>Bucket list</h2>
+            <span className="small muted">Shown every day</span>
+          </div>
+          <form className="row" onSubmit={(e) => { e.preventDefault(); if (bucketTitle.trim()) { addBucket(bucketTitle.trim()); setBucketTitle(''); } }}>
+            <input className="input" placeholder="Something to do someday" value={bucketTitle} onChange={(e) => setBucketTitle(e.target.value)} />
+            <button className="btn">Add</button>
+          </form>
+          <div className="mt">
+            {bucket.length === 0 && <div className="empty">Your bucket list is empty.</div>}
+            {[...bucket].sort((a, b) => Number(a.done) - Number(b.done)).map((b) => (
+              <div key={b.id} className="list-item">
+                <Check on={b.done} onChange={() => toggleBucket(b.id)} />
+                <span className={b.done ? 'grow done-text' : 'grow'}>{b.title}</span>
+                <div className="actions"><button className="btn ghost sm danger" onClick={() => deleteBucket(b.id)}>Delete</button></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

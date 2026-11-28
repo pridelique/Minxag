@@ -1,0 +1,529 @@
+/* =========================================================================
+   minxag ver.3 — "chocolate & chartreuse scrapbook"
+   A soft chartreuse gingham table; a chocolate sidebar; every feature on a
+   different kind of paper (lace sheet, kraft card, notebook, gingham-bordered
+   sheet, graph paper, coupon, polka-bordered board, candy stripe, airmail
+   letter, composition notebook, stitched card) with cut-out stickers that pop
+   on as each page scrolls in.
+   Palette: chocolate ink, cream paper, rose, hot pink, chartreuse, olive
+   (army green), cherry, butter, and a little cobalt.
+   Fonts: ITC Blackadder (titles) and Pony Club (headings, numbers) when
+   installed; Princess Sofia and Griffy stand in for them otherwise.
+   ========================================================================= */
+@font-face { font-family: 'Minx Title'; src: local('ITC Blackadder'), local('Blackadder ITC'), local('BlackadderITC-Regular'), local('Blackadder ITC Regular'); }
+/* Mieszkanie9 by 066.font (dafont.com, 100% free) for the minxag name */
+@font-face { font-family: 'Minx Name'; src: url('/v3/fonts/Mieszkanie9.otf') format('opentype'); font-display: swap; }
+/* Body text: Peony Charming by Joelle Duff (dafont.com, free for personal use) */
+@font-face { font-family: 'Minx Body'; src: url('/v3/fonts/PeonyCharming.ttf') format('truetype'); font-display: swap; }
+/* Sidebar menu: Cutie Queues by Mangy Cat (dafont.com, 100% free).
+   Subheadings: Cutie Queues by Mangy Cat (dafont.com, 100% free; its letters run small, so the sizes below are bumped up). */
+@font-face { font-family: 'Minx Nav'; src: url('/v3/fonts/CutieQueues.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Minx Sub'; src: url('/v3/fonts/CutieQueues.ttf') format('truetype'); font-display: swap; }
+/* Rascal by Marianfudge (dafont.com) for the big page titles and big numbers */
+@font-face { font-family: 'Minx Brand'; src: url('/v3/fonts/Rascal.ttf') format('truetype'); font-display: swap; }
+/* Angelica by Peter Stanton (dafont.com, free for personal use) */
+@font-face { font-family: 'Minx Menu'; src: url('/v3/fonts/Angelica.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Minx Display'; src: local('Pony Club'), local('PonyClub'), local('PonyClub-Regular'); }
+
+:root {
+  /* Colour */
+  --ink: #3E2620;            /* chocolate: text, lines, primary button */
+  --ink-2: #6B4A40;          /* secondary text (AA on every light paper) */
+  --ink-3: #8C6E62;          /* placeholders */
+  --line: rgba(62, 38, 32, .42);
+  --line-soft: rgba(62, 38, 32, .18);
+  --paper: #FBF3E4;          /* cream */
+  --white: #FFFDF8;
+  --rose: #E8A3B8;
+  --rose-soft: #F6D9E1;
+  --pink: #D94A86;           /* hot pink, decoration */
+  --pink-ink: #A92D63;       /* hot pink for text / behind white text */
+  --chartreuse: #CDD36A;     /* yellow-green */
+  --chartreuse-soft: #EEF0C6;
+  --olive: #6E7B3C;          /* army green, decoration */
+  --olive-ink: #525C28;      /* army green for text */
+  --cherry: #C2333B;
+  --cobalt: #2F4BB5;
+  --butter: #F3E3A6;
+  --kraft: #DCC6A2;
+  --danger: #A8262E;
+
+  /* Type */
+  --font-title: 'Minx Title', 'Princess Sofia', 'Brush Script MT', cursive;
+  --font-display: 'Minx Display', 'Griffy', 'Georgia', serif;
+  --font-ui: 'Minx Body', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Shape */
+  --r-sm: 8px; --r-md: 14px; --r-pill: 999px;
+  --b: 1px solid var(--line);
+  --lift: 0 1px 0 rgba(62, 38, 32, .08), 0 10px 22px -16px rgba(62, 38, 32, .5);
+  --lift-lg: 0 22px 50px -26px rgba(62, 38, 32, .55);
+
+  /* Themed washi tapes */
+  --tape-gingham: linear-gradient(90deg, rgba(232, 163, 184, .55) 50%, transparent 0) 0 0 / 10px 10px, linear-gradient(rgba(232, 163, 184, .55) 50%, rgba(255, 253, 248, .7) 0) 0 0 / 10px 10px;
+  --tape-polka: radial-gradient(circle, rgba(62, 38, 32, .75) 1.6px, transparent 2px) 0 0 / 9px 9px, rgba(243, 227, 166, .9);
+  --tape-stripe: repeating-linear-gradient(90deg, rgba(205, 211, 106, .92) 0 6px, rgba(255, 253, 248, .82) 6px 10px);
+  --tape-olive: repeating-linear-gradient(-45deg, rgba(110, 123, 60, .82) 0 5px, rgba(205, 211, 106, .82) 5px 10px);
+  --tape-rose: radial-gradient(circle, rgba(255, 253, 248, .9) 1.5px, transparent 1.9px) 0 0 / 8px 8px, rgba(217, 74, 134, .75);
+
+  /* Papers */
+  --gingham-rose: linear-gradient(90deg, rgba(232, 163, 184, .62) 50%, transparent 0) 0 0 / 18px 18px, linear-gradient(rgba(232, 163, 184, .62) 50%, var(--white) 0) 0 0 / 18px 18px;
+  --polka-choc: radial-gradient(circle, var(--rose) 2.6px, transparent 3px) 0 0 / 14px 14px, radial-gradient(circle, var(--rose) 2.6px, transparent 3px) 7px 7px / 14px 14px, var(--ink);
+  --lined: repeating-linear-gradient(transparent 0 27px, rgba(47, 75, 181, .16) 27px 28px);
+  --graph: linear-gradient(rgba(110, 123, 60, .16) 1px, transparent 1px) 0 0 / 18px 18px, linear-gradient(90deg, rgba(110, 123, 60, .16) 1px, transparent 1px) 0 0 / 18px 18px;
+  --airmail: repeating-linear-gradient(-45deg, var(--cherry) 0 12px, var(--paper) 12px 20px, var(--cobalt) 20px 32px, var(--paper) 32px 40px);
+  --squiggle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12'%3E%3Cpath d='M3 7c9-6 15-6 24 0s15 6 24 0 15-6 24 0 15 6 24 0 12-5 18-2' fill='none' stroke='%23D94A86' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 41S6 30 6 17.5C6 11.2 10.8 7 16 7c3.6 0 6.4 2 8 4.8C25.6 9 28.4 7 32 7c5.2 0 10 4.2 10 10.5C42 30 24 41 24 41z' fill='%23D94A86'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+/* ---------- Page backgrounds ----------
+   The gingham tablecloth takes one of four colourways, grouped by what the page is for:
+   - planning (Calendar, Countdowns, Settings): chartreuse
+   - focus & routine (Focus, Habits): sage / army green
+   - home, lists & dreams (Dashboard, To-do, Rewards, Vision board, Notes): rose
+   - letters (Letters): butter
+   The colours are registered properties so they fade smoothly as you scroll or click to another page. */
+@property --bg-line { syntax: '<color>'; inherits: true; initial-value: rgba(205, 211, 106, .42); }
+@property --bg-base { syntax: '<color>'; inherits: true; initial-value: #F4F3DA; }
+body { --bg-line: rgba(205, 211, 106, .42); --bg-base: #F4F3DA; }
+body:has(.nav-link.active[href$='/focus']), body:has(.nav-link.active[href$='/habits']) { --bg-line: rgba(140, 156, 92, .3); --bg-base: #EDEFDD; }
+body:has(.nav-link.active[href='/']), body:has(.nav-link.active[href='/design/v3']), body:has(.nav-link.active[href='/design/v3/']), body:has(.nav-link.active[href$='/todo']), body:has(.nav-link.active[href$='/notes']), body:has(.nav-link.active[href$='/rewards']), body:has(.nav-link.active[href$='/vision']) { --bg-line: rgba(232, 163, 184, .4); --bg-base: #F9EDEF; }
+body:has(.nav-link.active[href$='/letters']) { --bg-line: rgba(226, 196, 120, .38); --bg-base: #FAF3DE; }
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0; font-family: var(--font-ui); font-size: 16px; line-height: 1.6; color: var(--ink); -webkit-font-smoothing: antialiased;
+  /* gingham tablecloth; its colours change with the page (see "Page backgrounds" below) */
+  background:
+    linear-gradient(90deg, var(--bg-line) 50%, transparent 0) 0 0 / 32px 32px,
+    linear-gradient(var(--bg-line) 50%, transparent 0) 0 0 / 32px 32px,
+    var(--bg-base);
+  transition: --bg-line .9s ease, --bg-base .9s ease;
+}
+h1, h2, h3, h4 { margin: 0; font-weight: 400; }
+h1 { font-family: var(--font-title); font-size: 50px; line-height: 1.05; letter-spacing: .01em; }
+/* Subheadings in Angelica (its letters run small, so the sizes are bigger) */
+/* The body font has one weight; a thin outline in the text colour makes it look bold.
+   The sidebar, the name, the big titles and the big numbers (Rascal) keep their own look. */
+body { -webkit-text-stroke: .55px currentColor; paint-order: stroke fill; word-spacing: -.14em; }
+/* the display fonts set their own spacing */
+.nav-link, .brand, .page-head h1, h2, h3, .label, .stat .label, .stat .value, .timer-display { word-spacing: normal; }
+.nav-link, .brand, .page-head h1, .page-head h1 *, .stat .value, .timer-display, .cal-cell .d { -webkit-text-stroke: 0; }
+/* Cutie Queues has one thin weight, so a thin outline in the text colour makes it look bolder */
+h2, h3, .label, .stat .label, .cal-head, .mini-cal .h, .tl-now, .note-title, .vb-heading { -webkit-text-stroke: .7px currentColor; paint-order: stroke fill; }
+.page-head h1 { -webkit-text-stroke: 0; }
+/* Subheadings in Cutie Queues */
+h2 { font-family: 'Minx Sub', var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.1; letter-spacing: .01em; }
+h3 { font-family: 'Minx Sub', var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.1; }
+p { margin: 0; }
+a { color: var(--pink-ink); }
+img { display: block; max-width: 100%; }
+::selection { background: var(--chartreuse); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; border-radius: 6px; }
+
+/* Painted banners from other versions are not used */
+.scene-wrap, .auth-art { display: none !important; }
+
+/* ---------- Layout ---------- */
+.app { display: flex; height: 100%; }
+
+/* Sidebar: chocolate card with rose polka dots along its edge */
+.sidebar { position: relative; width: 224px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding: 26px 16px 22px; overflow-y: auto; background: var(--ink); color: var(--paper); }
+.sidebar::after { content: ''; position: absolute; right: 6px; top: 0; bottom: 0; width: 6px; background: radial-gradient(circle, var(--rose) 1.8px, transparent 2.2px) 50% 0 / 6px 12px repeat-y; opacity: .8; }
+.brand { position: relative; font-family: var(--font-title); font-size: 44px; line-height: 1; padding: 0 10px 22px; color: var(--paper); }
+/* The minxag name */
+.brand { display: flex; align-items: center; gap: 10px; font-family: 'Minx Name', var(--font-title); font-weight: 400; white-space: nowrap; font-size: 46px; letter-spacing: 0; }
+/* (the hourglass logo is used only as the browser-tab icon) */
+.nav-link { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; border-radius: var(--r-pill); text-decoration: none; color: #E9DACB; font-weight: 500; transition: background .15s ease, color .15s ease, transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+/* Sidebar menu in Cutie Queues (falls back to Shantell Sans while it loads) */
+.nav-link { font-family: 'Minx Nav', 'Shantell Sans', var(--font-ui); font-size: 30px; line-height: .9; white-space: nowrap; font-weight: 400; letter-spacing: .02em; padding-top: 4px; padding-bottom: 4px; }
+.nav-link.active { font-weight: 400; }
+.nav-link .timer-pill { font-family: var(--font-ui); }
+.nav-link:hover { background: rgba(251, 243, 228, .1); color: var(--paper); transform: translateX(3px); }
+.nav-link.active { background: var(--rose); color: var(--ink); font-weight: 700; }
+.nav-link.active::before { content: ''; position: absolute; left: -9px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--chartreuse); }
+.nav-sep { height: 1px; margin: 12px 8px; background: repeating-linear-gradient(90deg, rgba(232, 163, 184, .55) 0 4px, transparent 4px 8px); }
+.sidebar-foot { margin-top: auto; padding: 14px 10px 0; color: #D8C6B6; font-size: 13px; }
+.sidebar-foot .btn { color: var(--paper); }
+.sidebar-foot .btn:hover { background: rgba(251, 243, 228, .1); }
+.timer-pill { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; color: var(--chartreuse); }
+.nav-link.active .timer-pill { color: var(--pink-ink); }
+
+.main { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; padding: 0 64px; }
+
+/* ---------- Pages: the shared sheet ---------- */
+.page-section { position: relative; padding: 46px 0; }
+.page { --sheet: var(--paper); position: relative; max-width: 940px; margin: 0 auto; padding: 50px 46px 50px; background: var(--sheet); box-shadow: var(--lift-lg); }
+/* washi tape across the top edge */
+.page::before { content: ''; position: absolute; left: 50%; top: -11px; z-index: 2; width: 120px; height: 24px; margin-left: -60px; transform: rotate(-2.5deg); background: var(--tape, var(--tape-gingham)); box-shadow: 0 1px 1px rgba(62, 38, 32, .12); pointer-events: none; }
+
+.page-head { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 30px; flex-wrap: wrap; }
+.page-head { container-type: inline-size; } /* long page titles shrink to fit on one line */
+.page-head h1 { position: relative; display: inline-block; padding-bottom: 12px; font-family: 'Minx Brand', var(--font-title); font-size: min(64px, 8.2cqi); line-height: 1.05; }
+.page-head h1::after { content: ''; position: absolute; left: 2px; bottom: 0; width: 96px; height: 10px; background: var(--squiggle) left / contain no-repeat; }
+.page-head p { color: var(--ink-2); margin-top: 6px; max-width: 60ch; }
+
+/* Stickers stuck around each sheet (two per page) */
+.page-section::before, .page-section::after { content: ''; position: absolute; z-index: 3; pointer-events: none; background: var(--st) center / contain no-repeat; filter: drop-shadow(0 3px 3px rgba(62, 38, 32, .22)); transition: transform .7s cubic-bezier(.3, 1.7, .45, 1), opacity .3s ease; }
+.page-section::before { --st: var(--s1); width: var(--w1, 96px); aspect-ratio: var(--a1, 1); top: 12px; right: max(6px, calc(50% - 470px - 34px)); transform: rotate(var(--t1, 10deg)); }
+.page-section::after { --st: var(--s2); width: var(--w2, 84px); aspect-ratio: var(--a2, 1); bottom: 10px; left: max(6px, calc(50% - 470px - 38px)); transform: rotate(var(--t2, -10deg)); transition-delay: .12s; }
+/* Scroll touch: stickers pop on as the page arrives, and wiggle when you linger */
+.page-section.reveal:not(.in)::before, .page-section.reveal:not(.in)::after { opacity: 0; transform: scale(.2) rotate(-40deg); }
+.page-section.single::before, .page-section.single::after { animation: v3-pop-in .7s cubic-bezier(.3, 1.7, .45, 1) both; }
+.page-section.single::after { animation-delay: .12s; }
+@keyframes v3-pop-in { from { opacity: 0; transform: scale(.2) rotate(-40deg); } }
+.page-section.in:hover::before { animation: v3-wiggle-a 1.6s ease-in-out infinite; }
+@keyframes v3-wiggle-a { 0%, 100% { transform: rotate(var(--t1, 10deg)); } 50% { transform: rotate(calc(var(--t1, 10deg) - 7deg)) scale(1.04); } }
+.page-section.single > .page { animation: v3-in .45s ease both; }
+@keyframes v3-in { from { opacity: 0; } }
+
+/* --- Dashboard: cream sheet with a rose lace hem --- */
+.page-section[data-path='/'] { --s1: url('/v3/stickers/rosette.png'); --w1: 92px; --a1: 192/256; --t1: 8deg; --s2: url('/v3/stickers/star-pink.png'); --w2: 74px; --t2: -14deg; }
+.page-section[data-path='/'] > .page::after { content: ''; position: absolute; left: 0; right: 0; bottom: -11px; height: 12px; background: radial-gradient(circle at 9px 0, var(--paper) 8.5px, transparent 9px) 0 0 / 18px 12px repeat-x; }
+.page-section[data-path='/'] > .page { border-bottom: 2px dotted var(--rose); }
+
+/* --- Focus: kraft card with stitching --- */
+.page-section[data-path='/focus'] { --s1: url('/v3/stickers/cassette.png'); --w1: 124px; --a1: 204/131; --t1: 7deg; --s2: url('/v3/stickers/matchbox.png'); --w2: 150px; --a2: 240/64; --t2: -8deg; }
+.page-section[data-path='/focus'] > .page { --sheet: var(--kraft); --tape: var(--tape-polka); --ink-2: #553A31; outline: 1.5px dashed rgba(62, 38, 32, .45); outline-offset: -12px; }
+
+/* --- To-do: spiral notebook paper --- */
+.page-section[data-path='/todo'] { --s1: url('/v3/stickers/bow-ribbon.png'); --w1: 96px; --a1: 142/84; --t1: 8deg; --s2: url('/v3/stickers/phone.png'); --w2: 40px; --a2: 95/343; --t2: -72deg; }
+.page-section[data-path='/todo']::after { bottom: -30px; left: max(40px, calc(50% - 470px + 20px)); }
+.page-section[data-path='/todo'] > .page { --sheet: var(--white); --tape: var(--tape-stripe); padding-left: 70px; background: radial-gradient(circle at 24px 50%, #F4F3DA 6px, rgba(62, 38, 32, .25) 6.5px, transparent 7.5px) 0 14px / 48px 30px repeat-y, linear-gradient(90deg, transparent 52px, rgba(217, 74, 134, .45) 52px 53.5px, transparent 53.5px), var(--lined) 0 38px, var(--white); }
+
+/* --- Calendar: cream sheet with a rose gingham border --- */
+.page-section[data-path='/calendar'] { --s1: url('/v3/stickers/button.png'); --w1: 64px; --a1: 81/83; --t1: -6deg; --s2: url('/v3/stickers/bow-brown.png'); --w2: 90px; --a2: 115/82; --t2: 10deg; }
+.page-section[data-path='/calendar'] > .page { --tape: var(--tape-olive); border: 16px solid transparent; background: linear-gradient(var(--paper), var(--paper)) padding-box, linear-gradient(90deg, rgba(232, 163, 184, .62) 50%, transparent 0) 0 0 / 18px 18px border-box, linear-gradient(rgba(232, 163, 184, .62) 50%, var(--white) 0) 0 0 / 18px 18px border-box; }
+
+/* --- Habits: graph paper --- */
+.page-section[data-path='/habits'] { --s1: url('/v3/stickers/matcha-cup.png'); --w1: 108px; --a1: 194/154; --t1: 6deg; --s2: url('/v3/stickers/star-brown.png'); --w2: 84px; --a2: 143/128; --t2: -12deg; }
+.page-section[data-path='/habits'] > .page { --sheet: #FDFCF1; --tape: var(--tape-rose); background: var(--graph), #FDFCF1; }
+
+/* --- Rewards: a butter coupon with perforated sides --- */
+.page-section[data-path='/rewards'] { --s1: url('/v3/stickers/eight-ball.png'); --w1: 78px; --t1: 12deg; --s2: url('/v3/stickers/wallet.png'); --w2: 108px; --a2: 182/139; --t2: -7deg; }
+.page-section[data-path='/rewards'] > .page { --sheet: var(--butter); --ink-2: #5E4237; border-radius: 6px;
+  -webkit-mask: radial-gradient(circle at 0 14px, transparent 7px, #000 7.5px) 0 0 / 51% 28px repeat-y, radial-gradient(circle at 100% 14px, transparent 7px, #000 7.5px) 100% 0 / 51% 28px repeat-y;
+          mask: radial-gradient(circle at 0 14px, transparent 7px, #000 7.5px) 0 0 / 51% 28px repeat-y, radial-gradient(circle at 100% 14px, transparent 7px, #000 7.5px) 100% 0 / 51% 28px repeat-y; }
+.page-section[data-path='/rewards'] > .page::before { display: none; }
+.page-section[data-path='/rewards'] > .page::after { content: ''; position: absolute; left: 30px; right: 30px; top: 12px; bottom: 12px; border: 1.5px dashed rgba(62, 38, 32, .35); border-radius: 4px; pointer-events: none; }
+
+/* --- Vision board: cream board inside a chocolate polka-dot frame --- */
+.page-section[data-path='/vision'] { --s1: url('/v3/stickers/bag.png'); --w1: 110px; --a1: 276/224; --t1: 8deg; --s2: url('/v3/stickers/sunglasses.png'); --w2: 120px; --a2: 202/69; --t2: -9deg; }
+.page-section[data-path='/vision'] > .page { --tape: var(--tape-stripe); border: 18px solid transparent; background: linear-gradient(var(--paper), var(--paper)) padding-box, radial-gradient(circle, var(--rose) 2.4px, transparent 2.8px) 0 0 / 13px 13px border-box, radial-gradient(circle, var(--rose) 2.4px, transparent 2.8px) 6.5px 6.5px / 13px 13px border-box, var(--ink) border-box; }
+
+/* --- Countdowns: soft cherry candy stripe --- */
+.page-section[data-path='/countdowns'] { --s1: url('/v3/stickers/star-dots.png'); --w1: 78px; --t1: 14deg; --s2: url('/v3/frames/red-doily.webp'); --w2: 70px; --a2: 244/343; --t2: -8deg; }
+.page-section[data-path='/countdowns'] > .page { --sheet: #FCF0EC; --tape: var(--tape-olive); background: repeating-linear-gradient(90deg, #FCF0EC 0 26px, #F8DEDD 26px 40px); }
+.page-section[data-path='/countdowns']::after { border: 3px solid var(--white); }
+
+/* --- Letters: an airmail envelope --- */
+.page-section[data-path='/letters'] { --s1: url('/v3/frames/swans-red.webp'); --w1: 78px; --a1: 244/343; --t1: 8deg; --s2: url('/v3/stickers/heart-doily.png'); --w2: 104px; --a2: 290/272; --t2: -10deg; }
+.page-section[data-path='/letters']::before { border: 4px solid var(--white); }
+.page-section[data-path='/letters'] > .page { --tape: var(--tape-gingham); border: 10px solid transparent; background: linear-gradient(var(--paper), var(--paper)) padding-box, var(--airmail) border-box; }
+
+/* --- Notes: a composition notebook cover --- */
+.page-section[data-path='/notes'] { --s1: url('/v3/stickers/heart-key.png'); --w1: 92px; --a1: 175/196; --t1: 10deg; --s2: url('/v3/stickers/tag-gingham.png'); --w2: 74px; --a2: 167/235; --t2: -12deg; }
+.page-section[data-path='/notes'] > .page { --tape: var(--tape-rose); color: var(--paper); background: radial-gradient(circle at 20% 30%, rgba(251, 243, 228, .06) 0 2px, transparent 3px) 0 0 / 23px 19px, radial-gradient(circle at 70% 60%, rgba(251, 243, 228, .07) 0 1.5px, transparent 2.5px) 0 0 / 17px 29px, linear-gradient(90deg, #2B1915 0 26px, transparent 26px), var(--ink); }
+.page-section[data-path='/notes'] > .page > .page-head p { color: #E3D2C4; }
+.page-section[data-path='/notes'] > .page > .page-head h1::after { filter: brightness(1.25); }
+.page-section[data-path='/notes'] .page-head .btn:not(.primary) { color: var(--paper); border-color: rgba(251, 243, 228, .55); background: transparent; }
+.page-section[data-path='/notes'] .page-head .btn.primary { background: var(--rose); color: var(--ink); border-color: var(--rose); }
+.page-section[data-path='/notes'] .notes { color: var(--ink); }
+
+/* --- Settings: plain stitched card --- */
+.page-section[data-path='/settings'] { --s1: url('/v3/stickers/frame-round.png'); --w1: 78px; --a1: 276/271; --t1: 8deg; --s2: url('/v3/stickers/bow-brown.png'); --w2: 76px; --a2: 115/82; --t2: -10deg; }
+.page-section[data-path='/settings'] > .page { --sheet: var(--white); --tape: var(--tape-olive); border-radius: 10px; outline: 1.5px dashed var(--rose); outline-offset: -10px; }
+
+.mobile-bar { display: none; }
+@media (max-width: 760px) {
+  .app { flex-direction: column; }
+  .sidebar { display: none; }
+  .sidebar.open { display: flex; position: fixed; inset: 0; z-index: 50; width: 100%; }
+  .mobile-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--ink); color: var(--paper); }
+  .mobile-bar .brand { padding: 0; font-size: 34px; gap: 8px; }
+  .mobile-bar .brand::after { display: none; }
+  .mobile-bar .btn { color: var(--paper); }
+  .main { padding: 0 12px; }
+  .page-section { padding: 34px 0; }
+  .page { padding: 36px 18px 36px; }
+  .page-section[data-path='/todo'] > .page { padding-left: 50px; background-size: 34px 30px, auto, auto, auto; background-position: -4px 14px, -14px 0, 0 38px, 0 0; }
+  .page-section[data-path='/calendar'] > .page, .page-section[data-path='/vision'] > .page { border-width: 10px; }
+  .page-section[data-path='/rewards'] > .page::after { left: 16px; right: 16px; }
+  h1 { font-size: 40px; }
+  .page-head h1 { font-size: min(46px, 10.5cqi); }
+  /* phones: let rows and card headers wrap instead of running off the card, and size the headings down a step */
+  .row, .card-title { flex-wrap: wrap; }
+  .card-title h2 { min-width: 0; }
+  h2, .card-title h2 { font-size: 22px; }
+  .cal-head { font-size: 15px; padding: 4px 2px; text-align: center; }
+  .page-head p { font-size: 15px; }
+  .page-section::before { width: calc(var(--w1, 96px) * .62); top: 8px; right: 2px; }
+  .page-section::after { width: calc(var(--w2, 84px) * .62); bottom: 6px; left: 2px; }
+}
+
+/* ---------- Primitives ---------- */
+.card { position: relative; border-radius: var(--r-md); padding: 20px; background: var(--white); border: var(--b); box-shadow: var(--lift); }
+.card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+.card-title h2 { font-size: 26px; }
+.muted { color: var(--ink-2); }
+.faint { color: var(--ink-2); }
+.small { font-size: 13px; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row { display: flex; align-items: center; gap: 8px; }
+.row.wrap { flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.grow { flex: 1; min-width: 0; }
+.grid { display: grid; gap: 18px; }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+.mt { margin-top: 18px; }
+.mt-lg { margin-top: 34px; }
+.empty { color: var(--ink-2); padding: 16px 0; text-align: center; font-style: italic; }
+.done-text { text-decoration: line-through; text-decoration-color: var(--pink); text-decoration-thickness: 1.5px; color: var(--ink-2); }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Stat tiles: little labelled tags, each its own colour, with a hole punched */
+.stat { display: flex; flex-direction: column; gap: 2px; overflow: visible; container-type: inline-size; } /* labels shrink in narrow cards instead of wrapping */
+.stat .value { font-family: 'Minx Brand', var(--font-ui); font-size: 40px; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stat .label { margin: 0; font-family: 'Minx Sub', var(--font-ui); font-size: min(26px, 12.2cqi); line-height: 1.05; color: var(--ink-2); }
+.grid > .card.stat { padding-top: 26px; border-radius: 4px 4px var(--r-md) var(--r-md); }
+.grid > .card.stat::before { content: ''; position: absolute; left: 16px; top: 10px; width: 8px; height: 8px; border-radius: 50%; background: #F4F3DA; box-shadow: inset 0 0 0 1px var(--line); }
+.grid > .card.stat:nth-child(4n + 1) { background: var(--rose-soft); }
+.grid > .card.stat:nth-child(4n + 2) { background: var(--chartreuse-soft); }
+.grid > .card.stat:nth-child(4n + 3) { background: #F8EDC6; }
+.grid > .card.stat:nth-child(4n + 4) { background: var(--white); }
+
+/* Buttons */
+.btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 18px;
+  border-radius: var(--r-pill); border: var(--b); background: var(--white); color: var(--ink);
+  font: inherit; font-weight: 700; cursor: var(--cur-hover, pointer); white-space: nowrap; text-decoration: none;
+  transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), background .15s ease;
+}
+.btn:hover { transform: translateY(-1px); background: var(--rose-soft); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; background: var(--white); }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.primary:hover { background: #563830; }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.ghost:hover { background: rgba(62, 38, 32, .07); transform: none; }
+.btn.danger { color: var(--danger); }
+.btn.sm { min-height: 30px; padding: 0 12px; font-size: 13px; }
+.btn.icon { width: 32px; min-height: 32px; padding: 0; }
+.btn.lg { min-height: 50px; padding: 0 30px; font-size: 16px; }
+
+.input, .select, .textarea { width: 100%; height: 40px; padding: 0 14px; border: var(--b); border-radius: 10px; background: var(--white); color: var(--ink); font: inherit; }
+.textarea { height: auto; padding: 12px 14px; resize: vertical; min-height: 90px; line-height: 1.7; }
+.input::placeholder, .textarea::placeholder { color: var(--ink-3); }
+.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 0 3px rgba(217, 74, 134, .2); }
+.label { display: block; font-family: 'Minx Sub', var(--font-ui); font-size: 21px; font-weight: 400; margin-bottom: 6px; }
+.field { margin-bottom: 14px; }
+.error { color: var(--danger); font-size: 14px; font-weight: 500; }
+
+.tabs { display: inline-flex; border-radius: var(--r-pill); padding: 3px; gap: 2px; background: var(--white); border: var(--b); flex-wrap: wrap; }
+.tab { border: 0; background: transparent; padding: 5px 15px; border-radius: var(--r-pill); font: inherit; font-size: 14px; font-weight: 500; color: var(--ink-2); cursor: var(--cur-hover, pointer); }
+.tab:hover { color: var(--ink); }
+.tab.active { background: var(--chartreuse); color: var(--ink); font-weight: 700; }
+
+.chip { display: inline-flex; align-items: center; height: 23px; padding: 0 10px; border-radius: var(--r-pill); font-size: 12px; font-weight: 700; background: var(--chartreuse-soft); color: var(--olive-ink); border: 1px solid rgba(110, 123, 60, .45); white-space: nowrap; }
+.chip.strong { background: var(--pink-ink); color: #FFFFFF; border-color: var(--pink-ink); }
+
+.check { width: 22px; height: 22px; flex-shrink: 0; border: 1.5px solid var(--ink-2); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: var(--cur-hover, pointer); background: var(--white); padding: 0; color: #FFFFFF; transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), background .15s ease; }
+.check:hover { transform: scale(1.1) rotate(-8deg); }
+.check.on { background: var(--pink-ink); border-color: var(--pink-ink); }
+
+.list-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line-soft); }
+.list-item:last-child { border-bottom: 0; }
+.list-item .actions { opacity: 0; display: flex; gap: 2px; transition: opacity .15s ease; }
+.list-item:hover .actions, .list-item:focus-within .actions { opacity: 1; }
+@media (hover: none) { .list-item .actions { opacity: 1; } }
+@media (hover: hover) {
+  .list-item { position: relative; }
+  .list-item .actions { position: absolute; right: 0; top: 50%; transform: translateY(-50%); pointer-events: none; padding-left: 28px; background: linear-gradient(90deg, rgba(255, 253, 248, 0), var(--white) 24px); }
+  .list-item:hover .actions, .list-item:focus-within .actions { pointer-events: auto; }
+}
+
+/* ---------- Modal ---------- */
+.overlay { position: fixed; inset: 0; background: rgba(62, 38, 32, .42); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; animation: v3-fade .15s ease; }
+.modal { position: relative; background: var(--paper); border-radius: var(--r-md); width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; padding: 26px; box-shadow: var(--lift-lg); border: var(--b); animation: v3-pop .3s cubic-bezier(.2, 1.4, .4, 1); }
+.modal.wide { max-width: 720px; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.modal-head h2 { font-size: 30px; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+@keyframes v3-fade { from { opacity: 0; } }
+@keyframes v3-pop { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+
+/* ---------- Focus ---------- */
+.timer-display { font-family: 'Minx Brand', var(--font-ui); font-size: 96px; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .timer-display { font-size: 58px; } }
+.bubble { position: relative; max-width: 460px; margin: 0 auto 30px; padding: 12px 22px; border: var(--b); border-radius: 22px; text-align: center; font-style: italic; background: var(--white); }
+.bubble::after { content: ''; position: absolute; left: 34px; bottom: -7px; width: 12px; height: 12px; background: var(--white); border-right: var(--b); border-bottom: var(--b); transform: rotate(45deg); }
+.bubble .who { display: block; font-style: normal; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.progress { height: 10px; background: rgba(255, 253, 248, .7); border-radius: var(--r-pill); overflow: hidden; border: var(--b); }
+.progress > div { height: 100%; background: repeating-linear-gradient(-45deg, var(--olive) 0 6px, var(--chartreuse) 6px 12px); transition: width .4s ease; }
+
+/* ---------- Calendar ---------- */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-head { padding: 4px 8px; font-family: 'Minx Sub', var(--font-display); font-size: 21px; color: var(--ink-2); }
+.cal-cell { position: relative; min-height: 98px; padding: 8px; border: var(--b); border-radius: 10px; background: var(--white); cursor: var(--cur-hover, pointer); overflow: hidden; text-align: left; font: inherit; color: inherit; display: block; width: 100%; vertical-align: top; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), background .15s ease; }
+.cal-cell:hover { transform: translateY(-2px); }
+.cal-cell.pad { background: transparent; border: 1px dashed var(--line-soft); cursor: var(--cur-normal, default); transform: none; }
+.cal-cell .d { font-family: 'Minx Brand', var(--font-ui); font-size: 14px; position: relative; z-index: 1; }
+.cal-cell.today { background: var(--rose-soft); border-color: var(--pink-ink); }
+.cal-cell.today .d { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; background: var(--heart) center / contain no-repeat; color: #FFFFFF; }
+.cal-cell.photo { padding: 0; }
+.cal-cell.photo .d { position: absolute; top: 6px; left: 6px; }
+.cal-cell.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cal-cell.photo.has-img:not(.today) .d { background: rgba(255, 253, 248, .92); border-radius: 8px; padding: 0 5px; }
+.cal-ev { font-size: 11px; font-weight: 700; padding: 1px 7px; margin-top: 4px; border-radius: var(--r-pill); background: var(--chartreuse-soft); color: var(--olive-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-ev.vi { background: var(--pink-ink); color: #FFFFFF; }
+.cal-ev.done { text-decoration: line-through; opacity: .6; }
+.cal-focus { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 6px 8px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .cal { gap: 3px; } .cal-cell { min-height: 56px; padding: 4px; border-radius: 7px; } .cal-ev { display: none; } }
+.lvl-1 { background: #F6F7DF !important; }
+.lvl-2 { background: #E6E9AC !important; }
+.lvl-3 { background: #CDD36A !important; }
+.lvl-4 { background: #B3BB4C !important; }
+
+/* ---------- Habits ---------- */
+.mini-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.mini-cal .h { font-family: 'Minx Sub', var(--font-display); font-size: 17px; color: var(--ink-2); text-align: center; }
+.mini-day { aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line); font-size: 11px; display: flex; align-items: center; justify-content: center; background: var(--white); color: var(--ink); cursor: var(--cur-hover, pointer); padding: 0; font-variant-numeric: tabular-nums; font-family: inherit; transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), background .15s ease; }
+.mini-day:hover:not(:disabled) { transform: scale(1.14) rotate(-8deg); }
+.mini-day.on { background: var(--olive-ink); border-color: var(--olive-ink); color: #FFFFFF; font-weight: 700; }
+.mini-day.today { box-shadow: 0 0 0 2px var(--pink); }
+.mini-day.future { opacity: .4; cursor: var(--cur-normal, default); }
+.mini-day.locked { cursor: var(--cur-normal, default); }
+.mini-day.pad { visibility: hidden; }
+
+/* ---------- Vision board ---------- */
+.vb { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px; }
+.vb-block { position: relative; }
+.vb-block.full { grid-column: span 6; }
+.vb-block.half { grid-column: span 3; }
+.vb-block.third { grid-column: span 2; }
+@media (max-width: 600px) { .vb-block.half, .vb-block.third { grid-column: span 6; } }
+.vb-block img { width: 100%; border: 7px solid var(--white); border-bottom-width: 24px; box-shadow: var(--lift); }
+.vb-block:nth-child(3n + 1) img { transform: rotate(-1.6deg); }
+.vb-block:nth-child(3n + 2) img { transform: rotate(1.2deg); }
+.vb-block:has(img)::before { content: ''; position: absolute; left: 50%; top: -10px; z-index: 1; width: 70px; height: 20px; margin-left: -35px; transform: rotate(-4deg); background: var(--tape-gingham); }
+.vb-block:nth-child(even):has(img)::before { background: var(--tape-polka); transform: rotate(3deg); }
+.vb-heading { font-family: 'Minx Sub', var(--font-title); font-size: 40px; }
+.vb-text { font-size: 16px; line-height: 1.9; white-space: pre-wrap; }
+.vb-block.editing { outline: 1.5px dashed var(--pink); outline-offset: 8px; border-radius: 8px; }
+.vb-tools { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+.vb-placeholder { aspect-ratio: 4/3; border: 1.5px dashed var(--line); border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; color: var(--ink-2); }
+
+/* ---------- Timeline ---------- */
+.timeline { position: relative; padding-left: 34px; }
+.timeline::before { content: ''; position: absolute; left: 11px; top: 4px; bottom: 4px; width: 2px; background: repeating-linear-gradient(var(--cherry) 0 5px, transparent 5px 10px); }
+.tl-item { position: relative; padding-bottom: 24px; }
+.tl-dot { position: absolute; left: -31px; top: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); border: 2px solid var(--cherry); }
+.tl-item.past .tl-dot { background: var(--cherry); }
+.tl-now { position: relative; padding-bottom: 24px; font-family: 'Minx Sub', var(--font-display); font-size: 21px; color: var(--pink-ink); }
+.tl-now::before { content: ''; position: absolute; left: -36px; top: -1px; width: 26px; height: 26px; background: var(--heart) center / contain no-repeat; }
+
+/* ---------- Letters ---------- */
+.letter { position: relative; border: var(--b); border-radius: 6px; padding: 18px; background: var(--white) var(--lined); cursor: var(--cur-hover, pointer); text-align: left; font: inherit; color: inherit; width: 100%; box-shadow: var(--lift); transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.letter:hover { transform: translateY(-3px) rotate(-.8deg); }
+.letter.sealed { cursor: not-allowed; background: var(--rose-soft); }
+.letter.sealed::after { content: ''; position: absolute; right: 14px; bottom: 12px; width: 30px; height: 30px; border-radius: 50%; background: var(--cherry) var(--heart) center / 60% no-repeat; box-shadow: 0 0 0 3px rgba(194, 51, 59, .25); filter: saturate(1.1); }
+.letter.sealed:hover { transform: none; }
+.letter-body { white-space: pre-wrap; line-height: 1.9; font-size: 16px; }
+
+/* ---------- Notes (inside the notebook cover) ---------- */
+.notes { display: grid; grid-template-columns: 250px minmax(0, 1fr); border-radius: 6px; min-height: 560px; overflow: hidden; background: var(--white); box-shadow: 0 0 0 6px rgba(251, 243, 228, .12); }
+.notes-list { border-right: 1px solid var(--line-soft); overflow-y: auto; max-height: 72vh; background: var(--paper); }
+.note-item { padding: 12px 14px; border-bottom: 1px dashed var(--line-soft); cursor: var(--cur-hover, pointer); background: transparent; width: 100%; text-align: left; border-left: 0; border-right: 0; border-top: 0; font: inherit; color: inherit; display: block; }
+.note-item:hover { background: var(--chartreuse-soft); }
+.note-item.active { background: var(--rose-soft); }
+.note-editor { position: relative; display: flex; flex-direction: column; padding: 20px 26px 20px 46px; background: var(--white) var(--lined); background-position: 0 14px; }
+.note-editor::before { content: ''; position: absolute; left: 30px; top: 0; bottom: 0; width: 1.5px; background: rgba(217, 74, 134, .45); }
+.note-title { border: 0; font-family: 'Minx Sub', var(--font-display); font-size: 29px; padding: 0; margin-bottom: 8px; outline: none; background: transparent; color: inherit; }
+.note-body { flex: 1; border: 0; font: inherit; font-size: 16px; line-height: 28px; resize: none; outline: none; padding: 0; min-height: 400px; background: transparent; color: inherit; }
+@media (max-width: 760px) { .notes { grid-template-columns: 1fr; } .notes-list { border-right: 0; border-bottom: 1px solid var(--line-soft); max-height: 240px; } }
+
+/* Custom cursors (chosen in Settings) arrive as --cur-normal / --cur-hover on :root */
+html, body { cursor: var(--cur-normal, auto); }
+a, button, [role=button], select, label, summary { cursor: var(--cur-hover, pointer); }
+input, textarea, [contenteditable] { cursor: text; }
+.bubble[title] { cursor: var(--cur-hover, pointer) !important; } /* Focus quote: inline cursor in shared code */
+
+/* ---------- Settings: cursor and clicks ---------- */
+.look-cursors { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.look-option { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 8px; border: var(--b); border-radius: 12px; background: var(--white); font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); transition: background .15s ease, transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+.look-option:hover { background: var(--rose-soft); transform: translateY(-1px); }
+.look-option.on { background: var(--chartreuse-soft); border-color: var(--olive-ink); box-shadow: inset 0 0 0 1px var(--olive-ink); font-weight: 700; }
+.look-pics { display: flex; gap: 6px; height: 40px; align-items: center; }
+.look-option:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.look-critter .look-pics { height: 34px; }
+.look-system { font-family: var(--font-ui); font-size: 15px; font-weight: 700; color: var(--ink-2); }
+.tab:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Sign in ---------- */
+.auth { position: relative; min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; overflow: hidden; }
+.auth::before, .auth::after { content: ''; position: absolute; pointer-events: none; z-index: 2; filter: drop-shadow(0 3px 3px rgba(62, 38, 32, .22)); animation: v3-pop-in .8s cubic-bezier(.3, 1.7, .45, 1) both; }
+.auth::before { display: none; } /* login shows only the star sticker */
+.auth::after { right: calc(50% - 240px); bottom: calc(50% - 250px); width: 80px; aspect-ratio: 1; background: url('/v3/stickers/star-pink.png') center / contain no-repeat; transform: rotate(14deg); animation-delay: .15s; }
+.auth .card { position: relative; z-index: 1; width: 100%; max-width: 390px; padding: 36px 30px 28px; background: var(--paper); border: 0; border-radius: 4px; box-shadow: var(--lift-lg); }
+.auth .card::before { content: ''; position: absolute; left: 50%; top: -11px; width: 120px; height: 24px; margin-left: -60px; transform: rotate(-2.5deg); background: var(--tape-gingham); }
+.auth .card h1 { font-size: 46px !important; white-space: nowrap; }
+.auth .card h1 { display: flex; align-items: center; gap: 10px; font-family: 'Minx Name', var(--font-title); font-weight: 400; }
+
+@media (max-width: 600px) { .auth::before { left: 4px; top: 10px; width: 80px; } .auth::after { right: 6px; bottom: 10px; width: 60px; } }
+
+/* ---------- Little critters (design/v3/critters.js) ---------- */
+/* Starts at the sidebar's edge so the animals stay out of it; clips only sideways so
+   high-flying ones and their click pieces are never cut off at the top. */
+.critter-layer { position: fixed; left: 224px; right: 0; bottom: 0; height: 130px; pointer-events: none; z-index: 40; overflow-x: clip; overflow-y: visible; }
+@media (max-width: 760px) { .critter-layer { left: 0; } }
+.critter { position: absolute; left: 0; bottom: 10px; will-change: transform; }
+.critter .flip { transform-origin: 50% 100%; transition: transform .25s ease; }
+.critter svg { display: block; overflow: visible; }
+.critter svg * { transform-box: fill-box; }
+.critter .leg { transform-origin: 50% 0; }
+.critter.walking .leg-a { animation: v-leg .36s ease-in-out infinite alternate; }
+.critter.walking .leg-b { animation: v-leg .36s ease-in-out infinite alternate-reverse; }
+@keyframes v-leg { from { transform: rotate(24deg); } to { transform: rotate(-24deg); } }
+.critter.walking .bob { animation: v-bob .36s ease-in-out infinite alternate; }
+@keyframes v-bob { to { transform: translateY(-1.5px); } }
+.critter .tail { transform-origin: 100% 100%; animation: v-tail 1.6s ease-in-out infinite alternate; }
+@keyframes v-tail { from { transform: rotate(-8deg); } to { transform: rotate(12deg); } }
+.critter.walking .waddle { transform-origin: 50% 100%; animation: v-waddle .4s ease-in-out infinite alternate; }
+@keyframes v-waddle { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.critter .wing { transform-origin: 50% 100%; animation: v-flap .22s ease-in-out infinite alternate; }
+.critter .wing-l { transform-origin: 100% 50%; animation: v-flapx .2s ease-in-out infinite alternate; }
+.critter .wing-r { transform-origin: 0 50%; animation: v-flapx .2s ease-in-out infinite alternate; }
+@keyframes v-flapx { to { transform: scaleX(.3); } }
+@keyframes v-flap { to { transform: scaleY(.3); } }
+.critter.walking .stretch { transform-origin: 0 100%; animation: v-stretch 1.2s ease-in-out infinite alternate; }
+@keyframes v-stretch { to { transform: scaleX(1.12); } }
+.critter .blink { transform-origin: 50% 50%; animation: v-blink 4s infinite; }
+@keyframes v-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+.critter .ear { transform-origin: 50% 100%; }
+.critter.idle .ear { animation: v-ear 1.4s ease-in-out infinite alternate; }
+@keyframes v-ear { to { transform: rotate(-10deg); } }
+.critter { pointer-events: auto; cursor: var(--cur-hover, pointer); }
+.critter.loved svg { transform-origin: 50% 100%; animation: v-love .9s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes v-love { 15% { transform: scale(1.14, .82); } 38% { transform: translateY(-9px) scale(.92, 1.1); } 56% { transform: scale(1.08, .92); } 70% { transform: rotate(-7deg); } 84% { transform: rotate(6deg); } }
+.critter.loved .ear { animation: v-ear .25s ease-in-out 4 alternate; }
+.critter-bit { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
+.heart-pop { position: absolute; width: 12px; height: 12px; pointer-events: none; animation: v-heart 1.2s ease-out forwards; }
+@keyframes v-heart { from { opacity: 0; transform: translateY(0) scale(.4); } 20% { opacity: 1; } to { opacity: 0; transform: translateY(-26px) scale(1); } }
+
+@media (prefers-reduced-motion: reduce) { .critter *, .critter { animation: none !important; transition: none !important; } }
+
+/* ---------- Motion preference ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  .page-section.reveal:not(.in)::before, .page-section.reveal:not(.in)::after { opacity: 1; transform: none; }
+}
+
+/* Stickers removed: no PNG stickers around the sheets or on the sign-in card (the washi tape stays) */
+.page-section::before, .page-section::after, .auth::after { display: none !important; }

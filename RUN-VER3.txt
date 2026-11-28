@@ -1,0 +1,8 @@
+﻿minxag ver.3 - how to run
+
+1. Install Node.js 18 or newer.
+2. In this folder run:   npm install
+3. Then run:             npm run dev
+4. Open:                 http://localhost:5173/design/v3/
+
+ver.3 uses the shared app code in src/ plus the theme in design/v3 and the files in public/v3.

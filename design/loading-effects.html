@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>minxag loading screens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=M+PLUS+Rounded+1c:wght@400;500;700&family=Mochiy+Pop+One&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #2E3A4B; --ink-2: #56606F; --pine: #3F6B45; --meadow: #7FAE6E; --leaf: #4E7A4F; --leaf-l: #B5D29A;
+    --sky: #A9D3EC; --sky-l: #EAF4F7; --apricot: #F2B880; --blossom: #F2C4CE; --sun: #F8DE97;
+    --paper: #FFFDF8; --mist: #F1F5EF; --line: #DCE3D6; --tan: #E7EEE2;
+    --display: 'Mochiy Pop One', sans-serif; --hand: 'Klee One', serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--mist); color: var(--ink); font: 15px/1.6 'M PLUS Rounded 1c', system-ui, sans-serif; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; }
+
+  /* --- Mock app behind the effects --- */
+  .mock { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  .side { background: var(--paper); border-right: 1px solid var(--line); padding: 22px 12px; }
+  .brand { font-family: var(--display); font-size: 24px; color: var(--pine); padding: 0 12px 18px; }
+  .nav { display: block; width: 100%; text-align: left; padding: 9px 12px; border-radius: 12px; border: 0; background: none; font: inherit; color: var(--ink-2); }
+  .nav.on { background: #E3EEDB; color: var(--ink); font-weight: 700; }
+  .main { padding: 28px 32px 60px; }
+  .head { background: var(--paper); border-radius: 16px; padding: 18px 22px; box-shadow: 0 2px 0 #E3E9DE; }
+  .head h1 { font-size: 28px; }
+  .head p { color: var(--ink-2); margin: 2px 0 0; }
+
+  .picker { margin-top: 18px; background: var(--paper); border-radius: 16px; padding: 18px 22px 22px; box-shadow: 0 2px 0 #E3E9DE; }
+  .picker > p { color: var(--ink-2); margin: 4px 0 16px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .opt { text-align: left; border: 1.5px solid var(--line); background: var(--mist); border-radius: 14px; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; transition: transform .15s ease, border-color .15s ease; }
+  .opt:hover { transform: translateY(-2px); border-color: var(--meadow); }
+  .opt b { display: block; font-family: var(--display); font-weight: 400; font-size: 17px; }
+  .opt span { color: var(--ink-2); font-size: 13px; }
+  .opt i { font-style: normal; font-size: 12px; color: var(--pine); font-weight: 700; }
+  .fake { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+  .fake div { height: 110px; border-radius: 16px; background: var(--paper); box-shadow: 0 2px 0 #E3E9DE; }
+  @media (max-width: 760px) { .mock { grid-template-columns: 1fr; } .side { display: none; } .main { padding: 18px 16px; } }
+
+  /* --- Shared overlay --- */
+  .ld { position: fixed; inset: 0; z-index: 900; overflow: hidden; pointer-events: auto; }
+  .ld-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; z-index: 5; opacity: 0; transition: opacity .3s ease; }
+  .ld.show .ld-label { opacity: 1; transition-delay: .25s; }
+  .ld.out .ld-label { opacity: 0; transition-delay: 0s; }
+  .ld-label b { display: block; font-family: var(--display); font-weight: 400; font-size: 26px; }
+  .ld-label span { font-family: var(--hand); color: var(--ink-2); font-size: 16px; }
+
+  /* 1 Clouds roll in */
+  .ld-clouds .bg { position: absolute; inset: 0; background: linear-gradient(var(--sky), var(--sky-l)); opacity: 0; transition: opacity .3s ease .2s; }
+  .ld-clouds.show .bg { opacity: 1; }
+  .ld-clouds.out .bg { opacity: 0; transition-delay: .15s; }
+  .ld-clouds .cl { position: absolute; top: 0; height: 100%; width: 44%; transition: transform .6s cubic-bezier(.7, 0, .3, 1);
+    filter: drop-shadow(12px 8px 0 rgba(169, 211, 236, .6)); }
+  .ld-clouds .cl .body { position: absolute; top: -10%; bottom: -10%; left: 0; right: 14vh; background: #fff; }
+  .ld-clouds .cl .puff { position: absolute; right: var(--rx); top: var(--y); width: var(--r); height: var(--r); margin-top: calc(var(--r) / -2); border-radius: 50%; background: #fff; }
+  .ld-clouds .cl.l { left: 0; transform: translateX(-115%); }
+  .ld-clouds .cl.r { right: 0; transform: translateX(115%) scaleX(-1); }
+  .ld-clouds.show .cl.l { transform: translateX(0); }
+  .ld-clouds.show .cl.r { transform: translateX(0) scaleX(-1); }
+  .ld-clouds.out .cl.l { transform: translateX(-115%); }
+  .ld-clouds.out .cl.r { transform: translateX(115%) scaleX(-1); }
+
+  /* 2 Leaf flurry */
+  .ld-leaves .bg { position: absolute; inset: 0; background: var(--mist); opacity: 0; transition: opacity .35s ease .3s; }
+  .ld-leaves.show .bg { opacity: 1; }
+  .ld-leaves.out .bg { opacity: 0; transition-delay: .25s; }
+  .ld-leaves .lf { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); z-index: 2; animation: lf-fly var(--t) cubic-bezier(.35, .1, .5, 1) var(--d) both; }
+  .ld-leaves .lf svg { width: 100%; height: 100%; display: block; }
+  @keyframes lf-fly {
+    from { transform: translate(var(--x0), var(--y0)) rotate(0deg); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    to { transform: translate(var(--x1), var(--y1)) rotate(var(--r)); opacity: 0; }
+  }
+
+  /* 3 Page turn */
+  .ld-page { perspective: 1600px; }
+  .ld-page .sheet { position: absolute; inset: 0; background: var(--paper); transform-origin: left center; transform: rotateY(-100deg); transition: transform .6s cubic-bezier(.6, .05, .3, 1); box-shadow: 0 0 60px rgba(46, 58, 75, .25);
+    background-image: linear-gradient(90deg, rgba(46, 58, 75, .08), transparent 6%), repeating-linear-gradient(transparent 0 31px, rgba(191, 203, 184, .45) 31px 32px); }
+  .ld-page.show .sheet { transform: rotateY(0); }
+  .ld-page.out .sheet { transform-origin: right center; transform: rotateY(100deg); transition-duration: .55s; }
+  .ld-page .shade { position: absolute; inset: 0; background: rgba(46, 58, 75, .18); opacity: 0; transition: opacity .6s ease; }
+  .ld-page.show .shade { opacity: 1; }
+  .ld-page.out .shade { opacity: 0; }
+
+  /* 4 Stars gather */
+  .ld-stars .bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #FFFDF8, var(--mist) 70%); opacity: 0; transition: opacity .35s ease .15s; }
+  .ld-stars.show .bg { opacity: 1; }
+  .ld-stars.out .bg { opacity: 0; transition-delay: .2s; }
+  .ld-stars .ring { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 2; }
+  .ld-stars.show .ring { animation: ring-spin 2.4s linear infinite; }
+  @keyframes ring-spin { to { transform: rotate(360deg); } }
+  .ld-stars .st { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); transform: translate(var(--x0), var(--y0)) scale(.6); opacity: 0;
+    transition: transform .6s cubic-bezier(.2, .8, .3, 1) var(--d), opacity .3s ease var(--d); }
+  .ld-stars .st svg { width: 100%; height: 100%; display: block; }
+  .ld-stars.show .st { transform: translate(var(--x1), var(--y1)) scale(1); opacity: 1; }
+  .ld-stars.out .st { transform: translate(var(--x2), var(--y2)) scale(1.3); opacity: 0; transition-delay: 0s; transition-duration: .5s; }
+  .ld-stars .ld-label { top: calc(50% + 120px); }
+
+  /* 5 Watercolour bleed */
+  .ld-ink .blob { position: absolute; width: 60vmax; height: 60vmax; margin: -30vmax; border-radius: 50%; filter: blur(30px); transform: scale(0); opacity: .95;
+    transition: transform .7s cubic-bezier(.5, 0, .3, 1) var(--d), opacity .45s ease; }
+  .ld-ink.show .blob { transform: scale(1.9); }
+  .ld-ink.out .blob { opacity: 0; transition-delay: .1s; }
+  .ld-ink .wash { position: absolute; inset: 0; background: var(--paper); opacity: 0; transition: opacity .3s ease .45s; }
+  .ld-ink.show .wash { opacity: .5; }
+  .ld-ink.out .wash { opacity: 0; transition-delay: 0s; }
+
+  /* 6 Sunrise */
+  .ld-sun .sky { position: absolute; inset: 0; background: linear-gradient(#F6D4C8, #F8E6CF 55%, var(--sky-l)); transform: translateY(100%); transition: transform .55s cubic-bezier(.7, 0, .3, 1); }
+  .ld-sun.show .sky { transform: translateY(0); }
+  .ld-sun.out .sky { transform: translateY(-100%); transition-delay: .12s; }
+  .ld-sun .sunball { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; background: radial-gradient(circle, #FFF4CF 45%, rgba(248, 222, 151, .0) 70%); transform: translateY(60vh); transition: transform .8s cubic-bezier(.2, .8, .3, 1) .2s; }
+  .ld-sun.show .sunball { transform: translateY(-40px); }
+  .ld-sun.out .sunball { transform: translateY(-80vh); transition-delay: 0s; transition-duration: .5s; }
+  .ld-sun .hills { position: absolute; left: -5%; right: -5%; bottom: 0; height: 38%; transform: translateY(100%); transition: transform .6s cubic-bezier(.2, .8, .3, 1) .15s; }
+  .ld-sun .hills svg { width: 100%; height: 100%; display: block; }
+  .ld-sun.show .hills { transform: translateY(0); }
+  .ld-sun.out .hills { transform: translateY(-260%); transition: transform .55s cubic-bezier(.7, 0, .3, 1); }
+  .ld-sun .ld-label { top: calc(50% + 60px); }
+
+  /* 7 Curtains */
+  .ld-curtain .cu { position: absolute; top: 0; bottom: 0; width: 51%; transition: transform .6s cubic-bezier(.65, 0, .25, 1.15);
+    background: repeating-linear-gradient(90deg, #E9A9B6 0 22px, #F2C4CE 22px 46px, #E3A0AE 46px 58px); box-shadow: inset 0 -40px 60px rgba(46, 58, 75, .12); }
+  .ld-curtain .cu.l { left: 0; transform: translateX(-102%); border-radius: 0 0 40% 0 / 0 0 8% 0; }
+  .ld-curtain .cu.r { right: 0; transform: translateX(102%); border-radius: 0 0 0 40% / 0 0 0 8%; }
+  .ld-curtain.show .cu { transform: translateX(0); }
+  .ld-curtain.out .cu.l { transform: translateX(-102%); }
+  .ld-curtain.out .cu.r { transform: translateX(102%); }
+  .ld-curtain .val { position: absolute; left: 0; right: 0; top: 0; height: 64px; background: radial-gradient(circle at 30px 0, #D98C9D 30px, transparent 31px) 0 0 / 60px 64px repeat-x, #D98C9D;
+    -webkit-mask: radial-gradient(circle at 30px 34px, #000 30px, transparent 31px) 0 0 / 60px 64px repeat-x, linear-gradient(#000, #000) 0 0 / 100% 34px no-repeat;
+    mask: radial-gradient(circle at 30px 34px, #000 30px, transparent 31px) 0 0 / 60px 64px repeat-x, linear-gradient(#000, #000) 0 0 / 100% 34px no-repeat;
+    transform: translateY(-100%); transition: transform .4s ease; z-index: 3; }
+  .ld-curtain.show .val { transform: translateY(0); }
+  .ld-curtain.out .val { transform: translateY(-100%); transition-delay: .3s; }
+  .ld-curtain .ld-label b { color: #fff; text-shadow: 0 2px 10px rgba(46, 58, 75, .35); }
+  .ld-curtain .ld-label span { color: #fff; text-shadow: 0 1px 6px rgba(46, 58, 75, .4); }
+
+  /* 8 Ink logo */
+  .ld-logo .bg { position: absolute; inset: 0; background: var(--paper); opacity: 0; transition: opacity .35s ease;
+    background-image: radial-gradient(rgba(127, 174, 110, .12) 1.2px, transparent 1.4px); background-size: 22px 22px; }
+  .ld-logo.show .bg { opacity: 1; }
+  .ld-logo.out .bg { opacity: 0; transition-delay: .2s; }
+  .ld-logo svg.word { position: absolute; left: 50%; top: 50%; width: min(520px, 80vw); transform: translate(-50%, -62%); overflow: visible; }
+  .ld-logo .word text { font-family: var(--display); font-size: 96px; fill: transparent; stroke: var(--pine); stroke-width: 1.6; stroke-dasharray: 520; stroke-dashoffset: 520; }
+  .ld-logo.show .word text { animation: ink-draw .9s ease forwards .15s, ink-fill .4s ease forwards .85s; }
+  .ld-logo.out .word { opacity: 0; transform: translate(-50%, -80%); transition: opacity .35s ease, transform .4s ease; }
+  @keyframes ink-draw { to { stroke-dashoffset: 0; } }
+  @keyframes ink-fill { to { fill: var(--pine); } }
+  .ld-logo .ld-label { top: calc(50% + 60px); }
+  .ld-logo .ld-label b { display: none; }
+
+  /* 9 Window shutters */
+  .ld-shutter { perspective: 1400px; }
+  .ld-shutter .back { position: absolute; inset: 0; background: #8F6646; opacity: 0; transition: opacity .3s ease .2s; }
+  .ld-shutter.show .back { opacity: 1; }
+  .ld-shutter.out .back { opacity: 0; transition-delay: .2s; }
+  .ld-shutter .sh { position: absolute; top: 0; bottom: 0; width: 50%; transition: transform .6s cubic-bezier(.6, 0, .25, 1.18);
+    background: repeating-linear-gradient(#D2A675 0 20px, #B98959 20px 24px); box-shadow: inset 0 0 0 14px #C99A6B, inset 0 0 0 16px #A87A4E; }
+  .ld-shutter .sh::after { content: ''; position: absolute; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #6B4A33; }
+  .ld-shutter .sh.l { left: 0; transform-origin: left center; transform: rotateY(105deg); }
+  .ld-shutter .sh.l::after { right: 26px; }
+  .ld-shutter .sh.r { right: 0; transform-origin: right center; transform: rotateY(-105deg); }
+  .ld-shutter .sh.r::after { left: 26px; }
+  .ld-shutter.show .sh { transform: rotateY(0); }
+  .ld-shutter.out .sh.l { transform: rotateY(105deg); }
+  .ld-shutter.out .sh.r { transform: rotateY(-105deg); }
+  .ld-shutter .ld-label { background: rgba(255, 253, 248, .92); padding: 14px 26px; border-radius: 18px; }
+
+  /* 10 Paper plane */
+  .ld-plane .panel { position: absolute; inset: 0; background: var(--sky-l); clip-path: inset(0 100% 0 0); transition: clip-path .65s cubic-bezier(.6, 0, .3, 1);
+    background-image: radial-gradient(rgba(169, 211, 236, .5) 1.5px, transparent 1.6px); background-size: 26px 26px; }
+  .ld-plane.show .panel { clip-path: inset(0 0 0 0); }
+  .ld-plane.out .panel { clip-path: inset(0 0 0 100%); transition-duration: .5s; }
+  .ld-plane .pl { position: absolute; left: 0; top: 0; width: 64px; height: 64px; z-index: 3; animation: plane-fly 1.1s cubic-bezier(.45, .05, .4, 1) forwards; }
+  .ld-plane .pl svg { width: 100%; height: 100%; display: block; }
+  @keyframes plane-fly {
+    0% { transform: translate(-10vw, 80vh) rotate(-18deg); }
+    55% { transform: translate(55vw, 38vh) rotate(-8deg); }
+    100% { transform: translate(110vw, 8vh) rotate(-22deg); }
+  }
+
+  /* 11 Tiles */
+  .ld-tiles .grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--c), 1fr); grid-template-rows: repeat(var(--r), 1fr); gap: 6px; padding: 6px; }
+  .ld-tiles .t { border-radius: 14px; transform: scale(0); transition: transform .38s cubic-bezier(.2, 1.4, .4, 1) var(--d); }
+  .ld-tiles.show .t { transform: scale(1.06); }
+  .ld-tiles.out .t { transform: scale(0); transition: transform .3s ease-in var(--d2); }
+  .ld-tiles .ld-label { background: rgba(255, 253, 248, .94); padding: 14px 26px; border-radius: 18px; box-shadow: 0 10px 30px -14px rgba(46, 58, 75, .4); }
+
+  /* 12 Bubbles */
+  .ld-bubbles .bg { position: absolute; inset: 0; background: linear-gradient(var(--sky-l), #DDEFF8); opacity: 0; transition: opacity .35s ease .3s; }
+  .ld-bubbles.show .bg { opacity: 1; }
+  .ld-bubbles.out .bg { opacity: 0; transition-delay: .15s; }
+  .ld-bubbles .bb { position: absolute; bottom: -12vh; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; z-index: 2;
+    background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, .95) 0 12%, rgba(255, 255, 255, .25) 13%, rgba(169, 211, 236, .35) 70%, rgba(169, 211, 236, .6));
+    border: 1.5px solid rgba(255, 255, 255, .8); animation: bb-rise var(--t) cubic-bezier(.3, .2, .4, 1) var(--d) forwards; opacity: 0; }
+  @keyframes bb-rise { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--wx), -125vh) scale(1.1); opacity: 0; } }
+
+  /* 13 Wave */
+  .ld-wave .wv { position: absolute; left: -10%; right: -10%; height: 130%; top: 100%; transition: transform .7s cubic-bezier(.6, 0, .3, 1); }
+  .ld-wave .wv svg { position: absolute; left: 0; top: -60px; width: 200%; height: 70px; animation: wave-slide 1.4s linear infinite; }
+  .ld-wave .wv .fill { position: absolute; inset: 0; }
+  .ld-wave .wv.a { background: #7FB3C8; } .ld-wave .wv.a .fill { background: #7FB3C8; }
+  .ld-wave .wv.b { background: #A9D3EC; transition-delay: .08s; } .ld-wave .wv.b .fill { background: #A9D3EC; }
+  .ld-wave .wv.c { background: var(--sky-l); transition-delay: .16s; } .ld-wave .wv.c .fill { background: var(--sky-l); }
+  @keyframes wave-slide { to { transform: translateX(-50%); } }
+  .ld-wave.show .wv { transform: translateY(-100%); }
+  .ld-wave.out .wv { transform: translateY(-215%); transition-duration: .6s; }
+  .ld-wave.out .wv.c { transition-delay: 0s; } .ld-wave.out .wv.a { transition-delay: .16s; }
+
+  /* 14 Envelope */
+  .ld-mail .bg { position: absolute; inset: 0; background: #FBF1E4; opacity: 0; transition: opacity .3s ease; }
+  .ld-mail.show .bg { opacity: 1; }
+  .ld-mail.out .bg { opacity: 0; transition-delay: .25s; }
+  .ld-mail .env { position: absolute; left: 50%; top: 50%; width: 220px; height: 140px; margin: -110px 0 0 -110px; perspective: 600px;
+    transform: translateY(40px) scale(.7); opacity: 0; transition: transform .45s cubic-bezier(.2, 1.3, .4, 1) .1s, opacity .3s ease .1s; }
+  .ld-mail.show .env { transform: none; opacity: 1; }
+  .ld-mail.out .env { transform: translateY(-60px) scale(.9); opacity: 0; transition-delay: 0s; }
+  .ld-mail .env .body { position: absolute; inset: 0; background: var(--paper); border-radius: 10px; box-shadow: 0 14px 30px -14px rgba(46, 58, 75, .45);
+    background-image: linear-gradient(32deg, transparent 49.5%, #EDE3D3 50%, transparent 50.5%), linear-gradient(-32deg, transparent 49.5%, #EDE3D3 50%, transparent 50.5%); }
+  .ld-mail .env .flap { position: absolute; left: 0; right: 0; top: 0; height: 80px; transform-origin: top; transform: rotateX(180deg); transition: transform .4s ease .35s;
+    background: #F4E7D4; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  .ld-mail.show .env .flap { transform: rotateX(0); }
+  .ld-mail .env .seal { position: absolute; left: 50%; top: 62px; width: 38px; height: 38px; margin-left: -19px; border-radius: 50%; background: #F2C4CE; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .08);
+    display: grid; place-items: center; font-family: var(--display); color: #fff; font-size: 16px; transform: scale(0); transition: transform .35s cubic-bezier(.2, 1.8, .4, 1) .7s; }
+  .ld-mail.show .env .seal { transform: scale(1); }
+  .ld-mail .ld-label { top: calc(50% + 70px); }
+
+  /* 15 Lantern night */
+  .ld-lantern .bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 35%, #3A4670, #26314F 70%); opacity: 0; transition: opacity .4s ease; }
+  .ld-lantern.show .bg { opacity: 1; }
+  .ld-lantern.out .bg { opacity: 0; transition-delay: .2s; }
+  .ld-lantern .lamp { position: absolute; left: 50%; top: 0; width: 80px; margin-left: -40px; transform-origin: 50% 0; transform: translateY(-110%); transition: transform .55s cubic-bezier(.2, 1.2, .4, 1) .1s; z-index: 2; }
+  .ld-lantern.show .lamp { transform: translateY(0); animation: lamp-swing 1.6s ease-in-out .5s infinite alternate; }
+  .ld-lantern.out .lamp { transform: translateY(-110%); animation: none; transition-delay: 0s; transition-duration: .4s; }
+  @keyframes lamp-swing { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+  .ld-lantern .lamp svg { display: block; width: 80px; height: auto; overflow: visible; }
+  .ld-lantern .tw { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #FFF6D8; left: var(--x); top: var(--y); opacity: 0; transition: opacity .4s ease var(--d); }
+  .ld-lantern.show .tw { opacity: 1; animation: tw 1.4s ease-in-out var(--d) infinite alternate; }
+  .ld-lantern.out .tw { opacity: 0; transition-delay: 0s; }
+  @keyframes tw { from { opacity: .25; } to { opacity: 1; } }
+  .ld-lantern .ld-label { top: calc(50% + 70px); }
+  .ld-lantern .ld-label b { color: #FFF3D9; }
+  .ld-lantern .ld-label span { color: #D9D2E6; }
+
+  /* 16 Blinds */
+  .ld-blinds .bl { position: absolute; left: 0; right: 0; height: calc(100% / var(--n) + 1px); top: calc(var(--i) * 100% / var(--n)); transform-origin: top; transform: scaleY(0);
+    transition: transform .32s cubic-bezier(.6, 0, .3, 1) var(--d); }
+  .ld-blinds.show .bl { transform: scaleY(1); }
+  .ld-blinds.out .bl { transform-origin: bottom; transform: scaleY(0); transition-delay: var(--d2); }
+
+  @media (prefers-reduced-motion: reduce) { .ld, .ld * { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="mock">
+  <aside class="side">
+    <div class="brand">minxag</div>
+    <button class="nav on">Dashboard</button><button class="nav">Focus</button><button class="nav">To-do</button>
+    <button class="nav">Calendar</button><button class="nav">Habits</button><button class="nav">Rewards</button>
+  </aside>
+  <main class="main">
+    <div class="head"><h1 id="pageTitle">Dashboard</h1><p id="pageSub">A pretend page so you can see each screen play over the app.</p></div>
+    <div class="picker">
+      <h2 style="font-size:20px">Loading screens</h2>
+      <p>Click one to play it. The page title behind it changes while the screen covers it, the same way a real page change would.</p>
+      <div class="opts" id="opts"></div>
+    </div>
+    <div class="fake"><div></div><div></div><div></div></div>
+  </main>
+</div>
+
+<script>
+  const PAGES = ['Notes', 'Calendar', 'Focus', 'Letters', 'Rewards', 'To-do', 'Habits', 'Dashboard'];
+  let page = 0;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const PASTEL = ['#F8DE97', '#F2C4CE', '#A9D3EC', '#B5D29A', '#F2B880'];
+  const LEAVES = ['#7FAE6E', '#4E7A4F', '#B5D29A'];
+  const QUOTES = ['Well begun is half done.', 'Small steps, every day.', 'Lost time is never found again.', 'The secret of getting ahead is getting started.'];
+  const STAR = (c) => `<svg viewBox="0 0 24 24"><path d="M12 2.5c.6 0 1.1.4 1.4 1l2.2 4.6 5 .7c1.2.2 1.7 1.7.8 2.5l-3.6 3.6.9 5c.2 1.2-1.1 2.1-2.1 1.5L12 19l-4.6 2.4c-1 .6-2.3-.3-2.1-1.5l.9-5-3.6-3.6c-.9-.8-.4-2.3.8-2.5l5-.7 2.2-4.6c.3-.6.8-1 1.4-1z" fill="${c}"/></svg>`;
+  const LEAF = (c) => `<svg viewBox="0 0 20 20"><path d="M10 1.5 C16.5 4.5 18 12 10 18.5 C2 12 3.5 4.5 10 1.5Z" fill="${c}"/><path d="M10 4 V17" stroke="#fff" stroke-opacity=".5" stroke-width="1.1"/></svg>`;
+  const CLOUD_EDGE = () => {
+    // A tall bank of cloud: a solid body with a column of round puffs along its inner edge.
+    let puffs = '';
+    for (let y = -8; y <= 108; y += 9) {
+      puffs += `<span class="puff" style="--y:${y}%;--r:${rnd(17, 28).toFixed(1)}vh;--rx:${rnd(-2, 7).toFixed(1)}vh"></span>`;
+    }
+    return `<div class="body"></div>${puffs}`;
+  };
+  const HILLS = `<svg viewBox="0 0 1200 300" preserveAspectRatio="none"><path d="M0 120 Q200 40 420 110 T820 90 T1200 100 V300 H0Z" fill="#C6DDB7"/><path d="M0 190 Q260 120 520 180 T1000 160 T1200 170 V300 H0Z" fill="#B5D29A"/><path d="M0 250 Q300 200 640 240 T1200 230 V300 H0Z" fill="#7FAE6E"/></svg>`;
+
+  function label(next) {
+    return `<div class="ld-label"><b>${next}</b><span>“${pick(QUOTES)}”</span></div>`;
+  }
+
+  // Each effect builds its overlay; play() then runs: show -> (swap page) -> out -> remove.
+  const EFFECTS = [
+    { name: 'Clouds roll in', tag: 'Dreamy', desc: 'Two fluffy cloud banks drift in from the sides, meet in the middle, then part to show the new page.',
+      build: (n) => `<div class="bg"></div><div class="cl l">${CLOUD_EDGE()}</div><div class="cl r">${CLOUD_EDGE()}</div>${label(n)}` },
+    { name: 'Leaf flurry', tag: 'Lively', desc: 'A gust of green leaves sweeps across the screen; the page changes behind them as they blow past.',
+      build: (n) => {
+        let leaves = '';
+        const W = innerWidth, H = innerHeight;
+        for (let i = 0; i < 46; i++) {
+          const y = rnd(-0.2, 1.1) * H;
+          leaves += `<span class="lf" style="--s:${rnd(14, 30)}px;--x0:${-80 - rnd(0, 200)}px;--y0:${y - rnd(60, 200)}px;--x1:${W + 80}px;--y1:${y + rnd(80, 260)}px;--r:${rnd(300, 900)}deg;--t:${rnd(1.1, 1.6)}s;--d:${rnd(0, .45)}s">${LEAF(pick(LEAVES))}</span>`;
+        }
+        return `<div class="bg"></div>${leaves}${label(n)}`;
+      } },
+    { name: 'Page turn', tag: 'Bookish', desc: 'A lined notebook page swings over the app like turning a page, then turns away again.',
+      build: (n) => `<div class="shade"></div><div class="sheet"></div>${label(n)}` },
+    { name: 'Stars gather', tag: 'Magical', desc: 'Pastel stars fly in from every edge, form a spinning ring around the page name, then burst away.',
+      build: (n) => {
+        const W = innerWidth, H = innerHeight;
+        let st = '';
+        const N = 14;
+        for (let i = 0; i < N; i++) {
+          const a = (i / N) * Math.PI * 2;
+          const edgeA = a + rnd(-.4, .4);
+          st += `<span class="st" style="--s:${rnd(14, 24)}px;--x0:${Math.cos(edgeA) * W * .7}px;--y0:${Math.sin(edgeA) * H * .7}px;--x1:${Math.cos(a) * 70}px;--y1:${Math.sin(a) * 70}px;--x2:${Math.cos(a) * W * .6}px;--y2:${Math.sin(a) * H * .6}px;--d:${(i % 5) * .04}s">${STAR(PASTEL[i % PASTEL.length])}</span>`;
+        }
+        return `<div class="bg"></div><div class="ring">${st}</div>${label(n)}`;
+      } },
+    { name: 'Watercolour bleed', tag: 'Painterly', desc: 'Soft blooms of meadow, sky, blossom and apricot spread like paint on wet paper, then fade.',
+      build: (n) => {
+        const spots = [[.1, .1, '#B5D29A', 0], [.8, .2, '#A9D3EC', .06], [.5, .8, '#F2C4CE', .12], [.15, .85, '#F8DE97', .18], [.85, .75, '#F2B880', .1]];
+        return spots.map(([x, y, c, d]) => `<div class="blob" style="left:${x * 100}%;top:${y * 100}%;background:${c};--d:${d}s"></div>`).join('') + `<div class="wash"></div>${label(n)}`;
+      } },
+    { name: 'Sunrise', tag: 'Warm', desc: 'A dawn sky slides up with hills and a rising sun; the whole scene lifts away to reveal the page.',
+      build: (n) => `<div class="sky"></div><div class="sunball"></div><div class="hills">${HILLS}</div>${label(n)}` },
+    { name: 'Curtains', tag: 'Theatrical', desc: 'Blossom-pink curtains swish closed with a little bounce, then open on the next page.',
+      build: (n) => `<div class="cu l"></div><div class="cu r"></div><div class="val"></div>${label(n)}` },
+    { name: 'Ink logo', tag: 'Calm', desc: 'The minxag name is drawn by hand on dotted paper, fills with ink, then floats away.',
+      build: (n) => `<div class="bg"></div><svg class="word" viewBox="0 0 520 140"><text x="260" y="110" text-anchor="middle">minxag</text></svg>${label(n)}` },
+    { cls: 'shutter', name: 'Window shutters', tag: 'Cosy', desc: 'Two wooden shutters swing shut like an old cottage window, then fling open on the new page.',
+      build: (n) => `<div class="back"></div><div class="sh l"></div><div class="sh r"></div>${label(n)}` },
+    { cls: 'plane', name: 'Paper plane', tag: 'Breezy', desc: 'A paper plane glides across the screen and the page changes in its wake.',
+      build: (n) => `<div class="panel"></div><span class="pl"><svg viewBox="0 0 64 64"><path d="M4 34 L60 8 L40 58 L30 40 Z" fill="#FFFFFF" stroke="#7FB3C8" stroke-width="2" stroke-linejoin="round"/><path d="M30 40 L60 8 L22 36 Z" fill="#E4F1F9" stroke="#7FB3C8" stroke-width="2" stroke-linejoin="round"/></svg></span>${label(n)}` },
+    { cls: 'tiles', name: 'Tiles', tag: 'Playful', desc: 'Soft rounded tiles pop up across the screen in a ripple, then tuck away again.',
+      build: (n) => {
+        const W = innerWidth, H = innerHeight;
+        const c = Math.max(6, Math.round(W / 110)), r = Math.max(5, Math.round(H / 110));
+        const cols = ['#FFFDF8', '#FFFDF8', '#E3EEDB', '#EAF4F7', '#FCEFF2', '#FFF6DA'];
+        let t = '';
+        for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) {
+          const dist = Math.hypot(x - c / 2, y - r / 2);
+          t += `<span class="t" style="background:${pick(cols)};--d:${(dist * .045).toFixed(3)}s;--d2:${(rnd(0, .25)).toFixed(3)}s"></span>`;
+        }
+        return `<div class="grid" style="--c:${c};--r:${r}">${t}</div>${label(n)}`;
+      } },
+    { cls: 'bubbles', name: 'Bubbles', tag: 'Light', desc: 'Bubbles float up from the bottom and fill the screen with soft sky blue before drifting away.',
+      build: (n) => {
+        let b = '';
+        for (let i = 0; i < 34; i++) b += `<span class="bb" style="--x:${rnd(-5, 100)}%;--s:${rnd(24, 90)}px;--wx:${rnd(-60, 60)}px;--t:${rnd(1.1, 1.7)}s;--d:${rnd(0, .5)}s"></span>`;
+        return `<div class="bg"></div>${b}${label(n)}`;
+      } },
+    { cls: 'wave', name: 'Wave', tag: 'Seaside', desc: 'Three layers of sea wash up from the bottom with rolling wave tops, then roll on past.',
+      build: (n) => {
+        const crest = (c) => `<svg viewBox="0 0 1200 70" preserveAspectRatio="none"><path d="M0 40 Q75 5 150 40 T300 40 T450 40 T600 40 T750 40 T900 40 T1050 40 T1200 40 V70 H0Z" fill="${c}"/></svg>`;
+        return `<div class="wv a">${crest('#7FB3C8')}<div class="fill"></div></div><div class="wv b">${crest('#A9D3EC')}<div class="fill"></div></div><div class="wv c">${crest('#EAF4F7')}<div class="fill"></div></div>${label(n)}`;
+      } },
+    { cls: 'mail', name: 'Envelope', tag: 'Personal', desc: 'An envelope drops in, its flap folds shut and a blossom seal stamps on, then it flies off.',
+      build: (n) => `<div class="bg"></div><div class="env"><div class="body"></div><div class="flap"></div><div class="seal">m</div></div>${label(n)}` },
+    { cls: 'lantern', name: 'Lantern night', tag: 'Festive', desc: 'Night falls, stars twinkle and a glowing paper lantern swings down to light the way.',
+      build: (n) => {
+        let tw = '';
+        for (let i = 0; i < 30; i++) tw += `<span class="tw" style="--x:${rnd(0, 100)}%;--y:${rnd(0, 100)}%;--d:${rnd(0, .6)}s"></span>`;
+        const lamp = `<svg viewBox="0 0 80 190"><defs><radialGradient id="lampGlow"><stop offset="0%" stop-color="#FFE7A8" stop-opacity=".55"/><stop offset="100%" stop-color="#FFE7A8" stop-opacity="0"/></radialGradient></defs>
+          <line x1="40" y1="0" x2="40" y2="70" stroke="#C9B8D8" stroke-width="2"/>
+          <circle cx="40" cy="113" r="78" fill="url(#lampGlow)"/>
+          <rect x="30" y="68" width="20" height="8" rx="2" fill="#2E3A4B"/>
+          <rect x="16" y="76" width="48" height="74" rx="22" fill="#F2B880"/>
+          <path d="M22 96 H58 M20 114 H60 M22 132 H58" stroke="#E39E62" stroke-width="2"/>
+          <rect x="30" y="150" width="20" height="7" rx="2" fill="#2E3A4B"/>
+          <line x1="40" y1="157" x2="40" y2="178" stroke="#F2C4CE" stroke-width="3" stroke-linecap="round"/></svg>`;
+        return `<div class="bg"></div>${tw}<div class="lamp">${lamp}</div>${label(n)}`;
+      } },
+    { cls: 'blinds', name: 'Blinds', tag: 'Crisp', desc: 'Strips drop down one after another like window blinds, then lift away from the bottom up.',
+      build: (n) => {
+        const N = 9;
+        const cols = ['#FFFDF8', '#F1F5EF'];
+        let s = '';
+        for (let i = 0; i < N; i++) s += `<span class="bl" style="--i:${i};--n:${N};background:${cols[i % 2]};--d:${(i * .05).toFixed(2)}s;--d2:${((N - 1 - i) * .05).toFixed(2)}s"></span>`;
+        return s + label(n);
+      } },
+  ];
+  ['clouds', 'leaves', 'page', 'stars', 'ink', 'sun', 'curtain', 'logo'].forEach((c, i) => (EFFECTS[i].cls = c));
+
+  const TIMING = { swap: 650, out: 1250, end: 1950 };
+  let busy = false;
+  function play(fx) {
+    if (busy) return;
+    busy = true;
+    const next = PAGES[(page + 1) % PAGES.length];
+    const el = document.createElement('div');
+    el.className = 'ld ld-' + fx.cls;
+    el.innerHTML = fx.build('Opening ' + next);
+    document.body.appendChild(el);
+    el.getBoundingClientRect(); // start from the hidden state
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => {
+      page = (page + 1) % PAGES.length;
+      document.getElementById('pageTitle').textContent = next;
+      document.querySelectorAll('.nav').forEach((n) => n.classList.toggle('on', n.textContent === next));
+    }, TIMING.swap);
+    setTimeout(() => el.classList.add('out'), TIMING.out);
+    setTimeout(() => { el.remove(); busy = false; }, TIMING.end);
+  }
+
+  const opts = document.getElementById('opts');
+  EFFECTS.forEach((fx, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.innerHTML = `<i>${i + 1}. ${fx.tag}</i><b>${fx.name}</b><span>${fx.desc}</span>`;
+    b.addEventListener('click', () => play(fx));
+    opts.appendChild(b);
+  });
+</script>
+</body>
+</html>

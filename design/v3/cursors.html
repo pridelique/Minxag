@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>minxag ver.3 — cursors</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Griffy&family=Princess+Sofia&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink:#3E2620; --ink-2:#6B4A40; --paper:#FBF3E4; --white:#FFFDF8; --rose-soft:#F6D9E1; --chartreuse:#CDD36A; --chartreuse-soft:#EEF0C6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'DM Sans', system-ui, sans-serif; color: var(--ink); min-height: 100vh;
+    background: linear-gradient(90deg, rgba(205,211,106,.42) 50%, transparent 0) 0 0/32px 32px, linear-gradient(rgba(205,211,106,.42) 50%, transparent 0) 0 0/32px 32px, #F4F3DA; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-family: 'Princess Sofia', cursive; font-weight: 400; font-size: 52px; margin: 0; }
+  .lead { color: var(--ink-2); margin: 6px 0 22px; }
+  .bar { position: sticky; top: 0; z-index: 5; padding: 10px 14px; margin-bottom: 22px; background: var(--ink); color: var(--paper); border-radius: 12px; font-size: 14px; }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bar strong { color: var(--chartreuse); }
+  .sizes { display: inline-flex; gap: 4px; align-items: center; }
+  .sizes button { border: 1px solid rgba(251,243,228,.4); background: transparent; color: var(--paper); border-radius: 999px; padding: 3px 11px; font: inherit; font-size: 13px; font-weight: 700; }
+  .sizes button.on { background: var(--chartreuse); color: var(--ink); border-color: var(--chartreuse); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
+  .tile { border: 1px solid rgba(62,38,32,.42); border-radius: 14px; background: var(--white); padding: 14px 16px; box-shadow: 0 10px 22px -16px rgba(62,38,32,.5); display: flex; flex-direction: column; gap: 10px; }
+  .tile:nth-child(4n+1) { background: var(--rose-soft); } .tile:nth-child(4n+2) { background: var(--chartreuse-soft); } .tile:nth-child(4n+3) { background: #F8EDC6; }
+  .tile.chosen { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .tile b { font-family: 'Griffy', serif; font-weight: 400; font-size: 21px; }
+  .tile .n { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .tile p { margin: 0; font-size: 13px; color: var(--ink-2); }
+  .pre { display: flex; gap: 10px; align-items: center; }
+  .zone { display: flex; gap: 8px; }
+  .zone div, .zone button { flex: 1; height: 54px; border-radius: 10px; border: 1px dashed rgba(62,38,32,.42); background: rgba(255,253,248,.7); font: inherit; font-size: 12px; color: var(--ink-2); display: flex; align-items: center; justify-content: center; }
+  .zone button { border-style: solid; background: var(--ink); color: var(--paper); font-weight: 700; }
+  .pick { align-self: flex-start; border: 1px solid rgba(62,38,32,.42); background: var(--white); border-radius: 999px; padding: 5px 14px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cursors</h1>
+  <p class="lead">Pick a size in the bar (default 40px). Each option has two shapes: a normal one, and one for things you can click (buttons, links). Hover the two boxes on a card to feel them, press “Use on this page” to wear it everywhere here. Typing fields keep the usual text cursor.</p>
+  <div class="bar"><span>Using on this page: <strong id="chosen">none (system cursor)</strong></span><span class="sizes">Size: <button data-s="32">32</button><button data-s="36">36</button><button data-s="40" class="on">40</button><button data-s="44">44</button><button data-s="48">48</button><button data-s="56">56</button></span></div>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const svg = (body, s = 32) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 32 32">${body}</svg>`)}`;
+const I = '#3E2620', R = '#E8A3B8', P = '#D94A86', G = '#CDD36A', O = '#6E7B3C', W = '#FFFDF8', B = '#F3E3A6';
+
+// Shapes (32x32). Each: [svg body, hotspot x, hotspot y]
+const arrow = (fill, line = I) => `<path d="M4 3l20 9.5-8.6 2.4L11.5 24z" fill="${fill}" stroke="${line}" stroke-width="1" stroke-linejoin="round"/>`;
+const heart = (fill, line = I, x = 0, y = 0, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M16 27S4 19.6 4 11.6C4 7.6 7 5 10.4 5c2.4 0 4.3 1.3 5.6 3.2C17.3 6.3 19.2 5 21.6 5 25 5 28 7.6 28 11.6 28 19.6 16 27 16 27z" fill="${fill}" stroke="${line}" stroke-width="1" stroke-linejoin="round"/></g>`;
+const star = (fill, line = I, x = 0, y = 0, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M16 3.5l3.6 7.8 8.5 1-6.3 5.8 1.8 8.4L16 22.2l-7.6 4.3 1.8-8.4-6.3-5.8 8.5-1z" fill="${fill}" stroke="${line}" stroke-width="1" stroke-linejoin="round"/></g>`;
+
+const OPTIONS = [
+  { name: 'Rose arrow', desc: 'A classic arrow in rose with a chocolate outline; a pink heart over buttons.',
+    normal: [arrow(R), 4, 3], hover: [heart(P), 16, 16] },
+  { name: 'Chocolate arrow', desc: 'Quiet and minimal: a chocolate arrow, with a little chartreuse heart tucked on for buttons.',
+    normal: [arrow(I, W), 4, 3], hover: [arrow(I, W) + heart(G, I, 15, 15, .5), 4, 3] },
+  { name: 'Heart', desc: 'A rose heart everywhere; it turns hot pink and fuller over buttons.',
+    normal: [heart(R, I, 3, 3, .8), 16, 16], hover: [heart(P), 16, 16] },
+  { name: 'Star', desc: 'A rounded butter star; it turns chartreuse over buttons.',
+    normal: [star(B, I, 3, 3, .8), 16, 16], hover: [star(G), 16, 16] },
+  { name: 'Pencil', desc: 'A striped scrapbook pencil that writes from its tip; the tip turns pink over buttons.',
+    normal: [`<g stroke="${I}" stroke-width="1" stroke-linejoin="round"><path d="M3 29l3-8L22 5l5 5L11 26z" fill="${G}"/><path d="M22 5l2-2 5 5-2 2z" fill="${R}"/><path d="M3 29l3-8 5 5z" fill="${B}"/></g><path d="M3 29l1.3-3.4 2.1 2.1z" fill="${I}"/>`, 3, 29],
+    hover: [`<g stroke="${I}" stroke-width="1" stroke-linejoin="round"><path d="M3 29l3-8L22 5l5 5L11 26z" fill="${G}"/><path d="M22 5l2-2 5 5-2 2z" fill="${R}"/><path d="M3 29l3-8 5 5z" fill="${B}"/></g><path d="M3 29l1.3-3.4 2.1 2.1z" fill="${P}"/>${heart(P, I, 18, 18, .42)}`, 3, 29] },
+  { name: 'Stitched arrow', desc: 'A cream arrow with a sewn dashed edge, like the stitched cards; pink stitches over buttons.',
+    normal: [`<path d="M4 3l20 9.5-8.6 2.4L11.5 24z" fill="${W}" stroke="${I}" stroke-width="1" stroke-linejoin="round"/><path d="M7 7.5l12.5 5.6-5.4 1.6-2.4 5.3z" fill="none" stroke="${O}" stroke-width="1.1" stroke-dasharray="1.6 1.6"/>`, 4, 3],
+    hover: [`<path d="M4 3l20 9.5-8.6 2.4L11.5 24z" fill="${R}" stroke="${I}" stroke-width="1" stroke-linejoin="round"/><path d="M7 7.5l12.5 5.6-5.4 1.6-2.4 5.3z" fill="none" stroke="${W}" stroke-width="1.1" stroke-dasharray="1.6 1.6"/>`, 4, 3] },
+  { name: 'Polka dot', desc: 'A round chocolate dot with a rose ring; it grows into a doily ring over buttons.',
+    normal: [`<circle cx="16" cy="16" r="6" fill="${I}" stroke="${R}" stroke-width="2.4"/>`, 16, 16],
+    hover: [`<g fill="${W}" stroke="${R}" stroke-width="1">${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<circle cx="${16 + Math.cos(a) * 11}" cy="${16 + Math.sin(a) * 11}" r="3.4"/>`; }).join('')}</g><circle cx="16" cy="16" r="10" fill="${W}"/><circle cx="16" cy="16" r="4" fill="${P}"/>`, 16, 16] },
+  { name: 'Bow', desc: 'A small rose bow cursor; the bow turns hot pink over buttons.',
+    normal: [`<g stroke="${I}" stroke-width="1" stroke-linejoin="round"><path d="M16 14C11 6 3 6 3 12.5S11 19 16 14z" fill="${R}"/><path d="M16 14c5-8 13-8 13-1.5S21 19 16 14z" fill="${R}"/><path d="M14.6 15.5l-4 10 3.4-1.4 2 2.8.8-11z" fill="${P}"/><path d="M17.4 15.5l4 10-3.4-1.4-2 2.8-.8-11z" fill="${P}"/><circle cx="16" cy="14" r="3" fill="${P}"/></g>`, 16, 14],
+    hover: [`<g stroke="${I}" stroke-width="1" stroke-linejoin="round"><path d="M16 14C11 6 3 6 3 12.5S11 19 16 14z" fill="${P}"/><path d="M16 14c5-8 13-8 13-1.5S21 19 16 14z" fill="${P}"/><path d="M14.6 15.5l-4 10 3.4-1.4 2 2.8.8-11z" fill="${I}"/><path d="M17.4 15.5l4 10-3.4-1.4-2 2.8-.8-11z" fill="${I}"/><circle cx="16" cy="14" r="3" fill="${G}"/></g>`, 16, 14] },
+  { name: 'Fountain pen', desc: 'A chocolate pen nib that writes from its point, as if signing a letter; the nib turns rose over buttons.',
+    normal: [nib(I, B), 3, 29], hover: [nib(P, R) + heart(P, I, 18, 17, .4), 3, 29] },
+  { name: 'Cherries', desc: 'A little pair of cherries on an olive stem; they turn into two hearts over buttons.',
+    normal: [`<path d="M10 22c1-7 4-12 11-17M21 22c-1-6-.5-11 0-17" fill="none" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/><path d="M21 5c4-3 8-1.5 8 2-4 1.4-7 0-8-2z" fill="${G}" stroke="${I}" stroke-width="1"/><circle cx="10" cy="24" r="5.5" fill="#C2333B" stroke="${I}" stroke-width="1"/><circle cx="21" cy="24" r="5.5" fill="#C2333B" stroke="${I}" stroke-width="1"/><circle cx="8" cy="22" r="1.4" fill="${W}"/><circle cx="19" cy="22" r="1.4" fill="${W}"/>`, 10, 24],
+    hover: [`<path d="M10 20c1-6 4-10 11-15M21 20c-1-5-.5-10 0-15" fill="none" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/>${heart('#C2333B', I, 2, 14, .5)}${heart(P, I, 13, 14, .5)}`, 10, 24] },
+  { name: 'Sparkle', desc: 'A four-point butter sparkle; it spins into a hot pink one with a tiny twin over buttons.',
+    normal: [sparkle(B, 16, 16, 12), 16, 16], hover: [sparkle(P, 15, 16, 12) + sparkle(G, 26, 6, 5), 15, 16] },
+  { name: 'Sewing button', desc: 'A round rose button with two holes; it turns chartreuse with a cross-stitch over buttons.',
+    normal: [`<circle cx="16" cy="16" r="9" fill="${R}" stroke="${I}" stroke-width="1"/><circle cx="16" cy="16" r="6.5" fill="none" stroke="${I}" stroke-width=".8" opacity=".5"/><circle cx="13.5" cy="16" r="1.5" fill="${I}"/><circle cx="18.5" cy="16" r="1.5" fill="${I}"/>`, 16, 16],
+    hover: [`<circle cx="16" cy="16" r="10" fill="${G}" stroke="${I}" stroke-width="1"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="${I}" stroke-width=".8" opacity=".5"/><circle cx="13" cy="13" r="1.4" fill="${I}"/><circle cx="19" cy="13" r="1.4" fill="${I}"/><circle cx="13" cy="19" r="1.4" fill="${I}"/><circle cx="19" cy="19" r="1.4" fill="${I}"/><path d="M13 13l6 6M19 13l-6 6" stroke="${P}" stroke-width="1.6" stroke-linecap="round"/>`, 16, 16] },
+  { name: 'Heart key', desc: 'An old key with a heart handle, pointing with its tip; the handle turns hot pink over buttons.',
+    normal: [key(R), 4, 28], hover: [key(P), 4, 28] },
+  { name: 'Doodle arrow', desc: 'A hand-drawn, slightly wobbly outline arrow, like a pen sketch; it fills in with chartreuse over buttons.',
+    normal: [`<path d="M4.5 3.5c6.5 3 13 6 19 9.3-2.8.6-5.7 1.6-8.4 2.6-1.4 2.8-2.6 5.6-3.8 8.4C9.6 17 7 10.2 4.5 3.5z" fill="${W}" stroke="${I}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><path d="M15.4 15.6l6 6.5" stroke="${I}" stroke-width="1.7" stroke-linecap="round"/>`, 4, 3],
+    hover: [`<path d="M4.5 3.5c6.5 3 13 6 19 9.3-2.8.6-5.7 1.6-8.4 2.6-1.4 2.8-2.6 5.6-3.8 8.4C9.6 17 7 10.2 4.5 3.5z" fill="${G}" stroke="${I}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><path d="M15.4 15.6l6 6.5" stroke="${I}" stroke-width="1.7" stroke-linecap="round"/><path d="M24 22l3 3M27 21l-1 1M22 26l1-1" stroke="${P}" stroke-width="1.5" stroke-linecap="round"/>`, 4, 3] },
+  { name: 'Flower', desc: 'A small five-petal rose flower with a butter centre; it opens wider in hot pink over buttons.',
+    normal: [flower(R, 6, 4.2), 16, 16], hover: [flower(P, 8, 5.2), 16, 16] },
+  { name: 'Push pin', desc: 'A round-headed pin that points with its tip, like pinning a photo to the board; the head turns hot pink over buttons.',
+    normal: [pin(R), 5, 28], hover: [pin(P) + `<circle cx="18" cy="11" r="2" fill="${W}" opacity=".8"/>`, 5, 28] },
+];
+
+function nib(body, shine) {
+  return `<path d="M3 29l4-12L20 4l8 8-13 13z" fill="${body}" stroke="${I}" stroke-width="1" stroke-linejoin="round"/><path d="M3 29l8-8" stroke="${shine}" stroke-width="1.2" stroke-linecap="round"/><circle cx="12" cy="20" r="1.8" fill="${shine}" stroke="${I}" stroke-width="1"/><path d="M20 4l8 8" stroke="${I}" stroke-width="3" stroke-linecap="round"/>`;
+}
+function sparkle(fill, cx, cy, r) {
+  const k = r * .28;
+  return `<path d="M${cx} ${cy - r}C${cx + k} ${cy - k} ${cx + k} ${cy - k} ${cx + r} ${cy}C${cx + k} ${cy + k} ${cx + k} ${cy + k} ${cx} ${cy + r}C${cx - k} ${cy + k} ${cx - k} ${cy + k} ${cx - r} ${cy}C${cx - k} ${cy - k} ${cx - k} ${cy - k} ${cx} ${cy - r}z" fill="${fill}" stroke="${I}" stroke-width="1" stroke-linejoin="round"/>`;
+}
+function key(handle) {
+  return `<path d="M4 28L17 15" stroke="${I}" stroke-width="4.2" stroke-linecap="round"/><path d="M4 28L17 15" stroke="${R}" stroke-width="2" stroke-linecap="round"/><path d="M7 25l3 3M10 22l2.4 2.4" stroke="${I}" stroke-width="1" stroke-linecap="round"/>${heart(handle, I, 13, 2, .55)}`;
+}
+function flower(fill, d, r) {
+  let p = '';
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; p += `<circle cx="${16 + Math.cos(a) * d}" cy="${16 + Math.sin(a) * d}" r="${r}"/>`; }
+  return `<g fill="${fill}" stroke="${I}" stroke-width="1">${p}</g><circle cx="16" cy="16" r="${r * .75}" fill="${B}" stroke="${I}" stroke-width="1"/>`;
+}
+function pin(head) {
+  return `<path d="M5 28l9-9" stroke="${I}" stroke-width="1.8" stroke-linecap="round"/><path d="M11 15l6 6" stroke="${I}" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="12" r="7" fill="${head}" stroke="${I}" stroke-width="1"/>`;
+}
+
+let SIZE = 40;
+let picked = -1;
+const css = ([body, x, y], fb) => { const k = SIZE / 32; return `url("${svg(body, SIZE)}") ${Math.round(x * k)} ${Math.round(y * k)}, ${fb}`; };
+const style = document.createElement('style');
+document.head.appendChild(style);
+const grid = document.getElementById('grid');
+
+function applyPicked() {
+  if (picked < 0) return;
+  const o = OPTIONS[picked];
+  style.textContent = `html, body { cursor: ${css(o.normal, 'auto')}; } a, button, [role=button], select, label { cursor: ${css(o.hover, 'pointer')} !important; } input, textarea { cursor: text; }`;
+  document.getElementById('chosen').textContent = `${picked + 1} · ${o.name} · ${SIZE}px`;
+}
+function render() {
+  grid.innerHTML = '';
+  OPTIONS.forEach((o, i) => {
+    const t = document.createElement('div');
+    t.className = 'tile' + (i === picked ? ' chosen' : '');
+    t.innerHTML = `<div><span class="n">${i + 1}</span><br><b>${o.name}</b></div><p>${o.desc}</p>
+      <div class="pre"><img alt="" src="${svg(o.normal[0], SIZE)}" style="width:${SIZE}px;height:${SIZE}px"><img alt="" src="${svg(o.hover[0], SIZE)}" style="width:${SIZE}px;height:${SIZE}px"></div>
+      <div class="zone"><div style='cursor:${css(o.normal, 'auto')}'>Hover: normal</div><button style='cursor:${css(o.hover, 'pointer')}'>Hover: button</button></div>
+      <button class="pick">Use on this page</button>`;
+    t.querySelector('.pick').addEventListener('click', () => {
+      picked = i;
+      document.querySelectorAll('.tile').forEach((x, k) => x.classList.toggle('chosen', k === i));
+      applyPicked();
+    });
+    grid.appendChild(t);
+  });
+}
+document.querySelectorAll('.sizes button').forEach((b) => b.addEventListener('click', () => {
+  SIZE = Number(b.dataset.s);
+  document.querySelectorAll('.sizes button').forEach((x) => x.classList.toggle('on', x === b));
+  render(); applyPicked();
+}));
+render();
+</script>
+</body>
+</html>

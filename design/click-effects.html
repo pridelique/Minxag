@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>minxag click effects</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&family=Mochiy+Pop+One&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #2E3A4B; --ink-2: #56606F; --pine: #3F6B45; --meadow: #7FAE6E; --sky: #A9D3EC;
+    --apricot: #F2B880; --blossom: #F2C4CE; --sun: #F8DE97; --paper: #FFFDF8; --mist: #F1F5EF; --line: #DCE3D6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--mist); color: var(--ink); font: 16px/1.6 'M PLUS Rounded 1c', system-ui, sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1, h2 { font-family: 'Mochiy Pop One', sans-serif; font-weight: 400; margin: 0; }
+  h1 { font-size: 32px; }
+  .lede { color: var(--ink-2); margin: 6px 0 28px; max-width: 64ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+  .opt { background: var(--paper); border-radius: 18px; box-shadow: 0 2px 0 #E3E9DE, 0 10px 24px -14px rgba(46,58,75,.35); overflow: hidden; }
+  .zone { position: relative; height: 220px; display: grid; place-items: center; cursor: pointer; overflow: hidden; user-select: none;
+    background: radial-gradient(circle at 50% 120%, #E7EEE2, transparent 70%); }
+  .zone .hint { color: var(--ink-2); font-size: 14px; pointer-events: none; }
+  .zone .demo-btn { pointer-events: none; padding: 10px 22px; border-radius: 99px; background: var(--pine); color: #fff; font-weight: 700; box-shadow: 0 3px 0 #2C4D31; }
+  .meta { padding: 14px 18px 18px; border-top: 1px solid var(--line); }
+  .meta h2 { font-size: 18px; }
+  .meta p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--pine); margin-bottom: 4px; }
+
+  .fx { position: absolute; pointer-events: none; left: 0; top: 0; }
+
+  /* 1 Ripple */
+  .ring { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid var(--meadow); animation: ring .6s ease-out forwards; }
+  .ring.b { border-color: var(--sky); animation-delay: .08s; opacity: 0; }
+  @keyframes ring { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(6); opacity: 0; } }
+
+  /* shared particle motion: --dx/--dy set per particle */
+  .p { animation: fly var(--t, .7s) cubic-bezier(.15, .7, .3, 1) forwards; }
+  @keyframes fly {
+    0% { transform: translate(0, 0) rotate(0) scale(var(--s0, 1)); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) rotate(var(--r, 0deg)) scale(var(--s1, .3)); opacity: 0; }
+  }
+  .dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; }
+  .petal { width: 10px; height: 14px; margin: -7px 0 0 -5px; border-radius: 60% 60% 60% 60% / 80% 80% 40% 40%; }
+  .leaf { width: 9px; height: 16px; margin: -8px 0 0 -4px; border-radius: 0 100% 0 100%; }
+  .star { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+  .note { font-size: 16px; margin: -10px 0 0 -6px; font-weight: 700; }
+  .bubble { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 1.5px solid var(--sky); background: rgba(255,255,255,.6); }
+
+  .reduced { margin-top: 28px; color: var(--ink-2); font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { .p, .ring { animation-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Click effects</h1>
+  <p class="lede">Click anywhere inside each box to try it. Every effect uses the app palette, lasts under a second and never blocks the click. Pick one and it will run on every click in minxag.</p>
+
+  <div class="grid">
+    <div class="opt"><div class="zone" data-fx="ripple"><span class="demo-btn">Start focusing</span></div>
+      <div class="meta"><span class="tag">1</span><h2>Ripple</h2><p>Two soft rings spread out from the click, like a drop in a pond. The calmest option.</p></div></div>
+
+    <div class="opt"><div class="zone" data-fx="confetti"><span class="demo-btn">Start focusing</span></div>
+      <div class="meta"><span class="tag">2</span><h2>Confetti dots</h2><p>Little round dots in meadow, sky, apricot and blossom burst out and fall away.</p></div></div>
+
+    <div class="opt"><div class="zone" data-fx="petals"><span class="demo-btn">Start focusing</span></div>
+      <div class="meta"><span class="tag">3</span><h2>Petals</h2><p>Blossom petals scatter and drift downward, like a breeze through a cherry tree.</p></div></div>
+
+    <div class="opt"><div class="zone" data-fx="leaves"><span class="demo-btn">Start focusing</span></div>
+      <div class="meta"><span class="tag">4</span><h2>Leaves</h2><p>Small green leaves spin out from the click. Matches the meadow and garden scenes.</p></div></div>
+
+    <div class="opt"><div class="zone" data-fx="sparkles"><span class="demo-btn">Start focusing</span></div>
+      <div class="meta"><span class="tag">5</span><h2>Sparkles</h2><p>Golden four-point stars twinkle outward. A little magical, like the night festival.</p></div></div>
+
+    <div class="opt"><div class="zone" data-fx="bubbles"><span class="demo-btn">Start focusing</span></div>
+      <div class="meta"><span class="tag">6</span><h2>Bubbles</h2><p>Light bubbles float up and pop, soft and playful.</p></div></div>
+  </div>
+
+  <p class="reduced">With “reduce motion” turned on in the system, the effects are skipped.</p>
+</div>
+
+<script>
+  const C = { meadow: '#7FAE6E', sky: '#A9D3EC', apricot: '#F2B880', blossom: '#F2C4CE', sun: '#F8DE97', pine: '#3F6B45' };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function add(zone, x, y, cls, style = {}, html = '') {
+    const el = document.createElement('span');
+    el.className = 'fx ' + cls;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    for (const [k, v] of Object.entries(style)) el.style.setProperty(k, v);
+    el.innerHTML = html;
+    zone.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+
+  function burst(zone, x, y, n, make) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd(-0.3, 0.3);
+      make(a, i);
+    }
+  }
+
+  const STAR = (c) => `<svg viewBox="0 0 20 20" width="14" height="14"><path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0Z" fill="${c}"/></svg>`;
+
+  const EFFECTS = {
+    ripple(z, x, y) {
+      add(z, x, y, 'ring');
+      add(z, x, y, 'ring b');
+    },
+    confetti(z, x, y) {
+      const cols = [C.meadow, C.sky, C.apricot, C.blossom, C.sun];
+      burst(z, x, y, 14, (a, i) => {
+        const d = rnd(40, 80);
+        add(z, x, y, 'p dot', { background: cols[i % cols.length], '--dx': Math.cos(a) * d + 'px', '--dy': Math.sin(a) * d + 20 + 'px', '--t': rnd(.6, .9) + 's', '--s1': '.4' });
+      });
+    },
+    petals(z, x, y) {
+      burst(z, x, y, 10, (a, i) => {
+        const d = rnd(35, 70);
+        add(z, x, y, 'p petal', { background: i % 3 ? C.blossom : '#FFFFFF', border: '1px solid #EBB3C0', '--dx': Math.cos(a) * d + 'px', '--dy': Math.sin(a) * d * 0.6 + rnd(30, 60) + 'px', '--r': rnd(-200, 200) + 'deg', '--t': rnd(.8, 1.1) + 's', '--s1': '.6' });
+      });
+    },
+    leaves(z, x, y) {
+      burst(z, x, y, 9, (a, i) => {
+        const d = rnd(40, 75);
+        add(z, x, y, 'p leaf', { background: i % 2 ? C.meadow : C.pine, '--dx': Math.cos(a) * d + 'px', '--dy': Math.sin(a) * d + 15 + 'px', '--r': rnd(-300, 300) + 'deg', '--t': rnd(.7, 1) + 's', '--s1': '.5' });
+      });
+    },
+    sparkles(z, x, y) {
+      burst(z, x, y, 8, (a, i) => {
+        const d = rnd(30, 60);
+        const c = i % 2 ? C.sun : C.apricot;
+        add(z, x, y, 'p star', { '--dx': Math.cos(a) * d + 'px', '--dy': Math.sin(a) * d + 'px', '--r': rnd(-90, 90) + 'deg', '--s0': '.4', '--s1': rnd(.8, 1.3), '--t': rnd(.55, .8) + 's' }, STAR(c));
+      });
+      add(z, x, y, 'p star', { '--dx': '0px', '--dy': '0px', '--s0': '1.6', '--s1': '.2', '--t': '.5s' }, STAR('#FFFFFF'));
+    },
+    bubbles(z, x, y) {
+      for (let i = 0; i < 8; i++) {
+        add(z, x, y, 'p bubble', { '--dx': rnd(-50, 50) + 'px', '--dy': rnd(-90, -40) + 'px', '--s0': rnd(.4, .9), '--s1': rnd(1.2, 1.8), '--t': rnd(.7, 1.1) + 's' });
+      }
+    },
+  };
+
+  document.querySelectorAll('.zone').forEach((z) => {
+    z.addEventListener('pointerdown', (e) => {
+      if (reduce) return;
+      const r = z.getBoundingClientRect();
+      EFFECTS[z.dataset.fx](z, e.clientX - r.left, e.clientY - r.top);
+    });
+  });
+</script>
+</body>
+</html>
