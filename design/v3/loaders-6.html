@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>minxag ver.3 — loaders for Rewards, Weekly review, Projects</title>
+<link rel="icon" type="image/svg+xml" href="/v3/logo-tile.svg" />
+<style>
+  @font-face { font-family: 'Minx Brand'; src: url('/v3/fonts/Rascal.ttf') format('truetype'); font-display: swap; }
+  @font-face { font-family: 'Minx Sub'; src: url('/v3/fonts/CutieQueues.ttf') format('truetype'); font-display: swap; }
+  @font-face { font-family: 'Minx Body'; src: url('/v3/fonts/PeonyCharming.ttf') format('truetype'); font-display: swap; }
+  :root { --ink: #3E2620; --ink-2: #6B4A40; --line: rgba(62,38,32,.42); --paper: #FBF3E4; --white: #FFFDF8; --rose-soft: #F6D9E1; --pink-ink: #A92D63; --chartreuse-soft: #EEF0C6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); min-height: 100vh; font-family: 'Minx Body', 'DM Sans', system-ui, sans-serif; font-size: 17px;
+    -webkit-text-stroke: .55px currentColor; paint-order: stroke fill; word-spacing: -.14em;
+    background: linear-gradient(90deg, rgba(232,163,184,.4) 50%, transparent 0) 0 0/32px 32px, linear-gradient(rgba(232,163,184,.4) 50%, transparent 0) 0 0/32px 32px, #F9EDEF; }
+  main { max-width: 1160px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-family: 'Minx Brand', cursive; font-weight: 400; font-size: 58px; line-height: 1; margin: 0; -webkit-text-stroke: 0; }
+  .lead { color: var(--ink-2); margin: 10px 0 24px; max-width: 72ch; line-height: 1.45; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .tile { border: 1px solid var(--line); border-radius: 14px; background: var(--white); overflow: hidden; box-shadow: 0 10px 22px -16px rgba(62,38,32,.5); }
+  .tile .stage { aspect-ratio: 16 / 10; border-bottom: 1px solid rgba(62,38,32,.15); }
+  .info { padding: 12px 16px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: start; }
+  .info .n { font-size: 13px; color: var(--ink-2); }
+  .info b { font-family: 'Minx Sub', cursive; font-weight: 400; font-size: 25px; line-height: 1.1; -webkit-text-stroke: .9px currentColor; }
+  .info p { grid-column: 1 / -1; margin: 2px 0 0; font-size: 15px; color: var(--ink-2); line-height: 1.4; }
+  .play { grid-row: 1 / 3; grid-column: 2; align-self: center; font: inherit; font-size: 15px; color: var(--paper); background: var(--ink); border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; -webkit-text-stroke: .4px currentColor; }
+  .play:hover { background: var(--pink-ink); }
+  .tile:nth-child(4n+1) .info { background: var(--rose-soft); } .tile:nth-child(4n+2) .info { background: var(--chartreuse-soft); } .tile:nth-child(4n+3) .info { background: #F8EDC6; }
+
+  .stage { position: relative; overflow: hidden; isolation: isolate; -webkit-text-stroke: 0; }
+  .stage.full { position: fixed; inset: 0; z-index: 50; aspect-ratio: auto; border: 0; }
+  .stage > *, .stage .abs { position: absolute; }
+  .sticker { display: block; filter: drop-shadow(0 3px 3px rgba(62,38,32,.25)); }
+  .spark { clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rewards · Review · Projects</h1>
+  <p class="lead">Six new loaders for the new sidebar group: Rewards, Weekly review and Projects. All movement, no words. The small boxes replay on a loop; press Play to see one over the whole screen.</p>
+  <div class="grid" id="grid"></div>
+</main>
+<script type="module">
+const STICKERS = ['rosette', 'star-pink', 'star-dots', 'star-brown', 'bow-ribbon', 'bow-brown', 'heart-doily', 'heart-key', 'button', 'matcha-cup', 'tag-gingham', 'eight-ball', 'sunglasses', 'cassette', 'phone', 'wallet'].map((s) => `/v3/stickers/${s}.png`);
+const COLOURS = ['#D94A86', '#E8A3B8', '#CDD36A', '#6E7B3C', '#F3E3A6', '#C2333B', '#2F4BB5', '#FFFDF8'];
+const PAPERS = [
+  'linear-gradient(90deg, rgba(232,163,184,.7) 50%, transparent 0) 0 0 / 16px 16px, linear-gradient(rgba(232,163,184,.7) 50%, #FFFDF8 0) 0 0 / 16px 16px',
+  'linear-gradient(90deg, rgba(205,211,106,.7) 50%, transparent 0) 0 0 / 16px 16px, linear-gradient(rgba(205,211,106,.7) 50%, #FFFDF8 0) 0 0 / 16px 16px',
+  'radial-gradient(circle, #E8A3B8 2.4px, transparent 2.8px) 0 0 / 12px 12px, radial-gradient(circle, #E8A3B8 2.4px, transparent 2.8px) 6px 6px / 12px 12px, #3E2620',
+  'radial-gradient(circle, rgba(62,38,32,.7) 1.6px, transparent 2px) 0 0 / 9px 9px, #F3E3A6',
+  'repeating-linear-gradient(90deg, #CDD36A 0 6px, #FFFDF8 6px 11px)',
+  'repeating-linear-gradient(-45deg, #D94A86 0 7px, #FBF3E4 7px 14px)',
+  'linear-gradient(rgba(110,123,60,.25) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, rgba(110,123,60,.25) 1px, transparent 1px) 0 0 / 12px 12px, #F4F3DA',
+  'radial-gradient(circle, rgba(255,253,248,.9) 1.8px, transparent 2.2px) 0 0 / 10px 10px, #D94A86',
+  'repeating-linear-gradient(0deg, #6E7B3C 0 6px, #CDD36A 6px 12px)',
+  '#DCC6A2',
+];
+const LEN = 2300;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+function kit(stage) {
+  const r = stage.getBoundingClientRect();
+  const W = r.width, H = r.height, S = Math.min(W, H), D = Math.hypot(W, H);
+  const el = (tag, cls = '', css = {}, parent = stage) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, css); parent.appendChild(e); return e; };
+  const go = (e, frames, opts) => e.animate(frames, { fill: 'both', easing: 'ease', ...opts });
+  const img = (src, w, css = {}, parent) => { const e = el('img', 'sticker abs', { width: w + 'px', ...css }, parent); e.src = src; e.alt = ''; return e; };
+  const at = (e, w, h = w, x = W / 2, y = H / 2) => { Object.assign(e.style, { left: x - w / 2 + 'px', top: y - h / 2 + 'px', width: w + 'px', height: h + 'px' }); return e; };
+  return { W, H, S, D, el, go, img, at };
+}
+
+// A paper doily: scalloped edge with rings of little cut-out holes
+import { COIN_ICONS } from '/design/v3/coinIcons.ts';
+const coinPic = (id) => (COIN_ICONS.find((c) => c.id === id) ?? COIN_ICONS[0]).svg;
+const svg32 = (inner, size, css = '') => `<svg viewBox="0 0 32 32" width="${size}" height="${size}" style="display:block;overflow:visible;${css}">${inner}</svg>`;
+
+const LOADERS = [
+  { id: 'coins', name: 'Coin shower', desc: 'Your coins pour down from the top, bounce and pile up across the bottom of the screen with a little sparkle on every landing, then the pile tips away. Uses whichever coin picture is chosen in Settings.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      stage.style.background = 'radial-gradient(circle, rgba(232,163,184,.4) 2px, transparent 2.6px) 0 0 / 18px 18px, #FBF3E4';
+      const pics = ['coin', 'santa', 'coin', 'present', 'coin', 'bell'];
+      const layer = el('div', 'abs', { inset: 0 });
+      go(layer, [{ transform: 'none' }, { transform: 'none', offset: .76 }, { transform: `translateY(${H}px) rotate(8deg)` }], { duration: LEN, easing: 'cubic-bezier(.6,0,.8,.4)' });
+      const n = Math.round(Math.min(90, W * H / 4500));
+      for (let i = 0; i < n; i++) {
+        const sz = S * rnd(.1, .17), x = rnd(-.02, 1.02) * W, endY = H - sz * .6 - Math.pow(Math.random(), 1.6) * H * .75, r = rnd(-40, 40);
+        const c = el('div', 'abs', { left: x - sz / 2 + 'px', top: -sz * 1.4 + 'px', width: sz + 'px', height: sz + 'px', zIndex: Math.round(endY) }, layer);
+        c.innerHTML = svg32(coinPic(pick(pics)), sz, 'filter:drop-shadow(0 3px 2px rgba(62,38,32,.3))');
+        const t = endY + sz * 1.4, delay = rnd(0, 900) * (1 - (H - endY) / H * .5);
+        go(c, [{ transform: `translateY(0) rotate(${r - 200}deg)` }, { transform: `translateY(${t}px) rotate(${r}deg)`, offset: .7 }, { transform: `translateY(${t - sz * .4}px) rotate(${r + 12}deg)`, offset: .85 }, { transform: `translateY(${t}px) rotate(${r}deg)` }], { duration: 640, delay, easing: 'cubic-bezier(.5,0,.9,.6)' });
+        if (i % 3 === 0) {
+          const sp = el('div', 'abs spark', { left: x - sz * .2 + 'px', top: endY - sz * .4 + 'px', width: sz * .4 + 'px', height: sz * .4 + 'px', background: '#FFFDF8', zIndex: 999, filter: 'drop-shadow(0 0 3px #F3E3A6)' }, layer);
+          go(sp, [{ transform: 'scale(0) rotate(0)', opacity: 0 }, { transform: 'scale(1.2) rotate(90deg)', opacity: 1, offset: .5 }, { transform: 'scale(0) rotate(180deg)', opacity: 0 }], { duration: 420, delay: delay + 440 });
+        }
+      }
+    } },
+
+  { id: 'rosettes', name: 'Prize rosettes', desc: 'Ribbon rosettes in rose, chartreuse and butter spin onto the screen one after another like prizes being pinned up, their tails swing, and confetti bursts from each one.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      stage.style.background = 'linear-gradient(90deg, rgba(205,211,106,.55) 50%, transparent 0) 0 0 / 22px 22px, linear-gradient(rgba(205,211,106,.55) 50%, #FFFDF8 0) 0 0 / 22px 22px';
+      const cols = [['#E8A3B8', '#D94A86'], ['#CDD36A', '#6E7B3C'], ['#F3E3A6', '#C98C3A'], ['#E8A3B8', '#C2333B'], ['#CDD36A', '#2F4BB5']];
+      const spots = [[.5, .48, .5], [.2, .3, .3], [.8, .32, .32], [.24, .74, .28], [.78, .76, .3]];
+      spots.forEach(([fx, fy, fs], i) => {
+        const sz = S * fs, [a, b] = cols[i];
+        const petals = Array.from({ length: 14 }, (_, k) => { const ang = k / 14 * Math.PI * 2; return `<circle cx="${50 + Math.cos(ang) * 30}" cy="${42 + Math.sin(ang) * 30}" r="13" fill="${a}" stroke="#3E2620" stroke-width="1.6"/>`; }).join('');
+        const g = el('div', 'abs', { left: fx * W - sz / 2 + 'px', top: fy * H - sz / 2 + 'px', width: sz + 'px', height: sz * 1.3 + 'px', zIndex: i ? 1 : 3, transformOrigin: '50% 32%' });
+        g.innerHTML = `<svg viewBox="0 0 100 130" width="100%" height="100%" style="overflow:visible;filter:drop-shadow(0 6px 6px rgba(62,38,32,.3))">
+          <g class="tails"><path d="M38 60L26 124l12-8 8 12 8-60z" fill="${b}" stroke="#3E2620" stroke-width="1.6" stroke-linejoin="round"/><path d="M62 60l12 64-12-8-8 12-8-60z" fill="${b}" stroke="#3E2620" stroke-width="1.6" stroke-linejoin="round"/></g>
+          ${petals}<circle cx="50" cy="42" r="26" fill="#FFFDF8" stroke="#3E2620" stroke-width="1.6"/><circle cx="50" cy="42" r="20" fill="none" stroke="${b}" stroke-width="1.4" stroke-dasharray="2 3"/>
+          <path d="M50 30l3.5 7.2 8 1.2-5.8 5.6 1.4 8-7.1-3.8-7.1 3.8 1.4-8-5.8-5.6 8-1.2z" fill="${b}" stroke="#3E2620" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+        const t0 = 120 + i * 170;
+        go(g, [{ transform: 'scale(0) rotate(-200deg)' }, { transform: 'scale(1.15) rotate(12deg)', offset: .5 }, { transform: 'scale(.96) rotate(-5deg)', offset: .75 }, { transform: 'scale(1) rotate(0)' }], { duration: 620, delay: t0, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+        go(g.querySelector('.tails'), [{ transform: 'rotate(0)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(0)' }], { duration: 900, delay: t0 + 400, easing: 'ease-in-out' });
+        go(g, [{ transform: 'scale(1)', opacity: 1 }, { transform: `translateY(${-H}px) scale(.6) rotate(${i % 2 ? 40 : -40}deg)`, opacity: 0 }], { duration: 500, delay: 1750 + i * 40, fill: 'forwards', easing: 'cubic-bezier(.6,0,.9,.6)' });
+        for (let k = 0; k < 10; k++) {
+          const ang = rnd(0, Math.PI * 2), d = sz * rnd(.6, 1.1), cs = S * rnd(.015, .03);
+          const c = el('div', 'abs', { left: fx * W + 'px', top: fy * H + 'px', width: cs + 'px', height: cs * 1.6 + 'px', background: pick(COLOURS), borderRadius: '2px', zIndex: 4 });
+          go(c, [{ transform: 'translate(0,0) rotate(0) scale(0)' }, { transform: `translate(${Math.cos(ang) * d}px, ${Math.sin(ang) * d}px) rotate(${rnd(-360, 360)}deg) scale(1)`, offset: .6 }, { transform: `translate(${Math.cos(ang) * d}px, ${Math.sin(ang) * d + S * .2}px) rotate(${rnd(-360, 360)}deg) scale(.8)`, opacity: 0 }], { duration: 900, delay: t0 + 260, easing: 'cubic-bezier(.2,.8,.4,1)' });
+        }
+      });
+    } },
+
+  { id: 'chart', name: 'Growing chart', desc: 'A graph-paper chart draws itself: bars in the ver.3 colours shoot up one after another, a dotted trend line traces across their tops with a star at the end, then the bars sink back down.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      stage.style.background = 'linear-gradient(rgba(110,123,60,.2) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(110,123,60,.2) 1px, transparent 1px) 0 0 / 22px 22px, #F4F3DA';
+      const n = 7, cw = Math.min(W * .8, S * 1.4), ch = H * .62, x0 = (W - cw) / 2, base = H * .82;
+      const axis = el('div', 'abs', { left: x0 - 6 + 'px', top: base + 'px', width: cw + 12 + 'px', height: '3px', background: '#3E2620', borderRadius: '2px' });
+      go(axis, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 300, easing: 'ease-out' });
+      const vals = [.35, .55, .42, .7, .62, .86, 1];
+      const bw = cw / n * .6, cols = ['#E8A3B8', '#CDD36A', '#F3E3A6', '#E8A3B8', '#CDD36A', '#F3E3A6', '#D94A86'];
+      const pts = [];
+      vals.forEach((v, i) => {
+        const h = ch * v, x = x0 + (i + .5) * cw / n;
+        pts.push([x, base - h]);
+        const b = el('div', 'abs', { left: x - bw / 2 + 'px', top: base - h + 'px', width: bw + 'px', height: h + 'px', transformOrigin: '50% 100%', borderRadius: '8px 8px 2px 2px', border: '1.5px solid #3E2620', background: `radial-gradient(circle, rgba(255,253,248,.7) 1.8px, transparent 2.2px) 0 0 / 10px 10px, ${cols[i]}`, boxShadow: '0 6px 10px -6px rgba(62,38,32,.5)' });
+        go(b, [{ transform: 'scaleY(0)', easing: 'cubic-bezier(.3,1.3,.5,1)' }, { transform: 'scaleY(1)', offset: .3 }, { transform: 'scaleY(1)', offset: .76, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: 'scaleY(0)' }], { duration: LEN - 200 - i * 60, delay: 200 + i * 60, easing: 'linear' });
+      });
+      const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:2';
+      stage.appendChild(svg);
+      const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1] - S * .05}`).join(' ');
+      const line = document.createElementNS(ns, 'path');
+      line.setAttribute('d', d); line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#3E2620'); line.setAttribute('stroke-width', Math.max(2, S * .008)); line.setAttribute('stroke-linecap', 'round'); line.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(line);
+      const len = line.getTotalLength();
+      line.setAttribute('stroke-dasharray', `${len} ${len}`);
+      go(line, [{ strokeDashoffset: len }, { strokeDashoffset: len, offset: .25 }, { strokeDashoffset: 0, offset: .6 }, { strokeDashoffset: 0, opacity: 1, offset: .76 }, { strokeDashoffset: 0, opacity: 0 }], { duration: LEN, easing: 'ease-in-out' });
+      const [ex, ey] = pts[pts.length - 1];
+      const star = el('div', 'abs spark', { left: ex - S * .07 + 'px', top: ey - S * .12 + 'px', width: S * .14 + 'px', height: S * .14 + 'px', background: '#F3E3A6', zIndex: 3, filter: 'drop-shadow(0 0 6px rgba(243,227,166,.9))' });
+      go(star, [{ transform: 'scale(0) rotate(0)' }, { transform: 'scale(0)', offset: .55 }, { transform: 'scale(1.4) rotate(120deg)', offset: .66 }, { transform: 'scale(1) rotate(180deg)', offset: .76 }, { transform: 'scale(0) rotate(270deg)' }], { duration: LEN });
+    } },
+
+  { id: 'coupon', name: 'Coupon tear', desc: 'A big gingham reward coupon slides in with a punched hole and a dotted tear line, a pair of scissors snips along it, and the two halves fly apart to show the page.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      stage.style.background = 'var(--rose-soft)';
+      const cw = Math.min(W * .86, S * 1.5), chh = Math.min(H * .5, cw * .48), cx = W / 2, cy = H / 2;
+      const make = (side) => {
+        const half = el('div', 'abs', { left: cx - cw / 2 + 'px', top: cy - chh / 2 + 'px', width: cw + 'px', height: chh + 'px', clipPath: side === 'L' ? 'inset(0 50% 0 0)' : 'inset(0 0 0 50%)' });
+        half.innerHTML = `<div style="position:absolute;inset:0;border-radius:14px;border:2px solid #3E2620;background:linear-gradient(90deg, rgba(232,163,184,.7) 50%, transparent 0) 0 0 / 18px 18px, linear-gradient(rgba(232,163,184,.7) 50%, #FFFDF8 0) 0 0 / 18px 18px;box-shadow:0 18px 30px -18px rgba(62,38,32,.7);
+          -webkit-mask: radial-gradient(circle at 0 50%, transparent ${chh * .12}px, #000 ${chh * .12 + 1}px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent ${chh * .12}px, #000 ${chh * .12 + 1}px) right / 51% 100% no-repeat;"></div>
+          <div style="position:absolute;left:12%;right:12%;top:22%;bottom:22%;border-radius:10px;background:#FFFDF8;border:1.5px dashed #D94A86;display:grid;place-items:center">${svg32(coinPic('coin'), chh * .34)}</div>
+          <div style="position:absolute;left:50%;top:6%;bottom:6%;border-left:3px dotted #3E2620;margin-left:-1.5px"></div>`;
+        return half;
+      };
+      const L = make('L'), R = make('R');
+      [L, R].forEach((h, i) => {
+        go(h, [{ transform: `translateX(${-W}px) rotate(-8deg)` }, { transform: 'translateX(0) rotate(0)', offset: .22 }, { transform: 'translateX(0) rotate(0)', offset: .62 },
+          { transform: `translate(${i ? W * .7 : -W * .7}px, ${H * .2}px) rotate(${i ? 28 : -28}deg)` }], { duration: LEN, easing: 'cubic-bezier(.6,0,.3,1)' });
+      });
+      const sc = el('div', 'abs', { left: cx - S * .09 + 'px', top: cy - chh / 2 - S * .14 + 'px', width: S * .18 + 'px', height: S * .18 + 'px', zIndex: 5 });
+      sc.innerHTML = `<svg viewBox="0 0 32 32" width="100%" height="100%" style="overflow:visible;transform:rotate(90deg)"><circle cx="8" cy="9" r="4.4" fill="#FFFDF8" stroke="#3E2620" stroke-width="1.6"/><circle cx="8" cy="23" r="4.4" fill="#FFFDF8" stroke="#3E2620" stroke-width="1.6"/><path d="M11.6 11.4L29 21M11.6 20.6L29 11" stroke="#3E2620" stroke-width="2.6" stroke-linecap="round"/><path d="M11.6 11.4L29 21M11.6 20.6L29 11" stroke="#D94A86" stroke-width="1.2" stroke-linecap="round"/><circle cx="16" cy="16" r="1.4" fill="#3E2620"/></svg>`;
+      go(sc, [{ transform: 'translateY(0)', opacity: 0 }, { opacity: 0, offset: .24 }, { transform: 'translateY(0)', opacity: 1, offset: .3 }, { transform: `translateY(${chh + S * .1}px)`, opacity: 1, offset: .6 }, { transform: `translateY(${chh + S * .3}px)`, opacity: 0 }], { duration: LEN, easing: 'ease-in-out' });
+      for (let i = 0; i < 12; i++) {
+        const bit = el('div', 'abs', { left: cx - 3 + 'px', top: cy - chh / 2 + (i / 12) * chh + 'px', width: '6px', height: '6px', borderRadius: '50%', background: i % 2 ? '#E8A3B8' : '#FFFDF8', border: '1px solid rgba(62,38,32,.4)', zIndex: 4 });
+        go(bit, [{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 0, offset: .3 + i * .025 }, { transform: 'translate(0,0)', opacity: 1, offset: .31 + i * .025 }, { transform: `translate(${rnd(-40, 40)}px, ${H * .4}px)`, opacity: 0 }], { duration: LEN, easing: 'ease-in' });
+      }
+    } },
+
+  { id: 'slots', name: 'Lucky reels', desc: 'Three slot-machine reels spin through coins, hearts and stars, stop one by one on three matching stars, and the jackpot bursts into sparkles.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      stage.style.background = 'radial-gradient(circle at 50% 40%, #6B4A40, #2A1814 75%)';
+      const rw = S * .26, rh = S * .34, gap = S * .04, total = rw * 3 + gap * 2, x0 = (W - total) / 2, y0 = H / 2 - rh / 2;
+      // the machine (frame and reels) comes in and leaves as one piece
+      const machine = el('div', 'abs', { inset: 0, transformOrigin: '50% 50%' });
+      go(machine, [{ transform: 'scale(.6)', opacity: 0, easing: 'cubic-bezier(.3,1.4,.5,1)' }, { transform: 'scale(1)', opacity: 1, offset: .12 }, { transform: 'scale(1)', opacity: 1, offset: .8, easing: 'cubic-bezier(.5,0,.8,.4)' }, { transform: 'scale(1.5)', opacity: 0 }], { duration: LEN, easing: 'linear' });
+      const frame = el('div', 'abs', { left: x0 - S * .06 + 'px', top: y0 - S * .08 + 'px', width: total + S * .12 + 'px', height: rh + S * .16 + 'px', borderRadius: S * .05 + 'px', border: '3px solid #3E2620', background: 'radial-gradient(circle, #FFFDF8 2.4px, transparent 3px) 0 0 / 16px 16px, #D94A86', boxShadow: '0 20px 40px -20px rgba(0,0,0,.8)' }, machine);
+      const star = '<path d="M16 3.5l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3L16 22.6l-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z" fill="#F3E3A6" stroke="#3E2620" stroke-width="1.6" stroke-linejoin="round"/>';
+      const heart = '<path d="M16 27S4 19.6 4 11.6C4 7.6 7 5 10.4 5c2.4 0 4.3 1.3 5.6 3.2C17.3 6.3 19.2 5 21.6 5 25 5 28 7.6 28 11.6 28 19.6 16 27 16 27z" fill="#E8A3B8" stroke="#3E2620" stroke-width="1.6"/>';
+      const icons = [coinPic('coin'), heart, coinPic('bell'), star, coinPic('santa'), heart];
+      for (let r = 0; r < 3; r++) {
+        const win = el('div', 'abs', { left: x0 + r * (rw + gap) + 'px', top: y0 + 'px', width: rw + 'px', height: rh + 'px', overflow: 'hidden', borderRadius: '10px', border: '2px solid #3E2620', background: 'linear-gradient(rgba(62,38,32,.25), transparent 25%, transparent 75%, rgba(62,38,32,.25)), #FFFDF8', zIndex: 2 }, machine);
+        const strip = el('div', 'abs', { left: 0, top: 0, width: '100%' }, win);
+        const cells = 18 + r * 4, ih = rh;
+        let html = '';
+        for (let k = 0; k < cells; k++) html += `<div style="height:${ih}px;display:grid;place-items:center">${svg32(k === cells - 1 ? star : icons[(k + r * 2) % icons.length], rw * .6)}</div>`;
+        strip.innerHTML = html;
+        const endY = -(cells - 1) * ih;
+        go(strip, [{ transform: 'translateY(0)' }, { transform: `translateY(${endY - ih * .25}px)`, offset: .9 }, { transform: `translateY(${endY}px)` }], { duration: 1100 + r * 250, delay: 250, easing: 'cubic-bezier(.3,.1,.3,1)' });
+      }
+      for (let i = 0; i < 24; i++) {
+        const ang = rnd(0, Math.PI * 2), d = S * rnd(.35, .8), sz = S * rnd(.03, .07);
+        const sp = el('div', 'abs spark', { left: W / 2 - sz / 2 + 'px', top: H / 2 - sz / 2 + 'px', width: sz + 'px', height: sz + 'px', background: pick(['#F3E3A6', '#FFFDF8', '#E8A3B8', '#CDD36A']), zIndex: 5 });
+        go(sp, [{ transform: 'translate(0,0) scale(0)', opacity: 1 }, { transform: `translate(${Math.cos(ang) * d}px, ${Math.sin(ang) * d}px) scale(1.2) rotate(180deg)`, opacity: 1, offset: .6 }, { transform: `translate(${Math.cos(ang) * d * 1.2}px, ${Math.sin(ang) * d * 1.2}px) scale(0) rotate(300deg)`, opacity: 0 }], { duration: 700, delay: 1650, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      }
+    } },
+
+  { id: 'tearoff', name: 'Tear-off calendar', desc: 'A desk calendar\'s pages flip off one after another faster and faster, each a different paper, as if the days of a plan are racing by, until the last page drops away.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      stage.style.background = 'radial-gradient(circle, rgba(110,123,60,.2) 2px, transparent 2.6px) 0 0 / 18px 18px, #EEF0C6';
+      stage.style.perspective = S * 2.4 + 'px';
+      const pw = S * .62, ph = S * .72, x = W / 2 - pw / 2, y = H / 2 - ph / 2 + S * .04;
+      const back = el('div', 'abs', { left: x - 6 + 'px', top: y - 6 + 'px', width: pw + 12 + 'px', height: ph + 12 + 'px', borderRadius: '12px', background: '#3E2620' });
+      go(back, [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .12 }, { transform: 'scale(1)', opacity: 1, offset: .82 }, { transform: `translateY(${H}px) rotate(12deg)`, opacity: 1 }], { duration: LEN, easing: 'linear' });
+      const rings = el('div', 'abs', { left: x + pw * .2 + 'px', top: y - S * .04 + 'px', width: pw * .6 + 'px', height: S * .07 + 'px', zIndex: 50, background: `radial-gradient(circle at 50% 60%, #FFFDF8 ${S * .012}px, #3E2620 ${S * .013}px ${S * .02}px, transparent ${S * .021}px) 0 0 / ${pw * .15}px 100% repeat-x` });
+      go(rings, [{ opacity: 0, transform: 'none' }, { opacity: 1, transform: 'none', offset: .12 }, { opacity: 1, transform: 'none', offset: .82 }, { transform: `translateY(${H}px)`, opacity: 1 }], { duration: LEN, easing: 'linear' });
+      const papers = PAPERS.slice(0, 8);
+      const n = 9;
+      let t = 300;
+      for (let i = 0; i < n; i++) {
+        const p = el('div', 'abs', { left: x + 'px', top: y + 'px', width: pw + 'px', height: ph + 'px', borderRadius: '8px', border: '1.5px solid #3E2620', background: papers[i % papers.length], transformOrigin: '50% 0', zIndex: n - i, display: 'grid', placeItems: 'center', boxShadow: '0 2px 0 rgba(62,38,32,.15)' });
+        p.innerHTML = `<div style="width:62%;height:44%;border-radius:8px;background:#FFFDF8;border:1.5px dashed #3E2620;display:grid;place-items:center">${svg32('<path d="M16 3.5l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3L16 22.6l-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z" fill="' + pick(['#E8A3B8', '#CDD36A', '#F3E3A6', '#D94A86']) + '" stroke="#3E2620" stroke-width="1.6" stroke-linejoin="round"/>', pw * .22)}</div>`;
+        const dur = Math.max(150, 380 - i * 30);
+        go(p, [{ transform: 'rotateX(0) translateY(0)', opacity: 1 }, { transform: `rotateX(-160deg) translateY(${-S * .1}px) rotateZ(${rnd(-20, 20)}deg)`, opacity: 0 }], { duration: dur, delay: t, easing: 'cubic-bezier(.5,0,.8,.5)' });
+        t += dur * .55;
+      }
+    } },
+];
+const grid = document.getElementById('grid');
+function run(stage, l, loop) {
+  stage.replaceChildren(); stage.removeAttribute('style');
+  l.build(stage);
+  if (loop) stage._t = setTimeout(() => run(stage, l, true), LEN + 700);
+}
+grid.innerHTML = LOADERS.map((l, i) => `<div class="tile"><div class="stage" data-k="${l.id}"></div>
+  <div class="info"><span class="n">${i + 1}</span><button class="play" data-id="${l.id}">Play</button><b>${l.name}</b><p>${l.desc}</p></div></div>`).join('');
+document.fonts.ready.then(() => grid.querySelectorAll('.stage').forEach((s, i) => setTimeout(() => run(s, LOADERS.find((l) => l.id === s.dataset.k), true), i * 250)));
+
+let busy = false;
+grid.addEventListener('click', (e) => {
+  const b = e.target.closest('.play'); if (!b || busy) return;
+  busy = true;
+  const s = document.createElement('div'); s.className = 'stage full';
+  document.body.appendChild(s);
+  run(s, LOADERS.find((x) => x.id === b.dataset.id), false);
+  setTimeout(() => { s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => { s.remove(); busy = false; }; }, LEN);
+});
+window.run = run; window.LOADERS = LOADERS;
+</script>
+</body>
+</html>

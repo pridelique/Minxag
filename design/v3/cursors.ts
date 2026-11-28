@@ -45,8 +45,8 @@ export const SIZES = [
   { label: 'Large', px: 44 },
 ] as const;
 
-export type LookPrefs = { cursor: string; size: number; clickFx: string; clickSound: string; critters: boolean; critterPick: string[] };
-export const DEFAULT_PREFS: LookPrefs = { cursor: 'rose-arrow', size: 36, clickFx: 'take-turns', clickSound: 'pop', critters: true,
+export type LookPrefs = { cursor: string; size: number; clickFx: string; clickSound: string; critters: boolean; critterPick: string[]; coin: string };
+export const DEFAULT_PREFS: LookPrefs = { cursor: 'rose-arrow', size: 36, clickFx: 'take-turns', clickSound: 'pop', critters: true, coin: 'santa',
   critterPick: ['Kitten', 'Bunny', 'Ladybug', 'Duckling', 'Puppy', 'Butterfly', 'Hamster', 'Bumblebee'] };
 
 export const cursorSvg = (body: string, size: number) =>

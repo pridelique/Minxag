@@ -8,7 +8,7 @@ import { dayKey } from '../lib/date';
 import { deleteImage } from '../lib/images';
 import type {
   BlockWidth, Category, CalendarEvent, Countdown, FocusSession, Habit, Letter, Note,
-  Reward, RewardSettings, Slot, Todo, UserData, VisionBlock,
+  Importance, Project, ProjectTask, Reward, RewardSettings, Slot, Todo, UserData, VisionBlock,
 } from './types';
 
 // ---- Where the data is kept ----
@@ -78,7 +78,9 @@ function flush(name: string) {
 async function loadRemote(userId: string): Promise<{ state: UserData } | null> {
   if (tablesReady !== false) {
     try {
-      const d = await loadFromTables(userId, initialData());
+      const localRaw = await get<string>(`minxag-data:${userId}`);
+      const local = localRaw ? (JSON.parse(localRaw) as { state?: Partial<UserData> }).state : undefined;
+      const d = await loadFromTables(userId, initialData(), local);
       tablesReady = true;
       if (d) return { state: d };
     } catch (e) {
@@ -157,6 +159,8 @@ export const initialData = (): UserData => ({
   countdowns: [],
   letters: [],
   notes: [],
+  projects: [],
+  projectTasks: [],
   prefs: {},
 });
 
@@ -221,6 +225,17 @@ interface Actions {
   deleteBlock: (id: string) => void;
 
   // Countdowns
+  addProject: (p: { name: string; deadline: string; note?: string }) => string;
+  updateProject: (id: string, p: Partial<Project>) => void;
+  deleteProject: (id: string) => void;
+  addProjectTask: (projectId: string, p: { title: string; importance?: Importance; minutes?: number; deadline?: string | null }) => void;
+  updateProjectTask: (id: string, p: Partial<ProjectTask>) => void;
+  deleteProjectTask: (id: string) => void;
+  moveProjectTask: (id: string, dir: -1 | 1) => void;
+  setSuggestions: (projectId: string, byTask: Record<string, string>) => void;
+  approveSuggestions: (projectId: string) => void;
+  clearSuggestions: (projectId: string) => void;
+  projectToCalendar: (projectId: string) => number;
   addCountdown: (p: { title: string; deadline: string; note?: string }) => void;
   updateCountdown: (id: string, p: Partial<Countdown>) => void;
   deleteCountdown: (id: string) => void;
@@ -431,6 +446,67 @@ export const useData = create<DataState>()(
         setS((s) => ({ vision: s.vision.filter((x) => x.id !== id) }));
       },
 
+      // ---------- Projects ----------
+      addProject: (p) => {
+        const id = uid();
+        setS((s) => ({ projects: [...s.projects, { id, createdAt: now(), ...p }] }));
+        return id;
+      },
+      updateProject: (id, p) => setS((s) => ({ projects: s.projects.map((x) => (x.id === id ? { ...x, ...p } : x)) })),
+      deleteProject: (id) => setS((s) => ({ projects: s.projects.filter((x) => x.id !== id), projectTasks: s.projectTasks.filter((t) => t.projectId !== id) })),
+      addProjectTask: (projectId, p) => setS((s) => ({
+        projectTasks: [...s.projectTasks, { id: uid(), projectId, title: p.title, importance: p.importance ?? 'medium', minutes: p.minutes ?? 60, deadline: p.deadline ?? null, suggested: null, done: false, createdAt: now() }],
+      })),
+      updateProjectTask: (id, p) => setS((s) => {
+        const t = s.projectTasks.find((x) => x.id === id);
+        const tasks = s.projectTasks.map((x) => (x.id === id ? { ...x, ...p } : x));
+        // ticking a step that is on the calendar ticks the calendar entry too
+        const events = t?.eventId && p.done !== undefined ? s.events.map((e) => (e.id === t.eventId ? { ...e, done: !!p.done } : e)) : s.events;
+        return { projectTasks: tasks, events };
+      }),
+      deleteProjectTask: (id) => setS((s) => ({ projectTasks: s.projectTasks.filter((t) => t.id !== id) })),
+      moveProjectTask: (id, dir) => setS((s) => {
+        const list = [...s.projectTasks];
+        const i = list.findIndex((t) => t.id === id);
+        if (i < 0) return {};
+        // swap with the next step of the same project in that direction
+        let j = i + dir;
+        while (j >= 0 && j < list.length && list[j].projectId !== list[i].projectId) j += dir;
+        if (j < 0 || j >= list.length) return {};
+        [list[i], list[j]] = [list[j], list[i]];
+        return { projectTasks: list };
+      }),
+      setSuggestions: (projectId, byTask) => setS((s) => ({
+        projectTasks: s.projectTasks.map((t) => (t.projectId === projectId && byTask[t.id] ? { ...t, suggested: byTask[t.id] } : t)),
+      })),
+      approveSuggestions: (projectId) => setS((s) => ({
+        projectTasks: s.projectTasks.map((t) => (t.projectId === projectId && t.suggested ? { ...t, deadline: t.suggested, suggested: null } : t)),
+      })),
+      clearSuggestions: (projectId) => setS((s) => ({
+        projectTasks: s.projectTasks.map((t) => (t.projectId === projectId ? { ...t, suggested: null } : t)),
+      })),
+      projectToCalendar: (projectId) => {
+        const st = getS();
+        const project = st.projects.find((p) => p.id === projectId);
+        if (!project) return 0;
+        let n = 0;
+        const events = [...st.events];
+        const tasks = st.projectTasks.map((t) => {
+          if (t.projectId !== projectId || !t.deadline) return t;
+          const title = `${project.name}: ${t.title}`;
+          if (t.eventId && events.some((e) => e.id === t.eventId)) {
+            for (let k = 0; k < events.length; k++) if (events[k].id === t.eventId) events[k] = { ...events[k], title, date: t.deadline, done: t.done };
+            return t;
+          }
+          const id = uid();
+          events.push({ id, title, date: t.deadline, category: t.importance === 'high' ? 'very-important' : 'task', done: t.done, createdAt: now() });
+          n++;
+          return { ...t, eventId: id };
+        });
+        setS({ events, projectTasks: tasks });
+        return n;
+      },
+
       // ---------- Countdowns ----------
       addCountdown: (p) => setS((s) => ({ countdowns: [...s.countdowns, { id: uid(), createdAt: now(), ...p }] })),
       updateCountdown: (id, p) => setS((s) => ({ countdowns: s.countdowns.map((c) => (c.id === id ? { ...c, ...p } : c)) })),
@@ -460,7 +536,12 @@ export const useData = create<DataState>()(
         for (const k of Object.keys(initialData())) out[k] = (s as unknown as Record<string, unknown>)[k];
         return out as unknown as DataState;
       },
-      merge: (persisted, current) => ({ ...current, ...initialData(), ...(persisted as Partial<UserData>) }),
+      merge: (persisted, current) => {
+        const p = { ...(persisted as Partial<UserData>) };
+        // the "evening" time of day was renamed "afternoon"
+        if (p.todos?.some((t) => (t.slot as string) === 'evening')) p.todos = p.todos.map((t) => ((t.slot as string) === 'evening' ? { ...t, slot: 'afternoon' } : t));
+        return { ...current, ...initialData(), ...p };
+      },
     },
   ),
 );

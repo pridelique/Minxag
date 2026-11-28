@@ -7,10 +7,10 @@ export const CATEGORIES: { value: Category; label: string }[] = [
 ];
 export const categoryLabel = (c: Category) => CATEGORIES.find((x) => x.value === c)?.label ?? c;
 
-export type Slot = 'morning' | 'evening' | 'night' | 'later';
+export type Slot = 'morning' | 'afternoon' | 'night' | 'later';
 export const SLOTS: { value: Slot; label: string }[] = [
   { value: 'morning', label: 'Morning' },
-  { value: 'evening', label: 'Evening' },
+  { value: 'afternoon', label: 'Afternoon' },
   { value: 'night', label: 'Night' },
   { value: 'later', label: 'Later' },
 ];
@@ -130,6 +130,27 @@ export interface Note {
   archived: boolean;
 }
 
+export type Importance = 'high' | 'medium' | 'low';
+export interface Project {
+  id: string;
+  name: string;
+  deadline: string; // day key: when the whole project is due
+  note?: string;
+  createdAt: string;
+}
+export interface ProjectTask {
+  id: string;
+  projectId: string;
+  title: string;
+  importance: Importance;
+  minutes: number; // rough effort estimate
+  deadline: string | null; // approved deadline (day key)
+  suggested: string | null; // proposed deadline waiting for approval
+  done: boolean;
+  eventId?: string; // calendar event made from this step
+  createdAt: string;
+}
+
 export interface UserData {
   sessions: FocusSession[];
   timer: TimerState;
@@ -146,5 +167,7 @@ export interface UserData {
   countdowns: Countdown[];
   letters: Letter[];
   notes: Note[];
+  projects: Project[];
+  projectTasks: ProjectTask[];
   prefs: Record<string, unknown>; // app look and feel settings (ver.3 keeps its cursor, sounds and animals under prefs.look)
 }

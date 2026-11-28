@@ -26,6 +26,60 @@ export function TodoRow({ t, compact }: { t: Todo; compact?: boolean }) {
   );
 }
 
+type NowFrom = Slot | 'bucket';
+interface NowPick { day: string; id: string | null; from: NowFrom[]; kind?: 'todo' | 'bucket' }
+
+/** "Now": empty until you ask it to pick one thing for you, at random, from the boxes you tick. */
+function NowCard({ day }: { day: string }) {
+  const todos = useData((s) => s.todos);
+  const bucket = useData((s) => s.bucket);
+  const saved = useData((s) => s.prefs?.now as NowPick | undefined);
+  const pick: NowPick = saved && saved.day === day ? saved : { day, id: null, from: saved?.from ?? ['morning', 'afternoon', 'night', 'later'] };
+  const save = (p: Partial<NowPick>) => useData.setState((s) => ({ prefs: { ...s.prefs, now: { ...pick, ...p } } }));
+
+  const pool = [
+    ...todos.filter((t) => t.date === day && !t.done && pick.from.includes(t.slot)).map((t) => ({ id: t.id, kind: 'todo' as const })),
+    ...(pick.from.includes('bucket') ? bucket.filter((b) => !b.done).map((b) => ({ id: b.id, kind: 'bucket' as const })) : []),
+  ];
+  const current = pick.id
+    ? pick.kind === 'bucket' ? bucket.find((b) => b.id === pick.id) : todos.find((t) => t.id === pick.id)
+    : undefined;
+  const roll = () => {
+    const others = pool.filter((x) => x.id !== pick.id);
+    const list = others.length ? others : pool;
+    if (!list.length) return save({ id: null });
+    const next = list[Math.floor(Math.random() * list.length)];
+    save({ id: next.id, kind: next.kind });
+  };
+  const toggle = (f: NowFrom) => save({ from: pick.from.includes(f) ? pick.from.filter((x) => x !== f) : [...pick.from, f] });
+  const done = current && 'slot' in current ? current.done : current?.done;
+
+  return (
+    <div className="card now-card mt">
+      <div className="card-title">
+        <h2>Now</h2>
+        <button className="btn sm primary" onClick={roll} disabled={!pool.length}>{current ? 'Pick another' : 'Pick for me'}</button>
+      </div>
+      {current ? (
+        <div className={'now-pick' + (done ? ' done' : '')}>
+          <span className={done ? 'grow done-text' : 'grow'}>{current.title}</span>
+          {'slot' in current && <span className="chip">{SLOTS.find((x) => x.value === current.slot)?.label}</span>}
+          {'slot' in current ? null : <span className="chip">Bucket list</span>}
+          <button className="btn ghost sm" onClick={() => save({ id: null })}>Clear</button>
+        </div>
+      ) : (
+        <div className="empty">{pool.length ? 'Not sure where to start? Let it pick one thing for you.' : 'Nothing left to pick from the boxes ticked below.'}</div>
+      )}
+      <div className="row wrap mt" role="group" aria-label="Pick from">
+        <span className="small muted">Pick from</span>
+        {[...SLOTS.map((x) => ({ value: x.value as NowFrom, label: x.label })), { value: 'bucket' as NowFrom, label: 'Bucket list' }].map((o) => (
+          <button key={o.value} type="button" className={'tab' + (pick.from.includes(o.value) ? ' active' : '')} aria-pressed={pick.from.includes(o.value)} onClick={() => toggle(o.value)}>{o.label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function TodoPage() {
   const todos = useData((s) => s.todos);
   const events = useData((s) => s.events);
@@ -87,6 +141,8 @@ export default function TodoPage() {
           {msg && <span className="small muted">{msg}</span>}
         </div>
       </form>
+
+      <NowCard day={day} />
 
       <div className="row wrap between mt">
         <div className="row wrap">

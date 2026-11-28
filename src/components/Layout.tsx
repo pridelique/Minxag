@@ -19,6 +19,9 @@ import Countdowns from '../pages/Countdowns';
 import Letters from '../pages/Letters';
 import Notes from '../pages/Notes';
 import Settings from '../pages/Settings';
+import Projects from '../pages/Projects';
+import Review from '../pages/Review';
+import { Slots } from '../v3/slots';
 
 interface Section { to: string; label: string; Page: ComponentType }
 
@@ -33,6 +36,8 @@ const SCROLL_PAGES: Section[] = [
 ];
 // Keepsakes and settings open on their own, one at a time.
 const SINGLE_PAGES: Section[] = [
+  { to: '/review', label: 'Weekly review', Page: Review },
+  { to: '/projects', label: 'Projects', Page: Projects },
   { to: '/vision', label: 'Vision board', Page: Vision },
   { to: '/countdowns', label: 'Countdowns', Page: Countdowns },
   { to: '/letters', label: 'Letters', Page: Letters },
@@ -40,7 +45,7 @@ const SINGLE_PAGES: Section[] = [
   { to: '/settings', label: 'Settings', Page: Settings },
 ];
 const SECTIONS = [...SCROLL_PAGES, ...SINGLE_PAGES];
-const SEPARATOR_AFTER = new Set(['/rewards', '/notes']);
+const SEPARATOR_AFTER = new Set(['/habits', '/projects', '/notes']);
 const KNOWN = new Set(SCROLL_PAGES.map((s) => s.to));
 const SINGLE = new Map(SINGLE_PAGES.map((s) => [s.to, s]));
 const sectionId = (path: string) => `page-${path === '/' ? 'dashboard' : path.slice(1)}`;
@@ -98,6 +103,15 @@ export default function Layout() {
   const current = useRef<string | null>(null); // section the URL currently points at
   const programmatic = useRef(false); // true while we are scrolling to a section ourselves
   const timer = useRef<number | undefined>(undefined);
+  const navRef = useRef<HTMLDivElement>(null);
+
+  // In the top navbar (tablets and phones) keep the current page's link in view
+  useEffect(() => {
+    const nav = navRef.current;
+    const a = nav?.querySelector<HTMLElement>('.nav-link.active');
+    if (!nav || !a || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollTo({ left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
+  }, [loc.pathname]);
 
   const scrollToSection = useCallback((path: string, smooth: boolean) => {
     const el = document.getElementById(sectionId(KNOWN.has(path) ? path : '/'));
@@ -179,6 +193,8 @@ export default function Layout() {
           <div className="brand">minxag</div>
           {open && <button className="btn ghost icon" onClick={() => setOpen(false)} aria-label="Close menu">✕</button>}
         </div>
+        {Slots.navExtra && <Slots.navExtra />}
+        <div className="nav-links" ref={navRef}>
         {SECTIONS.map((n) => (
           <div key={n.to} style={{ display: 'contents' }}>
             <NavLink
@@ -198,6 +214,7 @@ export default function Layout() {
             {SEPARATOR_AFTER.has(n.to) && <div className="nav-sep" />}
           </div>
         ))}
+        </div>
         <div className="sidebar-foot">Signed in as {profile?.name}</div>
       </nav>
       <main ref={mainRef} className="main">

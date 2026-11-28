@@ -1,5 +1,8 @@
 // ver.3 page-change loaders: a full-screen animation that plays while the app moves to
 // another page. Each sidebar group has its own (see GROUP below). Designed on loaders-5.html.
+import { COIN_ICONS } from './coinIcons';
+const coinPic = (id) => (COIN_ICONS.find((c) => c.id === id) ?? COIN_ICONS[0]).svg;
+const svg32 = (inner, size, css = '') => `<svg viewBox="0 0 32 32" width="${size}" height="${size}" style="display:block;overflow:visible;${css}">${inner}</svg>`;
 const STICKERS = ['rosette', 'star-pink', 'star-dots', 'star-brown', 'bow-ribbon', 'bow-brown', 'heart-doily', 'heart-key', 'button', 'matcha-cup', 'tag-gingham', 'eight-ball', 'sunglasses', 'cassette', 'phone', 'wallet'].map((s) => `/v3/stickers/${s}.png`);
 const COLOURS = ['#D94A86', '#E8A3B8', '#CDD36A', '#6E7B3C', '#F3E3A6', '#C2333B', '#2F4BB5', '#FFFDF8'];
 const PAPERS = [
@@ -45,6 +48,35 @@ function doily(fill, bumps, holes) {
     <circle cx="50" cy="50" r="13" fill="none" stroke="#3E2620" stroke-width=".4" stroke-dasharray="1 1.5"/><circle cx="50" cy="50" r="41" fill="none" stroke="#3E2620" stroke-width=".35" stroke-dasharray="1 1.6"/></svg>`;
 }
 const LOADERS = [
+  { id: 'slots', name: 'Lucky reels', desc: 'Three slot-machine reels spin through coins, hearts and stars, stop one by one on three matching stars, and the jackpot bursts into sparkles.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      stage.style.background = 'radial-gradient(circle at 50% 40%, #6B4A40, #2A1814 75%)';
+      const rw = S * .26, rh = S * .34, gap = S * .04, total = rw * 3 + gap * 2, x0 = (W - total) / 2, y0 = H / 2 - rh / 2;
+      // the machine (frame and reels) comes in and leaves as one piece
+      const machine = el('div', 'abs', { inset: 0, transformOrigin: '50% 50%' });
+      go(machine, [{ transform: 'scale(.6)', opacity: 0, easing: 'cubic-bezier(.3,1.4,.5,1)' }, { transform: 'scale(1)', opacity: 1, offset: .12 }, { transform: 'scale(1)', opacity: 1, offset: .8, easing: 'cubic-bezier(.5,0,.8,.4)' }, { transform: 'scale(1.5)', opacity: 0 }], { duration: LEN, easing: 'linear' });
+      const frame = el('div', 'abs', { left: x0 - S * .06 + 'px', top: y0 - S * .08 + 'px', width: total + S * .12 + 'px', height: rh + S * .16 + 'px', borderRadius: S * .05 + 'px', border: '3px solid #3E2620', background: 'radial-gradient(circle, #FFFDF8 2.4px, transparent 3px) 0 0 / 16px 16px, #D94A86', boxShadow: '0 20px 40px -20px rgba(0,0,0,.8)' }, machine);
+      const star = '<path d="M16 3.5l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3L16 22.6l-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z" fill="#F3E3A6" stroke="#3E2620" stroke-width="1.6" stroke-linejoin="round"/>';
+      const heart = '<path d="M16 27S4 19.6 4 11.6C4 7.6 7 5 10.4 5c2.4 0 4.3 1.3 5.6 3.2C17.3 6.3 19.2 5 21.6 5 25 5 28 7.6 28 11.6 28 19.6 16 27 16 27z" fill="#E8A3B8" stroke="#3E2620" stroke-width="1.6"/>';
+      const icons = [coinPic('coin'), heart, coinPic('bell'), star, coinPic('santa'), heart];
+      for (let r = 0; r < 3; r++) {
+        const win = el('div', 'abs', { left: x0 + r * (rw + gap) + 'px', top: y0 + 'px', width: rw + 'px', height: rh + 'px', overflow: 'hidden', borderRadius: '10px', border: '2px solid #3E2620', background: 'linear-gradient(rgba(62,38,32,.25), transparent 25%, transparent 75%, rgba(62,38,32,.25)), #FFFDF8', zIndex: 2 }, machine);
+        const strip = el('div', 'abs', { left: 0, top: 0, width: '100%' }, win);
+        const cells = 18 + r * 4, ih = rh;
+        let html = '';
+        for (let k = 0; k < cells; k++) html += `<div style="height:${ih}px;display:grid;place-items:center">${svg32(k === cells - 1 ? star : icons[(k + r * 2) % icons.length], rw * .6)}</div>`;
+        strip.innerHTML = html;
+        const endY = -(cells - 1) * ih;
+        go(strip, [{ transform: 'translateY(0)' }, { transform: `translateY(${endY - ih * .25}px)`, offset: .9 }, { transform: `translateY(${endY}px)` }], { duration: 1100 + r * 250, delay: 250, easing: 'cubic-bezier(.3,.1,.3,1)' });
+      }
+      for (let i = 0; i < 24; i++) {
+        const ang = rnd(0, Math.PI * 2), d = S * rnd(.35, .8), sz = S * rnd(.03, .07);
+        const sp = el('div', 'abs spark', { left: W / 2 - sz / 2 + 'px', top: H / 2 - sz / 2 + 'px', width: sz + 'px', height: sz + 'px', background: pick(['#F3E3A6', '#FFFDF8', '#E8A3B8', '#CDD36A']), zIndex: 5 });
+        go(sp, [{ transform: 'translate(0,0) scale(0)', opacity: 1 }, { transform: `translate(${Math.cos(ang) * d}px, ${Math.sin(ang) * d}px) scale(1.2) rotate(180deg)`, opacity: 1, offset: .6 }, { transform: `translate(${Math.cos(ang) * d * 1.2}px, ${Math.sin(ang) * d * 1.2}px) scale(0) rotate(300deg)`, opacity: 0 }], { duration: 700, delay: 1650, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      }
+    } },
+
   { id: 'doily', name: 'Lace doily bloom', desc: 'Three paper doilies, rose, cream and butter, spin open from the centre in layers, each turning the other way, then flare out past the edges of the screen.',
     build(stage) {
       const { S, D, el, go, at } = kit(stage);
@@ -105,7 +137,8 @@ const BY_ID = Object.fromEntries(LOADERS.map((l) => [l.id, l]));
 
 // Sidebar groups: daily pages, keepsakes, settings
 const GROUP = {
-  '/': 'doily', '/focus': 'doily', '/todo': 'doily', '/calendar': 'doily', '/habits': 'doily', '/rewards': 'doily',
+  '/': 'doily', '/focus': 'doily', '/todo': 'doily', '/calendar': 'doily', '/habits': 'doily', '/rewards': 'slots',
+  '/review': 'slots', '/projects': 'slots',
   '/vision': 'polaroids', '/countdowns': 'polaroids', '/letters': 'polaroids', '/notes': 'polaroids',
   '/settings': 'vortex',
 };

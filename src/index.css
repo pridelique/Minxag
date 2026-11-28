@@ -368,3 +368,5 @@ img { display: block; max-width: 100%; }
   35% { opacity: 1; }
   100% { transform: translate(var(--dx), var(--dy)) rotate(var(--r, 90deg)) scale(var(--s1, 1)); opacity: 0; }
 }
+
+.nav-links { display: contents; }

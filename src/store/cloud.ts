@@ -10,7 +10,7 @@ import type { UserData } from './types';
 
 type Kind = 'text' | 'int' | 'bool' | 'array';
 interface Col { key: string; col: string; kind: Kind; keepNull?: boolean }
-interface Table { table: string; key: keyof UserData; cols: Col[] }
+interface Table { table: string; key: keyof UserData; cols: Col[]; optional?: boolean } // optional: made by schema-ai.sql, may not exist yet
 
 const c = (key: string, col = key, kind: Kind = 'text', keepNull = false): Col => ({ key, col, kind, keepNull });
 
@@ -38,7 +38,13 @@ export const TABLES: Table[] = [
   { table: 'notes', key: 'notes', cols: [c('title'), c('body'), c('createdAt', 'created_at'), c('updatedAt', 'updated_at'), c('archived', 'archived', 'bool')] },
   // Dashboard: the photo of the day (photos is a day -> image map, stored as one row per day)
   { table: 'daily_photos', key: 'photos', cols: [c('imageId', 'image_id')] },
+  // Projects (from supabase/schema-ai.sql)
+  { table: 'projects', key: 'projects', cols: [c('name'), c('deadline'), c('note'), c('createdAt', 'created_at')], optional: true },
+  { table: 'project_tasks', key: 'projectTasks', cols: [c('projectId', 'project_id'), c('title'), c('importance'), c('minutes', 'minutes', 'int'), c('deadline', 'deadline', 'text', true), c('suggested', 'suggested', 'text', true), c('done', 'done', 'bool'), c('eventId', 'event_id'), c('createdAt', 'created_at')], optional: true },
 ];
+const missing = new Set<string>(); // optional tables that are not in the database (yet)
+const isMissing = (e: { code?: string; message?: string }) =>
+  e.code === '42P01' || e.code === 'PGRST205' || /does not exist|could not find the table/i.test(e.message ?? '');
 // Everything that is not a list (Focus timer, focus goal, Rewards settings, Settings page look) goes in one row
 const SETTINGS = 'user_settings';
 
@@ -90,16 +96,22 @@ async function selectAll(table: string, userId: string): Promise<Row[]> {
   }
 }
 
-/** Read the account from the tables. Returns null when the account has nothing in them yet. */
-export async function loadFromTables(userId: string, base: UserData): Promise<UserData | null> {
-  const results = await Promise.all(TABLES.map((t) => selectAll(t.table, userId)));
+/** Read the account from the tables. Returns null when the account has nothing in them yet.
+ *  `local` (this browser's copy) fills in optional tables that do not exist in the database yet. */
+export async function loadFromTables(userId: string, base: UserData, local?: Partial<UserData>): Promise<UserData | null> {
+  const results = await Promise.all(TABLES.map((t) => selectAll(t.table, userId).then((rows) => { missing.delete(t.table); return rows; }, (e) => {
+    if (t.optional && isMissing(e)) { missing.add(t.table); return null; }
+    throw e;
+  })));
   const { data: s, error } = await supabase!.from(SETTINGS).select('*').eq('user_id', userId).maybeSingle();
   if (error) throw error;
-  if (!s && results.every((r) => r.length === 0)) return null;
+  if (!s && results.every((r) => !r || r.length === 0)) return null;
   const d: UserData = { ...base };
   const saved: Saved = { tables: {}, settings: null };
   TABLES.forEach((t, i) => {
-    const items = results[i].map((r) => fromRow(t, r));
+    const rows = results[i];
+    if (!rows) { (d as unknown as Record<string, unknown>)[t.key] = local?.[t.key] ?? base[t.key]; return; }
+    const items = rows.map((r) => fromRow(t, r));
     if (t.key === 'photos') d.photos = Object.fromEntries(items.map((x) => [x.id as string, x.imageId as string]));
     else (d as unknown as Record<string, unknown>)[t.key] = items;
     saved.tables[t.table] = Object.fromEntries(listOf(t, d).map((it, k) => [String(it.id), rowJson(toRow(t, it, k, userId))]));
@@ -122,13 +134,15 @@ export async function saveToTables(userId: string, d: UserData) {
     // First save from this device: find out which rows exist so removed items can be deleted
     saved = { tables: {}, settings: null };
     for (const t of TABLES) {
+      if (missing.has(t.table)) continue;
       const { data, error } = await supabase!.from(t.table).select('id').eq('user_id', userId);
-      if (error) throw error;
+      if (error) { if (t.optional && isMissing(error)) { missing.add(t.table); continue; } throw error; }
       saved.tables[t.table] = Object.fromEntries((data ?? []).map((r) => [String(r.id), '']));
     }
   }
   const next: Saved = { tables: {}, settings: saved.settings };
   for (const t of TABLES) {
+    if (missing.has(t.table)) continue;
     const before = saved.tables[t.table] ?? {};
     const now: Record<string, string> = {};
     const changed: Row[] = [];
@@ -142,7 +156,7 @@ export async function saveToTables(userId: string, d: UserData) {
     if (changed.length) {
       for (let k = 0; k < changed.length; k += 500) {
         const { error } = await supabase!.from(t.table).upsert(changed.slice(k, k + 500));
-        if (error) throw error;
+        if (error) { if (t.optional && isMissing(error)) { missing.add(t.table); break; } throw error; }
       }
     }
     if (removed.length) {
@@ -165,7 +179,7 @@ export async function saveToTables(userId: string, d: UserData) {
 
 /** Delete everything the account has in the tables. */
 export async function deleteFromTables(userId: string) {
-  for (const t of TABLES) await supabase!.from(t.table).delete().eq('user_id', userId);
+  for (const t of TABLES) if (!missing.has(t.table)) await supabase!.from(t.table).delete().eq('user_id', userId);
   await supabase!.from(SETTINGS).delete().eq('user_id', userId);
   await set(savedKey(userId), { tables: {}, settings: null });
 }

@@ -4,13 +4,14 @@ import { CURSORS, SIZES, cursorSvg, getPrefs, setPrefs, subscribePrefs } from '.
 import { CLICK_EFFECTS, playClickEffect } from './clickEffect';
 import { CRITTER_CHOICES } from './critters.js';
 import { CLICK_SOUNDS, playClickSound } from './sounds';
+import { COIN_ICONS } from './coinIcons';
 
 export default function LookSettings() {
   const prefs = useSyncExternalStore(subscribePrefs, getPrefs);
 
   return (
     <div className="card mt look">
-      <div className="card-title"><h2>Cursor, clicks, sound and animals</h2></div>
+      <div className="card-title"><h2>Cursor, clicks, sound, coins and animals</h2></div>
 
       <div className="label" id="look-cursor">Cursor</div>
       <div className="look-cursors" role="radiogroup" aria-labelledby="look-cursor">
@@ -77,6 +78,22 @@ export default function LookSettings() {
           ))}
         </div>
         <p className="small muted mt">Click an option to hear it. Keycap (a clicky mechanical keyboard) also plays while you type. The little animals make their own happy sound unless this is off.</p>
+      </div>
+
+      <div className="mt-lg">
+        <div className="label" id="look-coin">Coin picture</div>
+        <div className="look-cursors" role="radiogroup" aria-labelledby="look-coin">
+          {COIN_ICONS.map((c) => (
+            <button key={c.id} type="button" role="radio" aria-checked={prefs.coin === c.id}
+              className={'look-option' + (prefs.coin === c.id ? ' on' : '')} onClick={() => setPrefs({ coin: c.id })}>
+              <span className="look-pics" aria-hidden>
+                <svg width={32} height={32} viewBox="0 0 32 32" style={{ overflow: 'visible' }} dangerouslySetInnerHTML={{ __html: c.svg }} />
+              </span>
+              <span>{c.name}</span>
+            </button>
+          ))}
+        </div>
+        <p className="small muted mt">Shown next to your coins on the Dashboard and in Rewards.</p>
       </div>
 
       <div className="mt-lg">
