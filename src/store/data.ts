@@ -17,14 +17,14 @@ import type {
 // second after the last change: one table per sidebar page (see store/cloud.ts and
 // supabase/schema.sql). Until those tables exist, it falls back to the single
 // `user_data` row used before. A "dirty" flag marks changes that have not reached the
-// cloud yet; they are sent first on the next load or when the connection comes back.
+// cloud yet; they are sent first on the next load, retried on their own until they get
+// through, and sent again when the connection comes back. Open tabs share every change.
 type SyncStatus = 'local' | 'saved' | 'saving' | 'offline' | 'error';
 export const useSync = create<{ status: SyncStatus; message: string | null }>(() => ({ status: supabase ? 'saved' : 'local', message: null }));
 
 const userOf = (name: string) => (name.startsWith('minxag-data:') && name !== 'minxag-data:none' ? name.slice('minxag-data:'.length) : null);
 const dirtyKey = (name: string) => `minxag-dirty:${name}`;
 const timers = new Map<string, number>();
-const latest = new Map<string, string>();
 const needsRow = new Set<string>(); // accounts with nothing saved in the cloud yet
 const queue = new Map<string, Promise<void>>(); // one save at a time per account
 let tablesReady: boolean | null = null; // null = not checked yet
@@ -33,48 +33,97 @@ const missingTable = (e: { code?: string; message?: string }) =>
   // only a table that is really not there (a missing column or any other error must not count)
   e.code === '42P01' || e.code === 'PGRST205' || /could not find the table/i.test(e.message ?? '');
 
-async function saveNow(name: string, value: string) {
+// Saves run one at a time across every tab of this browser (Web Locks), and always send what
+// is in this browser's storage right now, so an older tab can never send an out-of-date copy.
+const withLock = <T,>(name: string, fn: () => Promise<T>): Promise<T> =>
+  typeof navigator !== 'undefined' && navigator.locks ? (navigator.locks.request(`minxag-save:${name}`, fn) as Promise<T>) : fn();
+
+const retries = new Map<string, { timer: number; tries: number }>();
+function retryLater(name: string) {
+  // try again on its own: after 5 s, 15 s, 30 s, then every minute until it works
+  const r = retries.get(name) ?? { timer: 0, tries: 0 };
+  window.clearTimeout(r.timer);
+  const wait = [5, 15, 30][r.tries] ?? 60;
+  r.tries += 1;
+  r.timer = window.setTimeout(() => flush(name), wait * 1000);
+  retries.set(name, r);
+}
+function retried(name: string) {
+  const r = retries.get(name);
+  if (r) window.clearTimeout(r.timer);
+  retries.delete(name);
+}
+
+async function saveNow(name: string) {
   const userId = userOf(name);
   if (!supabase || !userId) return;
   useSync.setState({ status: 'saving' });
   try {
-    const parsed = JSON.parse(value) as { state: UserData };
-    if (tablesReady !== false) {
-      try {
-        await saveToTables(userId, { ...initialData(), ...parsed.state });
-        tablesReady = true;
-      } catch (e) {
-        // once the page tables have worked, never quietly switch to the old single row
-        if (!missingTable(e as { code?: string }) || tablesReady === true) throw e;
-        tablesReady = false;
+    await withLock(name, async () => {
+      if (!(await get(dirtyKey(name)))) return; // another tab already saved it
+      const value = await get<string>(name);
+      if (!value) return;
+      const parsed = JSON.parse(value) as { state: UserData };
+      if (tablesReady !== false) {
+        try {
+          await saveToTables(userId, { ...initialData(), ...parsed.state });
+          tablesReady = true;
+        } catch (e) {
+          // once the page tables have worked, never quietly switch to the old single row
+          if (!missingTable(e as { code?: string }) || tablesReady === true) throw e;
+          tablesReady = false;
+        }
       }
-    }
-    if (tablesReady === false) {
-      const { error } = await supabase.from('user_data').upsert({ user_id: userId, data: parsed, updated_at: new Date().toISOString() });
-      if (error) throw error;
-    }
-    if (latest.get(name) === value) await del(dirtyKey(name));
-    useSync.setState({ status: 'saved', message: null });
+      if (tablesReady === false) {
+        const { error } = await supabase!.from('user_data').upsert({ user_id: userId, data: parsed, updated_at: new Date().toISOString() });
+        if (error) throw error;
+      }
+      // only clear the flag when nothing newer was written while this save ran
+      if ((await get<string>(name)) === value) await del(dirtyKey(name));
+    });
+    retried(name);
+    const pending = timers.has(name) || !!(await get(dirtyKey(name)));
+    useSync.setState({ status: pending ? 'saving' : 'saved', message: null });
+    if (pending && !timers.has(name)) flush(name);
   } catch (e) {
     const msg = (e as { message?: string }).message ?? String(e);
     console.warn('[minxag] Could not save to Supabase:', msg, e);
-    await set(dirtyKey(name), true);
     useSync.setState({ status: navigator.onLine ? 'error' : 'offline', message: msg });
+    retryLater(name);
   }
 }
 
-function pushRemote(name: string, value: string) {
-  const run = (queue.get(name) ?? Promise.resolve()).then(() => saveNow(name, value));
+function pushRemote(name: string) {
+  const run = (queue.get(name) ?? Promise.resolve()).then(() => saveNow(name));
   queue.set(name, run);
   return run;
 }
 
 function flush(name: string) {
-  const v = latest.get(name);
   window.clearTimeout(timers.get(name));
   timers.delete(name);
-  if (v) void pushRemote(name, v);
+  void pushRemote(name);
 }
+
+// ---- Several tabs open at once ----
+// Every change is announced to the other tabs of this browser, which take it over, so all
+// tabs show the same data and none of them keeps working on (and saving) an older copy.
+const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('minxag-data') : null;
+const adopting = new Map<string, string>(); // a value taken from another tab: do not store or announce it again
+function adopt(name: string, value: string) {
+  if (useData.persist.getOptions().name !== name) return;
+  try {
+    const state = (JSON.parse(value) as { state?: Partial<UserData> }).state;
+    if (!state) return;
+    adopting.set(name, value);
+    window.clearTimeout(timers.get(name));
+    timers.delete(name);
+    useData.setState({ ...initialData(), ...state });
+  } catch { /* ignore a broken message */ }
+}
+channel?.addEventListener('message', (e: MessageEvent<{ name: string; value: string }>) => {
+  if (e.data?.name && typeof e.data.value === 'string') adopt(e.data.name, e.data.value);
+});
 
 // Read the account from the cloud: the page tables first, then the older single row
 async function loadRemote(userId: string): Promise<{ state: UserData } | null> {
@@ -104,8 +153,8 @@ const dataStorage: StateStorage = {
     const userId = userOf(name);
     if (!supabase || !userId) return local;
     if (local && (await get(dirtyKey(name)))) {
-      latest.set(name, local);
-      void pushRemote(name, local);
+      // changes that never reached the cloud: keep them and send them now
+      void pushRemote(name);
       return local;
     }
     try {
@@ -123,10 +172,13 @@ const dataStorage: StateStorage = {
     }
   },
   setItem: async (name, value) => {
+    if (adopting.get(name) === value) { adopting.delete(name); return; } // the tab that made it stored it already
+    adopting.delete(name);
+    if (supabase && userOf(name)) await set(dirtyKey(name), true); // flag first, so a closed tab still leaves the change marked
     await set(name, value);
+    channel?.postMessage({ name, value });
     if (!supabase || !userOf(name)) return;
-    latest.set(name, value);
-    await set(dirtyKey(name), true);
+    useSync.setState({ status: 'saving' });
     window.clearTimeout(timers.get(name));
     timers.set(name, window.setTimeout(() => flush(name), 1000));
   },
@@ -137,9 +189,35 @@ const dataStorage: StateStorage = {
 };
 
 if (supabase && typeof window !== 'undefined') {
+  const current = () => { const n = useData.persist.getOptions().name; return n && userOf(n) ? n : null; };
   // Send waiting changes when the connection returns or the tab is being hidden or closed
-  window.addEventListener('online', () => { for (const name of latest.keys()) flush(name); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) for (const name of timers.keys()) flush(name); });
+  window.addEventListener('online', () => { const n = current(); if (n) flush(n); });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    const n = current();
+    if (!n) return;
+    if (document.hidden) { hiddenAt = Date.now(); if (timers.has(n)) flush(n); return; }
+    // back after a while: send anything waiting, or pick up changes made on another device
+    void (async () => {
+      if (await get(dirtyKey(n))) return flush(n);
+      if (Date.now() - hiddenAt < 60_000 || timers.has(n)) return;
+      try {
+        const remote = await loadRemote(userOf(n)!);
+        if (!remote || timers.has(n) || (await get(dirtyKey(n))) || current() !== n) return;
+        const str = JSON.stringify({ version: 0, ...remote });
+        if (str === (await get<string>(n))) return;
+        await set(n, str);
+        adopt(n, str);
+        channel?.postMessage({ name: n, value: str });
+      } catch { /* offline: keep what is here */ }
+    })();
+  });
+  window.addEventListener('pagehide', () => { const n = current(); if (n && timers.has(n)) flush(n); });
+  // closing the tab while a change is still on its way: ask first (the change is kept on this device either way)
+  window.addEventListener('beforeunload', (e) => {
+    const n = current();
+    if (n && (timers.has(n) || useSync.getState().status === 'saving')) { flush(n); e.preventDefault(); e.returnValue = ''; }
+  });
 }
 
 export const initialData = (): UserData => ({
@@ -557,9 +635,9 @@ export async function loadUserData(userId: string) {
   // A new account (or one that has never saved) gets its row in user_data straight away
   if (needsRow.delete(name)) {
     const value = JSON.stringify({ state: snapshot(), version: 0 });
+    await set(dirtyKey(name), true);
     await set(name, value);
-    latest.set(name, value);
-    await pushRemote(name, value);
+    await pushRemote(name);
   }
 }
 
@@ -574,7 +652,7 @@ export async function forgetUserData(userId: string, cloud: boolean) {
   const name = `minxag-data:${userId}`;
   window.clearTimeout(timers.get(name));
   timers.delete(name);
-  latest.delete(name);
+  retried(name);
   clearUserData();
   await dataStorage.removeItem(name);
   if (cloud && supabase) {

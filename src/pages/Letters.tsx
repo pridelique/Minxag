@@ -3,6 +3,7 @@ import { useData } from '../store/data';
 import { Modal, PageHead } from '../components/ui';
 import { addDays, dayKey, formatDateTime, formatDay } from '../lib/date';
 import type { Letter } from '../store/types';
+import { useDraft, useHasDraft } from '../lib/draft';
 
 export default function Letters() {
   const letters = useData((s) => s.letters);
@@ -11,11 +12,12 @@ export default function Letters() {
   const [reading, setReading] = useState<Letter | null>(null);
   const today = dayKey();
   const sealed = letters.filter((l) => l.openAt && l.openAt > today).length;
+  const hasDraft = useHasDraft('letter:new');
 
   return (
     <div className="page">
       <PageHead title="Letters to my future self" subtitle={`${letters.length} letters written · ${sealed} still sealed`}>
-        <button className="btn primary" onClick={() => setWriting(true)}>Write a letter</button>
+        <button className="btn primary" onClick={() => setWriting(true)}>{hasDraft ? 'Continue your letter' : 'Write a letter'}</button>
       </PageHead>
 
       {letters.length === 0 && <div className="card empty" style={{ padding: 48 }}>No letters yet. Write one to your future self.</div>}
@@ -56,16 +58,21 @@ export default function Letters() {
 
 function LetterWriter({ onClose }: { onClose: () => void }) {
   const addLetter = useData.getState().addLetter;
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [seal, setSeal] = useState(true);
-  const [openAt, setOpenAt] = useState(addDays(dayKey(), 365));
+  // the letter is kept as a draft while you write: closing the window or refreshing keeps it
+  const [d, setD, clear] = useDraft('letter:new', { title: '', body: '', seal: true, openAt: addDays(dayKey(), 365) });
+  const { title, body, seal, openAt } = d;
+  const setTitle = (title: string) => setD({ title });
+  const setBody = (body: string) => setD({ body });
+  const setSeal = (seal: boolean) => setD({ seal });
+  const setOpenAt = (openAt: string) => setD({ openAt });
   const [err, setErr] = useState('');
+  const discard = () => { if (!(title || body) || confirm('Throw away this letter?')) { clear(); onClose(); } };
 
   const save = () => {
     if (!body.trim()) return setErr('The letter cannot be empty.');
     if (seal && (!openAt || openAt <= dayKey())) return setErr('The opening date must be in the future.');
     addLetter({ title: title.trim(), body, openAt: seal ? openAt : null });
+    clear();
     onClose();
   };
 
@@ -74,7 +81,7 @@ function LetterWriter({ onClose }: { onClose: () => void }) {
       title="Write a letter"
       onClose={onClose}
       wide
-      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>{seal ? 'Seal letter' : 'Save letter'}</button></>}
+      footer={<><span className="small muted autosave-note" style={{ marginRight: 'auto' }}>{title || body ? 'Draft saved automatically' : ''}</span><button className="btn danger" onClick={discard}>Discard</button><button className="btn" onClick={onClose}>Close</button><button className="btn primary" onClick={save}>{seal ? 'Seal letter' : 'Save letter'}</button></>}
     >
       <div className="field"><input className="input" placeholder="Title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
       <div className="field"><textarea className="textarea" style={{ minHeight: 260 }} placeholder="Dear future me," value={body} onChange={(e) => setBody(e.target.value)} autoFocus /></div>

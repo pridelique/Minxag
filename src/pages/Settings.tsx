@@ -65,7 +65,7 @@ export default function Settings() {
           <p className="small muted" style={{ marginTop: 10 }}>
             {sync.status === 'saving' ? 'Saving to your account…'
               : sync.status === 'offline' ? 'Offline: changes are kept on this device and will be saved when the connection returns.'
-              : sync.status === 'error' ? `Not saved to your account yet: ${sync.message ?? 'unknown error'}. Changes are kept on this device.`
+              : sync.status === 'error' ? `Not saved to your account yet: ${sync.message ?? 'unknown error'}. Changes are kept on this device and it keeps trying on its own.`
               : 'All changes are saved to your account.'}
           </p>
         )}

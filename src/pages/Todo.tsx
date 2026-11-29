@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useData } from '../store/data';
 import { CategorySelect, Check, PageHead, SlotSelect } from '../components/ui';
 import { TodoMenu } from '../components/RowMenu';
+import { useDraft } from '../lib/draft';
 import { addDays, dayKey, formatDay } from '../lib/date';
 import { CATEGORIES, SLOTS, categoryLabel, type Category, type Slot, type Todo } from '../store/types';
 
@@ -9,20 +10,24 @@ export function TodoRow({ t, compact }: { t: Todo; compact?: boolean }) {
   const { setTodoDone, updateTodo } = useData.getState();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(t.title);
-  const save = () => { const v = draft.trim(); if (v && v !== t.title) updateTodo(t.id, { title: v }); setEditing(false); };
+  // saved as you type; Esc puts the old name back
+  const [before, setBefore] = useState(t.title);
+  const type = (v: string) => { setDraft(v); if (v.trim()) updateTodo(t.id, { title: v.trim() }); };
+  const save = () => { if (!draft.trim()) updateTodo(t.id, { title: before }); setEditing(false); };
+  const startEdit = () => { setBefore(t.title); setDraft(t.title); setEditing(true); };
   return (
     <div className="list-item">
       <Check on={t.done} onChange={(v) => setTodoDone(t.id, v)} />
       {editing ? (
-        <input className="input grow todo-rename" value={draft} autoFocus aria-label="New name" onChange={(e) => setDraft(e.target.value)} onBlur={save}
-          onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { setDraft(t.title); setEditing(false); } }} onFocus={(e) => e.target.select()} />
+        <input className="input grow todo-rename" value={draft} autoFocus aria-label="New name" onChange={(e) => type(e.target.value)} onBlur={save}
+          onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { updateTodo(t.id, { title: before }); setEditing(false); } }} onFocus={(e) => e.target.select()} />
       ) : (
-        <span className={t.done ? 'grow done-text' : 'grow'} onDoubleClick={() => { if (!compact) { setDraft(t.title); setEditing(true); } }}>{t.title}</span>
+        <span className={t.done ? 'grow done-text' : 'grow'} onDoubleClick={() => { if (!compact) startEdit(); }}>{t.title}</span>
       )}
       {t.category === 'very-important' ? <span className="chip strong">Very important</span> : <span className="chip">{categoryLabel(t.category)}</span>}
       {!compact && t.source === 'carried' && <span className="chip">From yesterday</span>}
       {!compact && t.eventId && <span className="chip">In calendar</span>}
-      {!compact && <TodoMenu t={t} onRename={() => { setDraft(t.title); setEditing(true); }} />}
+      {!compact && <TodoMenu t={t} onRename={startEdit} />}
     </div>
   );
 }
@@ -90,10 +95,13 @@ export default function TodoPage() {
   const [day, setDay] = useState(dayKey());
   const [slotFilter, setSlotFilter] = useState<Slot | 'all'>('all');
   const [catFilter, setCatFilter] = useState<Category | 'all'>('all');
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<Category | ''>('');
-  const [slot, setSlot] = useState<Slot>('later');
-  const [bucketTitle, setBucketTitle] = useState('');
+  // what is typed in the add boxes is kept until it is added
+  const [form, setForm] = useDraft('todo:add', { title: '', category: '' as Category | '', slot: 'later' as Slot, bucket: '' });
+  const { title, category, slot, bucket: bucketTitle } = form;
+  const setTitle = (title: string) => setForm({ title });
+  const setCategory = (category: Category | '') => setForm({ category });
+  const setSlot = (slot: Slot) => setForm({ slot });
+  const setBucketTitle = (bucket: string) => setForm({ bucket });
   const [msg, setMsg] = useState('');
 
   const dayTodos = todos.filter((t) => t.date === day);

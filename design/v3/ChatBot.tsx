@@ -22,7 +22,9 @@ const TOOLS: ToolDecl[] = [
   { name: 'add_todo', description: 'Add a to-do. Always choose a category; if the user did not say, pick the best fit.',
     parameters: { type: 'object', properties: { title: str('What to do'), category: str('Category', { enum: cats }), slot: str('Time of day', { enum: slots }), date: str('Day, YYYY-MM-DD; today if not given') }, required: ['title', 'category'] } },
   { name: 'complete_todo', description: 'Tick off (or untick) a to-do by its id from get_data.', parameters: { type: 'object', properties: { id: str('To-do id'), done: { type: 'boolean' } }, required: ['id'] } },
+  { name: 'delete_todo', description: 'Delete one or more to-dos by their ids from get_data. Only when the user asks to delete or remove them.', parameters: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, description: 'To-do ids' } }, required: ['ids'] } },
   { name: 'add_event', description: 'Add an entry to the calendar.', parameters: { type: 'object', properties: { title: str('Title'), date: str('YYYY-MM-DD'), time: str('HH:MM, optional'), category: str('Category', { enum: cats }), note: str('Optional note') }, required: ['title', 'date', 'category'] } },
+  { name: 'delete_event', description: 'Delete one or more calendar entries by their ids from get_data (section calendar). Only when the user asks to delete or remove them. To-dos made from an entry are kept.', parameters: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, description: 'Calendar entry ids' } }, required: ['ids'] } },
   { name: 'add_note', description: 'Write a new note.', parameters: { type: 'object', properties: { title: str('Title'), body: str('Text') }, required: ['title', 'body'] } },
   { name: 'add_countdown', description: 'Add a countdown to a big event.', parameters: { type: 'object', properties: { title: str('Event'), deadline: str('YYYY-MM-DD or YYYY-MM-DDTHH:MM') }, required: ['title', 'deadline'] } },
   { name: 'start_focus', description: 'Start the focus timer, counting up, or counting down from some minutes.', parameters: { type: 'object', properties: { label: str('What the user is focusing on'), countdown_minutes: { type: 'number', description: 'Optional: count down from this many minutes' } } } },
@@ -67,6 +69,20 @@ function runTool(name: string, a: Record<string, unknown>): unknown {
       s.setTodoDone(String(a.id), a.done !== false);
       return { ok: true };
     }
+    case 'delete_todo': {
+      const ids = (Array.isArray(a.ids) ? a.ids : [a.ids ?? a.id]).map(String);
+      const found = d.todos.filter((t) => ids.includes(t.id));
+      if (!found.length) return { error: 'No to-do with those ids. Call get_data first.' };
+      found.forEach((t) => s.deleteTodo(t.id));
+      return { ok: true, deleted: found.map((t) => ({ title: t.title, date: t.date })) };
+    }
+    case 'delete_event': {
+      const ids = (Array.isArray(a.ids) ? a.ids : [a.ids ?? a.id]).map(String);
+      const found = d.events.filter((e) => ids.includes(e.id));
+      if (!found.length) return { error: 'No calendar entry with those ids. Call get_data first.' };
+      found.forEach((e) => s.deleteEvent(e.id));
+      return { ok: true, deleted: found.map((e) => ({ title: e.title, date: e.date })) };
+    }
     case 'add_event': {
       const category = (cats.includes(a.category as Category) ? a.category : 'event') as Category;
       s.addEvent({ title: String(a.title), date: String(a.date), category, time: typeof a.time === 'string' ? a.time : undefined, note: typeof a.note === 'string' ? a.note : undefined });
@@ -104,11 +120,12 @@ const systemPrompt = (name: string) => {
   const today = dayKey();
   return `You are the friendly assistant inside minxag, ${name}'s personal productivity scrapbook app (focus timer, to-do, calendar, habits, coins and rewards, projects, vision board, countdowns, letters to the future, notes).
 Today is ${formatDay(today)} (${today}). Times of day for to-dos: ${slots.join(', ')}. Categories: ${cats.join(', ')}.
-Reply in the same language the user writes in, short and warm. Use the tools: read data with get_data before answering questions about it, and do what the user asks with the other tools. After changing something, say briefly what you did. Never invent data. Work out relative dates ("tomorrow", "next Monday") from today.`;
+Reply in the same language the user writes in, short and warm. Use the tools: read data with get_data before answering questions about it, and do what the user asks with the other tools. After changing something, say briefly what you did. Never invent data. Work out relative dates ("tomorrow", "next Monday") from today.
+Deleting: only delete when the user clearly asks. Find the items with get_data first and use their ids. If more than one item could match and it is not clear which the user means, ask before deleting. Afterwards, name what you deleted.`;
 };
 
 type Msg = { who: 'me' | 'ai'; text: string; actions?: string[] };
-const LABEL: Record<string, string> = { add_todo: 'Added a to-do', complete_todo: 'Updated a to-do', add_event: 'Added to the calendar', add_note: 'Wrote a note', add_countdown: 'Added a countdown', start_focus: 'Started the timer', open_page: 'Opened a page' };
+const LABEL: Record<string, string> = { add_todo: 'Added a to-do', complete_todo: 'Updated a to-do', add_event: 'Added to the calendar', delete_todo: 'Deleted a to-do', delete_event: 'Deleted from the calendar', add_note: 'Wrote a note', add_countdown: 'Added a countdown', start_focus: 'Started the timer', open_page: 'Opened a page' };
 
 // ---- speech to text (Web Speech API) ----
 type Rec = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };

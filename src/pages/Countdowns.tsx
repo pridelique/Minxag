@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useDraft } from '../lib/draft';
 import { useData } from '../store/data';
 import { Modal, PageHead, Tabs } from '../components/ui';
 import { formatDateTime, toLocalInput } from '../lib/date';
@@ -106,10 +107,21 @@ export default function Countdowns() {
 
 function CountdownEditor({ item, onClose }: { item: Countdown | null; onClose: () => void }) {
   const { addCountdown, updateCountdown, deleteCountdown } = useData.getState();
-  const [title, setTitle] = useState(item?.title ?? '');
-  const [deadline, setDeadline] = useState(item ? toLocalInput(item.deadline) : '');
-  const [note, setNote] = useState(item?.note ?? '');
+  // a new countdown is kept as a draft; changes to an existing one are saved as you type
+  const [draft, setDraft, clearDraft] = useDraft('countdown:new', { title: '', deadline: '', note: '' });
+  const [local, setLocal] = useState({ title: item?.title ?? '', deadline: item ? toLocalInput(item.deadline) : '', note: item?.note ?? '' });
+  const { title, deadline, note } = item ? local : draft;
   const [err, setErr] = useState('');
+  const change = (p: Partial<typeof local>) => {
+    if (!item) return setDraft(p);
+    const n = { ...local, ...p };
+    setLocal(n);
+    const d = new Date(n.deadline);
+    if (n.title.trim() && n.deadline && !isNaN(d.getTime())) { updateCountdown(item.id, { title: n.title.trim(), deadline: d.toISOString(), note: n.note.trim() || undefined }); setErr(''); }
+  };
+  const setTitle = (title: string) => change({ title });
+  const setDeadline = (deadline: string) => change({ deadline });
+  const setNote = (note: string) => change({ note });
 
   const save = (e?: FormEvent) => {
     e?.preventDefault();
@@ -118,7 +130,7 @@ function CountdownEditor({ item, onClose }: { item: Countdown | null; onClose: (
     if (!deadline || isNaN(d.getTime())) return setErr('Please set a deadline.');
     const p = { title: title.trim(), deadline: d.toISOString(), note: note.trim() || undefined };
     if (item) updateCountdown(item.id, p);
-    else addCountdown(p);
+    else { addCountdown(p); clearDraft(); }
     onClose();
   };
 
@@ -129,8 +141,9 @@ function CountdownEditor({ item, onClose }: { item: Countdown | null; onClose: (
       footer={
         <>
           {item && <button className="btn danger" style={{ marginRight: 'auto' }} onClick={() => { if (confirm('Delete this countdown?')) { deleteCountdown(item.id); onClose(); } }}>Delete</button>}
-          <button className="btn" onClick={onClose}>Cancel</button>
-          <button className="btn primary" onClick={() => save()}>Save</button>
+          {item ? <span className="small muted autosave-note" style={{ marginRight: 'auto' }}>Changes are saved as you type</span>
+            : <button className="btn" onClick={() => { clearDraft(); onClose(); }}>Discard</button>}
+          <button className="btn primary" onClick={() => (item ? onClose() : save())}>{item ? 'Done' : 'Add countdown'}</button>
         </>
       }
     >

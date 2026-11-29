@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useDraft } from '../lib/draft';
 import { useData } from '../store/data';
 import { focusByDay } from '../store/selectors';
 import { CategorySelect, Check, Modal, PageHead, Tabs } from '../components/ui';
@@ -116,9 +117,12 @@ function DayEvents({ day, onClose }: { day: string; onClose: () => void }) {
   const events = useData((s) => s.events).filter((e) => e.date === day);
   const todos = useData((s) => s.todos);
   const { addEvent, setEventDone, deleteEvent, eventToTodo } = useData.getState();
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<Category | ''>('');
-  const [time, setTime] = useState('');
+  // what is typed in the add box is kept until it is added
+  const [form, setForm] = useDraft(`event:add:${day}`, { title: '', category: '' as Category | '', time: '' });
+  const { title, category, time } = form;
+  const setTitle = (title: string) => setForm({ title });
+  const setCategory = (category: Category | '') => setForm({ category });
+  const setTime = (time: string) => setForm({ time });
   const [err, setErr] = useState('');
   const today = dayKey();
 

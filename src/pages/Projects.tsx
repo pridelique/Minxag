@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useDraft } from '../lib/draft';
 import { useData, snapshot } from '../store/data';
 import { Check, PageHead } from '../components/ui';
 import { addDays, dayKey, formatDay } from '../lib/date';
@@ -53,9 +54,11 @@ function ProjectCard({ p }: { p: Project }) {
   const all = useData((s) => s.projectTasks);
   const tasks = all.filter((t) => t.projectId === p.id);
   const { addProjectTask, updateProject, deleteProject, setSuggestions, approveSuggestions, clearSuggestions, projectToCalendar } = useData.getState();
-  const [title, setTitle] = useState('');
-  const [importance, setImportance] = useState<Importance>('medium');
-  const [minutes, setMinutes] = useState(60);
+  const [form, setForm] = useDraft(`step:add:${p.id}`, { title: '', importance: 'medium' as Importance, minutes: 60 });
+  const { title, importance, minutes } = form;
+  const setTitle = (title: string) => setForm({ title });
+  const setImportance = (importance: Importance) => setForm({ importance });
+  const setMinutes = (minutes: number) => setForm({ minutes });
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [why, setWhy] = useState<string | null>(null);
@@ -136,13 +139,15 @@ function ProjectCard({ p }: { p: Project }) {
 export default function Projects() {
   const projects = useData((s) => s.projects);
   const { addProject } = useData.getState();
-  const [name, setName] = useState('');
-  const [deadline, setDeadline] = useState(addDays(dayKey(), 14));
+  const [form, setForm, clearForm] = useDraft('project:new', { name: '', deadline: addDays(dayKey(), 14) });
+  const { name, deadline } = form;
+  const setName = (name: string) => setForm({ name });
+  const setDeadline = (deadline: string) => setForm({ deadline });
 
   return (
     <div className="page">
       <PageHead title="Projects" subtitle="Break a big task into steps, set the final deadline, and let the planner give each step its own date. Nothing changes until you approve it." />
-      <form className="card" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { addProject({ name: name.trim(), deadline }); setName(''); } }}>
+      <form className="card" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { addProject({ name: name.trim(), deadline }); clearForm(); } }}>
         <div className="card-title"><h2>New project</h2></div>
         <div className="row wrap">
           <input className="input grow" style={{ minWidth: 200 }} placeholder="e.g. Final report" value={name} onChange={(e) => setName(e.target.value)} />

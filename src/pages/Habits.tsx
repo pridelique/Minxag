@@ -58,16 +58,14 @@ function HabitCard({ habit, focus, defaultFocus }: { habit: Habit; focus: Record
   const [hours, setHours] = useState(String((habit.targetMinutes ?? defaultFocus) / 60));
   const [name, setName] = useState(habit.name);
 
-  const saveEdit = () => {
-    if (habit.kind === 'focus') {
-      const m = Math.round(Number(hours) * 60);
-      if (m > 0) {
-        updateHabit(habit.id, { targetMinutes: m });
-        setDefaultFocusMinutes(m);
-      }
-    } else if (name.trim()) updateHabit(habit.id, { name: name.trim() });
-    setEditing(false);
+  // saved as you type; Done (or Enter) just closes the field
+  const changeHours = (v: string) => {
+    setHours(v);
+    const m = Math.round(Number(v) * 60);
+    if (m > 0) { updateHabit(habit.id, { targetMinutes: m }); setDefaultFocusMinutes(m); }
   };
+  const changeName = (v: string) => { setName(v); if (v.trim()) updateHabit(habit.id, { name: v.trim() }); };
+  const saveEdit = () => { if (!name.trim()) setName(habit.name); setEditing(false); };
 
   return (
     <div className="card">
@@ -77,11 +75,11 @@ function HabitCard({ habit, focus, defaultFocus }: { habit: Habit; focus: Record
             habit.kind === 'focus' ? (
               <div className="row">
                 <span className="small">Focus for</span>
-                <input className="input" type="number" step="0.5" min="0.5" style={{ width: 70, height: 28 }} value={hours} onChange={(e) => setHours(e.target.value)} autoFocus />
+                <input className="input" type="number" step="0.5" min="0.5" style={{ width: 70, height: 28 }} value={hours} onChange={(e) => changeHours(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveEdit()} autoFocus />
                 <span className="small">hours</span>
               </div>
             ) : (
-              <input className="input" style={{ height: 28 }} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+              <input className="input" style={{ height: 28 }} value={name} onChange={(e) => changeName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveEdit()} autoFocus />
             )
           ) : (
             <h2 className="truncate">{habit.kind === 'focus' ? `Focus for ${formatDuration((habit.targetMinutes ?? 0) * 60)}` : habit.name}</h2>
@@ -90,7 +88,7 @@ function HabitCard({ habit, focus, defaultFocus }: { habit: Habit; focus: Record
         </div>
         <div className="row" style={{ gap: 2 }}>
           {editing ? (
-            <button className="btn sm primary" onClick={saveEdit}>Save</button>
+            <button className="btn sm primary" onClick={saveEdit}>Done</button>
           ) : (
             <button className="btn ghost sm" onClick={() => setEditing(true)}>Edit</button>
           )}

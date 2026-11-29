@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useDraft } from '../lib/draft';
 import { timerElapsedMs, useData } from '../store/data';
 import { Modal, PageHead, Tabs } from '../components/ui';
 import { addDays, dayKey, formatClock, formatDay, formatDuration, formatTime, toLocalInput } from '../lib/date';
@@ -171,10 +172,22 @@ export default function Focus() {
 
 function SessionEditor({ session, day, onClose }: { session: FocusSession | null; day: string; onClose: () => void }) {
   const { addSession, updateSession } = useData.getState();
-  const [start, setStart] = useState(session ? toLocalInput(session.start) : `${day}T09:00`);
-  const [minutes, setMinutes] = useState(session ? String(Math.round(session.durationSec / 60)) : '30');
-  const [label, setLabel] = useState(session?.label ?? '');
+  // a new session is kept as a draft; changes to an existing one are saved as you type
+  const [draft, setDraft, clearDraft] = useDraft(`session:new:${day}`, { start: `${day}T09:00`, minutes: '30', label: '' });
+  const [local, setLocal] = useState({ start: session ? toLocalInput(session.start) : '', minutes: session ? String(Math.round(session.durationSec / 60)) : '', label: session?.label ?? '' });
+  const { start, minutes, label } = session ? local : draft;
   const [err, setErr] = useState('');
+  const change = (p: Partial<typeof local>) => {
+    if (!session) return setDraft(p);
+    const n = { ...local, ...p };
+    setLocal(n);
+    const m = Number(n.minutes);
+    const d = new Date(n.start);
+    if (m > 0 && !isNaN(d.getTime())) { updateSession(session.id, { start: d.toISOString(), date: dayKey(d), durationSec: Math.round(m * 60), label: n.label.trim() || undefined }); setErr(''); }
+  };
+  const setStart = (start: string) => change({ start });
+  const setMinutes = (minutes: string) => change({ minutes });
+  const setLabel = (label: string) => change({ label });
 
   const save = () => {
     const m = Number(minutes);
@@ -182,7 +195,7 @@ function SessionEditor({ session, day, onClose }: { session: FocusSession | null
     if (!(m > 0) || isNaN(d.getTime())) return setErr('Please enter a valid start time and duration.');
     const p = { start: d.toISOString(), date: dayKey(d), durationSec: Math.round(m * 60), label: label.trim() || undefined };
     if (session) updateSession(session.id, p);
-    else addSession({ ...p, mode: 'manual' });
+    else { addSession({ ...p, mode: 'manual' }); clearDraft(); }
     onClose();
   };
 
@@ -190,7 +203,9 @@ function SessionEditor({ session, day, onClose }: { session: FocusSession | null
     <Modal
       title={session ? 'Edit session' : 'Add session'}
       onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>Save</button></>}
+      footer={session
+        ? <><span className="small muted autosave-note" style={{ marginRight: 'auto' }}>Changes are saved as you type</span><button className="btn primary" onClick={onClose}>Done</button></>
+        : <><button className="btn" onClick={() => { clearDraft(); onClose(); }}>Discard</button><button className="btn primary" onClick={save}>Add session</button></>}
     >
       <div className="field">
         <label className="label">Start time</label>

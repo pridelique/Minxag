@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { useDraft } from '../lib/draft';
 import { useData } from '../store/data';
 import { balance, earnings } from '../store/selectors';
 import { CoinIcon, PageHead } from '../components/ui';
@@ -20,8 +21,10 @@ export default function Rewards() {
   const settings = useData((s) => s.rewardSettings);
   const { addReward, deleteReward, redeem, setRewardSettings, updateReward } = useData.getState();
   const { earned, balance: coins, redemptions } = useBalance();
-  const [name, setName] = useState('');
-  const [price, setPrice] = useState('10');
+  const [draft, setDraft, clearDraft] = useDraft('reward:add', { name: '', price: '10' });
+  const { name, price } = draft;
+  const setName = (name: string) => setDraft({ name });
+  const setPrice = (price: string) => setDraft({ price });
   const [editId, setEditId] = useState<string | null>(null);
 
   const submit = (e: FormEvent) => {
@@ -29,7 +32,7 @@ export default function Rewards() {
     const p = Math.round(Number(price));
     if (!name.trim() || !(p > 0)) return;
     addReward(name.trim(), p);
-    setName('');
+    clearDraft();
   };
 
   const history = [
@@ -70,8 +73,8 @@ export default function Rewards() {
               <div key={r.id} className="list-item">
                 {editId === r.id ? (
                   <>
-                    <input className="input grow" defaultValue={r.name} onBlur={(e) => e.target.value.trim() && updateReward(r.id, { name: e.target.value.trim() })} />
-                    <input className="input" type="number" min={1} style={{ width: 80 }} defaultValue={r.price} onBlur={(e) => Number(e.target.value) > 0 && updateReward(r.id, { price: Math.round(Number(e.target.value)) })} />
+                    <input className="input grow" defaultValue={r.name} onChange={(e) => e.target.value.trim() && updateReward(r.id, { name: e.target.value.trim() })} />
+                    <input className="input" type="number" min={1} style={{ width: 80 }} defaultValue={r.price} onChange={(e) => Number(e.target.value) > 0 && updateReward(r.id, { price: Math.round(Number(e.target.value)) })} />
                     <button className="btn sm" onClick={() => setEditId(null)}>Done</button>
                   </>
                 ) : (

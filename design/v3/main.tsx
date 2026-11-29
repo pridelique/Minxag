@@ -12,6 +12,7 @@ import { installPageLoaders } from './pageLoaders.js';
 import LookSettings from './LookSettings';
 import V3CoinIcon from './CoinIcon';
 import { installChatBot } from './ChatBot';
+import { installSaveBadge } from './SaveBadge';
 import { Slots } from '../../src/v3/slots';
 
 document.documentElement.classList.add('v3');
@@ -23,6 +24,7 @@ installPageLoaders();
 Slots.settingsExtra = LookSettings;
 Slots.coinIcon = V3CoinIcon;
 installChatBot();
+installSaveBadge();
 
 
 createRoot(document.getElementById('root')!).render(
