@@ -747,3 +747,24 @@ h2, h3, .label, .stat .label, .nav-link, .card-title h2, .cal-head, .mini-cal .h
 /* form controls take the app's fonts too (browsers give them their own), so the spacing above fits them */
 input, textarea, select, button { font-family: inherit; word-spacing: inherit; }
 .chat-suggest { font-size: 14px; font-weight: 500; line-height: 1.35; }
+
+/* ---------- To-do "..." menu: time of day, category, calendar and delete in one place ---------- */
+.row-menu-btn { flex-shrink: 0; margin-left: auto; width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--ink-2); fill: currentColor; cursor: var(--cur-hover, pointer); transition: background .15s ease, border-color .15s ease, color .15s ease; }
+.row-menu-btn:hover, .row-menu-btn.open { background: var(--rose-soft); border-color: var(--line); color: var(--ink); }
+.row-menu-btn:focus-visible { outline: 2px solid var(--pink-ink); outline-offset: 2px; }
+.row-menu { position: fixed; z-index: 1000; width: min(268px, calc(100vw - 16px)); padding: 12px; border-radius: var(--r-md); background: var(--white); border: var(--b); box-shadow: var(--lift), 0 18px 34px -18px rgba(62, 38, 32, .45); color: var(--ink); font-family: var(--font-ui); word-spacing: -.38em; animation: row-menu-in .16s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes row-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .row-menu { animation: none; } }
+.row-menu-label { font-size: 12px; color: var(--ink-2); margin: 0 2px 6px; }
+.row-menu-label:not(:first-child) { margin-top: 10px; }
+.row-menu-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.row-menu-pills .tab { padding: 3px 10px; font-size: 13px; border: 1px solid var(--line-soft); }
+.row-menu-pills .tab.active { border-color: var(--line); }
+.row-menu-sep { height: 0; border-top: 1px dashed var(--line-soft); margin: 12px 0 6px; }
+.row-menu-item { display: block; width: 100%; text-align: left; padding: 7px 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink); font-size: 14px; cursor: var(--cur-hover, pointer); }
+.row-menu-item:hover, .row-menu-item:focus-visible { background: var(--rose-soft); outline: none; }
+.row-menu-item.danger { color: var(--danger); }
+/* rows with a tick box put their labels under the text, so the button sits at the end of that line */
+.list-item:has(> .check:first-child) > .row-menu-btn { margin-top: -2px; }
+/* renaming a to-do: the name becomes a small field in the same place */
+.list-item > .input.todo-rename { height: 34px; padding: 0 10px; font-size: inherit; }

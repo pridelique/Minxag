@@ -1,27 +1,28 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useData } from '../store/data';
 import { CategorySelect, Check, PageHead, SlotSelect } from '../components/ui';
+import { TodoMenu } from '../components/RowMenu';
 import { addDays, dayKey, formatDay } from '../lib/date';
 import { CATEGORIES, SLOTS, categoryLabel, type Category, type Slot, type Todo } from '../store/types';
 
 export function TodoRow({ t, compact }: { t: Todo; compact?: boolean }) {
-  const { setTodoDone, deleteTodo, todoToCalendar, updateTodo } = useData.getState();
+  const { setTodoDone, updateTodo } = useData.getState();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(t.title);
+  const save = () => { const v = draft.trim(); if (v && v !== t.title) updateTodo(t.id, { title: v }); setEditing(false); };
   return (
     <div className="list-item">
       <Check on={t.done} onChange={(v) => setTodoDone(t.id, v)} />
-      <span className={t.done ? 'grow done-text' : 'grow'}>{t.title}</span>
+      {editing ? (
+        <input className="input grow todo-rename" value={draft} autoFocus aria-label="New name" onChange={(e) => setDraft(e.target.value)} onBlur={save}
+          onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { setDraft(t.title); setEditing(false); } }} onFocus={(e) => e.target.select()} />
+      ) : (
+        <span className={t.done ? 'grow done-text' : 'grow'} onDoubleClick={() => { if (!compact) { setDraft(t.title); setEditing(true); } }}>{t.title}</span>
+      )}
       {t.category === 'very-important' ? <span className="chip strong">Very important</span> : <span className="chip">{categoryLabel(t.category)}</span>}
       {!compact && t.source === 'carried' && <span className="chip">From yesterday</span>}
       {!compact && t.eventId && <span className="chip">In calendar</span>}
-      {!compact && (
-        <div className="actions">
-          <select className="select" style={{ height: 28, width: 100, fontSize: 12 }} value={t.slot} onChange={(e) => updateTodo(t.id, { slot: e.target.value as Slot })} aria-label="Time of day">
-            {SLOTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
-          {!t.eventId && <button className="btn ghost sm" onClick={() => todoToCalendar(t.id)}>Add to calendar</button>}
-          <button className="btn ghost sm danger" onClick={() => deleteTodo(t.id)}>Delete</button>
-        </div>
-      )}
+      {!compact && <TodoMenu t={t} onRename={() => { setDraft(t.title); setEditing(true); }} />}
     </div>
   );
 }
