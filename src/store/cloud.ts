@@ -44,7 +44,8 @@ export const TABLES: Table[] = [
 ];
 const missing = new Set<string>(); // optional tables that are not in the database (yet)
 const isMissing = (e: { code?: string; message?: string }) =>
-  e.code === '42P01' || e.code === 'PGRST205' || /does not exist|could not find the table/i.test(e.message ?? '');
+  // only a table that is really not there (a missing column or any other error must not count)
+  e.code === '42P01' || e.code === 'PGRST205' || /could not find the table/i.test(e.message ?? '');
 // Everything that is not a list (Focus timer, focus goal, Rewards settings, Settings page look) goes in one row
 const SETTINGS = 'user_settings';
 

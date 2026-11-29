@@ -1,14 +1,33 @@
-// minxag-ai: a small proxy between the minxag web app and Google Gemini (free tier).
-// The Gemini key stays here as a Supabase secret (GEMINI_API_KEY); only signed-in
-// minxag users can call it. Actions:
+// minxag-ai: a small proxy between the minxag web app and Groq (free tier).
+// The Groq key stays here as a Supabase secret (GROQ_API_KEY); only signed-in minxag users
+// can call it. The app sends Gemini-style messages; they are translated to Groq's
+// OpenAI-style chat format and back.
 //   { action: 'generate', contents, system?, tools?, json? }  -> { content }
-//   { action: 'embed', texts: string[], kind: 'document' | 'query' } -> { vectors }
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const KEY = Deno.env.get('GEMINI_API_KEY') ?? '';
-const MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-2.5-flash';
-const EMBED_MODEL = Deno.env.get('GEMINI_EMBED_MODEL') ?? 'gemini-embedding-001';
-const API = 'https://generativelanguage.googleapis.com/v1beta/models';
+// Keep only the key itself (it starts with "gsk_"), in case extra text was pasted with it
+const RAW_KEY = Deno.env.get('GROQ_API_KEY') ?? '';
+const KEY = RAW_KEY.match(/gsk_[0-9A-Za-z]+/)?.[0] ?? RAW_KEY.replace(/[^A-Za-z0-9_-]/g, '');
+// Models: GROQ_MODEL (optional) is tried first. Otherwise, and whenever a model is retired or
+// busy, the function asks Groq which models this key can use and picks the best chat model.
+const WANTED = Deno.env.get('GROQ_MODEL') ?? '';
+let models: string[] | null = null; // the key's chat models, best first (cached)
+let working: string | null = null; // the last model that answered
+
+// best first: big general models, then smaller ones; never speech, guard or embedding models
+const RANK = [/gpt-oss-120b/, /llama-3\.3-70b/, /llama-4.*maverick/, /qwen.*(32b|235b)/, /kimi/, /llama-4.*scout/, /70b/, /gpt-oss/, /qwen/, /llama/, /gemma|mistral|deepseek/];
+async function chatModels(): Promise<string[]> {
+  if (models) return models;
+  const r = await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(10_000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j?.error?.message ?? `Groq error ${r.status}`), { status: r.status });
+  const ids = (j.data ?? []).filter((m: { id: string; active?: boolean }) => m.active !== false).map((m: { id: string }) => m.id)
+    .filter((id: string) => !/whisper|tts|guard|embed|playai|orpheus|distil|compound|prompt/i.test(id));
+  const score = (id: string) => { const i = RANK.findIndex((re) => re.test(id)); return i < 0 ? RANK.length : i; };
+  models = ids.sort((a: string, b: string) => score(a) - score(b));
+  console.log('Groq chat models:', models.join(', '));
+  return models;
+}
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -18,17 +37,117 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-async function gemini(path: string, body: unknown) {
-  const r = await fetch(`${API}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(body) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j?.error?.message ?? `Gemini error ${r.status}`), { status: r.status });
-  return j;
+type GPart = { text?: string; functionCall?: { name: string; args?: unknown; id?: string }; functionResponse?: { name: string; response: unknown } };
+type GContent = { role: string; parts: GPart[] };
+
+// Gemini-style messages -> OpenAI-style messages
+function toOpenAI(contents: GContent[], system?: string) {
+  const msgs: Record<string, unknown>[] = [];
+  if (system) msgs.push({ role: 'system', content: system });
+  let pending: string[] = []; // ids of tool calls waiting for their results, in order
+  let n = 0;
+  for (const c of contents) {
+    const texts = c.parts.filter((p) => p.text).map((p) => p.text).join('\n');
+    if (c.role === 'model') {
+      const calls = c.parts.filter((p) => p.functionCall).map((p) => {
+        const id = p.functionCall!.id ?? `call_${n++}`;
+        return { id, type: 'function', function: { name: p.functionCall!.name, arguments: JSON.stringify(p.functionCall!.args ?? {}) } };
+      });
+      pending = calls.map((x) => x.id);
+      msgs.push({ role: 'assistant', content: texts || (calls.length ? null : ''), ...(calls.length ? { tool_calls: calls } : {}) });
+    } else {
+      for (const p of c.parts) {
+        if (p.functionResponse) msgs.push({ role: 'tool', tool_call_id: pending.shift() ?? `call_${n++}`, content: JSON.stringify(p.functionResponse.response ?? {}) });
+      }
+      if (texts) msgs.push({ role: 'user', content: texts });
+    }
+  }
+  return msgs;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const busy = (status: number) => status === 429 || status === 498 || status === 500 || status === 502 || status === 503;
+const retired = (msg: string) => /decommissioned|does not exist|not found|no longer supported|do not have access/i.test(msg);
+// worth trying another model: busy, retired, or this model cannot do tools / JSON
+const tryNext = (r: { status: number; msg: string }) => busy(r.status) || retired(r.msg) || /tool|function call|not supported|response_format|json_object/i.test(r.msg);
+
+async function chat(model: string, payload: Record<string, unknown>) {
+  let last = { ok: false, status: 0, j: {} as any, msg: '' };
+  for (const wait of [0, 1500]) {
+    if (wait) await sleep(wait);
+    let r: Response;
+    try {
+      r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` },
+        body: JSON.stringify({ model, ...payload }),
+        signal: AbortSignal.timeout(30_000),
+      });
+    } catch (e) {
+      last = { ok: false, status: 504, j: {}, msg: (e as Error).name === 'TimeoutError' ? 'The AI took too long to answer.' : `Could not reach Groq: ${(e as Error).message}` };
+      continue;
+    }
+    const j = await r.json().catch(() => ({}));
+    last = { ok: r.ok, status: r.status, j, msg: (j?.error?.message ?? `Groq error ${r.status}`) as string };
+    console.log(`Groq ${r.status} ${model}`);
+    if (r.ok || !busy(r.status)) return last;
+  }
+  return last;
+}
+
+async function generate(body: Record<string, unknown>) {
+  const contents = (Array.isArray(body.contents) ? body.contents : []) as GContent[];
+  const tools = Array.isArray(body.tools) && body.tools.length
+    ? (body.tools as { name: string; description: string; parameters?: unknown }[]).map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters ?? { type: 'object', properties: {} } } }))
+    : undefined;
+  const payload = {
+    messages: toOpenAI(contents.slice(-40), typeof body.system === 'string' ? body.system : undefined),
+    temperature: 0.6,
+    max_tokens: 2048,
+    ...(tools ? { tools, tool_choice: 'auto' } : {}),
+    ...(body.json ? { response_format: { type: 'json_object' } } : {}),
+  };
+  // try the model that worked last time (or GROQ_MODEL), then the key's other chat models, best first
+  const first = working ?? (WANTED || null);
+  const tried: string[] = [];
+  let res = first ? await chat(first, payload) : null;
+  if (first) tried.push(first);
+  if (!res || (!res.ok && tryNext(res))) {
+    for (const m of (await chatModels()).filter((x) => !tried.includes(x)).slice(0, 4)) {
+      tried.push(m);
+      res = await chat(m, payload);
+      if (res.ok || !tryNext(res)) break;
+    }
+  }
+  if (!res) throw Object.assign(new Error('This Groq key has no chat models available.'), { status: 502 });
+  if (res.ok) working = tried[tried.length - 1];
+  if (!res.ok) {
+    const msg = res.status === 401 ? 'Groq did not accept the key. Copy it again from console.groq.com and replace GROQ_API_KEY in Supabase.'
+      : res.status === 429 ? 'The free AI limit was reached for now. Try again in a minute.'
+      : res.msg;
+    throw Object.assign(new Error(msg), { status: res.status });
+  }
+  const m = res.j?.choices?.[0]?.message ?? {};
+  const parts: GPart[] = [];
+  if (m.content) parts.push({ text: String(m.content).replace(/<think>[\s\S]*?<\/think>/g, '').trim() });
+  for (const tc of m.tool_calls ?? []) {
+    let args: unknown = {};
+    try { args = JSON.parse(tc.function?.arguments || '{}'); } catch { /* keep empty */ }
+    parts.push({ functionCall: { name: tc.function?.name, args, id: tc.id } });
+  }
+  return { role: 'model', parts };
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
-  if (!KEY) return reply({ error: 'GEMINI_API_KEY is not set in the Edge Function secrets.' }, 500);
+  if (!KEY) {
+    // say which secrets the function can see (names only, never values) to help find a typo
+    const names = Object.keys(Deno.env.toObject()).filter((k) => !k.startsWith('SUPABASE_') && !k.startsWith('DENO_') && /^[A-Z0-9_]+$/.test(k) && /KEY|GROQ|GEMINI|MODEL/.test(k));
+    return reply({ error: RAW_KEY
+      ? 'GROQ_API_KEY is set but holds no key (a Groq key starts with "gsk_"). Paste the key again.'
+      : `GROQ_API_KEY is not set in the Edge Function secrets. Secrets this function can see: ${names.join(', ') || 'none'}.` }, 500);
+  }
 
   // Only real signed-in users (not the public anon key)
   const auth = req.headers.get('Authorization') ?? '';
@@ -40,29 +159,10 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return reply({ error: 'The request was not valid JSON.' }, 400); }
 
   try {
-    if (body.action === 'generate') {
-      const contents = Array.isArray(body.contents) ? body.contents.slice(-40) : [];
-      const tools = Array.isArray(body.tools) && body.tools.length ? [{ functionDeclarations: body.tools }] : undefined;
-      const j = await gemini(`${MODEL}:generateContent`, {
-        contents,
-        ...(typeof body.system === 'string' ? { systemInstruction: { parts: [{ text: body.system }] } } : {}),
-        ...(tools ? { tools } : {}),
-        generationConfig: { temperature: 0.6, maxOutputTokens: 2048, ...(body.json ? { responseMimeType: 'application/json' } : {}) },
-      });
-      return reply({ content: j?.candidates?.[0]?.content ?? { role: 'model', parts: [] } });
-    }
-    if (body.action === 'embed') {
-      const texts = (Array.isArray(body.texts) ? body.texts : []).slice(0, 100).map((t) => String(t).slice(0, 8000));
-      if (!texts.length) return reply({ vectors: [] });
-      const taskType = body.kind === 'query' ? 'RETRIEVAL_QUERY' : 'RETRIEVAL_DOCUMENT';
-      const j = await gemini(`${EMBED_MODEL}:batchEmbedContents`, {
-        requests: texts.map((text) => ({ model: `models/${EMBED_MODEL}`, content: { parts: [{ text }] }, taskType, outputDimensionality: 768 })),
-      });
-      return reply({ vectors: (j.embeddings ?? []).map((e: { values: number[] }) => e.values) });
-    }
+    if (body.action === 'generate') return reply({ content: await generate(body) });
     return reply({ error: 'Unknown action.' }, 400);
   } catch (e) {
-    const status = (e as { status?: number }).status;
-    return reply({ error: (e as Error).message }, status === 429 ? 429 : 502);
+    const status = (e as { status?: number }).status ?? 502;
+    return reply({ error: (e as Error).message }, status === 429 || status === 503 ? status : 502);
   }
 });

@@ -1,7 +1,7 @@
-// AI for minxag: Google Gemini (free tier), reached only through the Supabase Edge Function
+// AI for minxag: Groq (free tier), reached only through the Supabase Edge Function
 // "minxag-ai" (supabase/functions/minxag-ai), which keeps the API key on the server and
-// only answers signed-in users. Used by the chat assistant, the project planner,
-// the weekly review and "Ask my notes".
+// only answers signed-in users. Used by the chat assistant, the project planner and the weekly
+// review. Messages use a Gemini-style shape; the function translates them for Groq.
 import { supabase } from './supabase';
 import { addDays, dayKey, formatDay } from './date';
 import { averageFocusMinutes, dayLoad } from './planner';
@@ -12,11 +12,13 @@ export type Part = { text?: string; functionCall?: { name: string; args?: Record
 export type Content = { role: 'user' | 'model'; parts: Part[] };
 export interface ToolDecl { name: string; description: string; parameters?: Record<string, unknown> }
 
-const NOT_READY = 'The AI is not connected yet. Deploy the "minxag-ai" Edge Function and add your Gemini key in Supabase (see supabase/AI-SETUP.md).';
+const NOT_READY = 'The AI is not connected yet. Deploy the "minxag-ai" Edge Function and add your Groq key in Supabase (see supabase/AI-SETUP.md).';
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   if (!supabase) throw new Error('The AI needs a signed-in account (Supabase is not configured).');
-  const { data, error } = await supabase.functions.invoke('minxag-ai', { body });
+  // give up after 90 seconds so the app never waits forever
+  const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The AI took too long to answer. Please try again.')), 90_000));
+  const { data, error } = await Promise.race([supabase.functions.invoke('minxag-ai', { body }), timeout]);
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
     if (status === 404 || /failed to send|not found/i.test(error.message)) throw new Error(NOT_READY);
@@ -41,12 +43,6 @@ async function askJSON<T>(system: string, prompt: string): Promise<T> {
   const c = await generate([{ role: 'user', parts: [{ text: prompt }] }], { system, json: true });
   const t = textOf(c).replace(/^```(json)?|```$/g, '').trim();
   try { return JSON.parse(t) as T; } catch { throw new Error('The AI gave an answer that could not be read. Please try again.'); }
-}
-
-/** Embeddings for search (768 numbers per text). */
-export async function embed(texts: string[], kind: 'document' | 'query'): Promise<number[][]> {
-  const r = await call<{ vectors: number[][] }>({ action: 'embed', texts, kind });
-  return r.vectors;
 }
 
 // ---------- Project planner ----------

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>minxag ver.3 — Thai fonts</title>
+<link rel="icon" type="image/svg+xml" href="/v3/logo-tile.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Itim&family=Sriracha&family=Kodchasan:wght@400;600&family=Niramit:wght@400;600&family=Charm:wght@400;700&family=Mali:ital,wght@0,300;0,400;0,600;1,400&family=KoHo:ital,wght@0,300;0,500;1,400&family=Playpen+Sans+Thai:wght@400;600&family=Krub:wght@400;600&family=Thasadith:ital,wght@0,400;0,700;1,400&family=Charmonman&family=K2D:wght@300;400&display=swap" rel="stylesheet" />
+<style>
+  @font-face { font-family: 'Minx Brand'; src: url('/v3/fonts/Rascal.ttf') format('truetype'); font-display: swap; }
+  @font-face { font-family: 'Minx Sub'; src: url('/v3/fonts/CutieQueues.ttf') format('truetype'); font-display: swap; }
+  @font-face { font-family: 'Minx Body'; src: url('/v3/fonts/PeonyCharming.ttf') format('truetype'); font-display: swap; }
+  :root { --ink: #3E2620; --ink-2: #6B4A40; --line: rgba(62,38,32,.42); --paper: #FBF3E4; --white: #FFFDF8; --rose: #E8A3B8; --rose-soft: #F6D9E1; --pink: #D94A86; --chartreuse-soft: #EEF0C6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font-family: 'Minx Body', sans-serif; font-size: 16px;
+    background: linear-gradient(90deg, rgba(232,163,184,.4) 50%, transparent 0) 0 0/32px 32px, linear-gradient(rgba(232,163,184,.4) 50%, transparent 0) 0 0/32px 32px, #F9EDEF; }
+  main { max-width: 1160px; margin: 0 auto; padding: 36px 20px 80px; }
+  h1.title { font-family: 'Minx Brand', cursive; font-weight: 400; font-size: 54px; margin: 0; }
+  .lead { color: var(--ink-2); margin: 8px 0 22px; max-width: 70ch; line-height: 1.5; -webkit-text-stroke: .5px currentColor; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .tile { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--white); overflow: hidden; box-shadow: 0 10px 22px -16px rgba(62,38,32,.5); }
+  .tile.now { outline: 3px solid var(--pink); outline-offset: 2px; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 16px; background: var(--rose-soft); border-bottom: 1px dashed var(--line); }
+  .tile:nth-child(3n+2) .head { background: var(--chartreuse-soft); } .tile:nth-child(3n) .head { background: #F8EDC6; }
+  .head b { font-family: 'Minx Sub', cursive; font-weight: 400; font-size: 26px; -webkit-text-stroke: .8px currentColor; }
+  .head span { font-size: 13px; color: var(--ink-2); -webkit-text-stroke: .3px currentColor; }
+  /* each sample uses the app's own fonts for English and the candidate for Thai, with the app's thin outline */
+  .title2 { font-family: 'Minx Brand', cursive; font-weight: 400; font-size: 40px; margin: 40px 0 0; }
+  .tile .big, .tile .sub, .tile .body, .tile .small, .tile .row, .tile .bubble, .tile .nav, .tile .chip { font-weight: var(--w, 400); font-style: var(--it, normal); }
+  .sample { padding: 14px 16px 16px; display: grid; gap: 10px; -webkit-text-stroke: .55px currentColor; paint-order: stroke fill; }
+  .big { font-family: 'Minx Brand', var(--thai); font-size: 40px; line-height: 1.15; -webkit-text-stroke: 0; }
+  .sub { font-family: 'Minx Sub', var(--thai); font-size: 24px; line-height: 1.2; -webkit-text-stroke: .7px currentColor; }
+  .body { font-family: 'Minx Body', var(--thai); font-size: 16px; line-height: 1.6; }
+  .small { font-family: 'Minx Body', var(--thai); font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  .row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed rgba(62,38,32,.18); font-family: 'Minx Body', var(--thai); }
+  .tick { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ink); flex-shrink: 0; }
+  .chip { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--chartreuse-soft); border: 1px solid var(--line); font-family: var(--thai); -webkit-text-stroke: .2px currentColor; }
+  .bubble { justify-self: end; max-width: 85%; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: var(--rose-soft); border: 1px solid var(--line); font-family: 'Minx Body', var(--thai); line-height: 1.5; }
+  .nav { justify-self: start; padding: 4px 14px 2px; border-radius: 999px; background: var(--ink); color: var(--paper); font-family: 'Minx Sub', var(--thai); font-size: 22px; -webkit-text-stroke: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="title">Thai fonts</h1>
+  <p class="lead">Thai text in the app, written in each candidate font next to the app's own English fonts, at the sizes the app uses: a page title, a subheading, body text, small text, a to-do row, a chat message and a menu item. The one with the pink outline is the current one (Mali). All are free on Google Fonts.</p>
+  <div class="grid" id="grid"></div>
+  <h2 class="title2">More like 1 and 5</h2>
+  <p class="lead">Round two: fonts and styles close to Mali (round, friendly) and KoHo (light, slanted pen).</p>
+  <div class="grid" id="more"></div>
+</main>
+<script>
+const FONTS = [
+  { name: 'Mali', note: 'current · round handwriting, very easy to read', family: 'Mali', now: true },
+  { name: 'Itim', note: 'soft rounded hand, calm and tidy', family: 'Itim' },
+  { name: 'Sriracha', note: 'felt-tip marker, the most casual', family: 'Sriracha' },
+  { name: 'Kodchasan', note: 'neat semi-handwriting, a bit formal', family: 'Kodchasan' },
+  { name: 'KoHo', note: 'light pen hand, slanted and airy', family: 'KoHo' },
+  { name: 'Niramit', note: 'clean pen hand, close to print', family: 'Niramit' },
+  { name: 'Charm', note: 'brush calligraphy, pretty but harder to read', family: 'Charm' },
+];
+// Round two: close to Mali (1) and KoHo (5)
+const MORE = [
+  { name: 'Playpen Sans Thai', note: 'like Mali: friendly felt-pen hand, very clear', family: 'Playpen Sans Thai' },
+  { name: 'Mali Light', note: 'Mali in its thin weight, softer and lighter', family: 'Mali', weight: 300 },
+  { name: 'Mali Italic', note: 'Mali leaning like quick handwriting', family: 'Mali', italic: true },
+  { name: 'KoHo Medium', note: 'KoHo a little bolder, easier at small sizes', family: 'KoHo', weight: 500 },
+  { name: 'KoHo Italic', note: 'KoHo leaning more, like fast pen notes', family: 'KoHo', italic: true },
+  { name: 'Krub', note: 'between Mali and KoHo: soft, rounded, light pen', family: 'Krub' },
+  { name: 'Thasadith', note: 'airy pen hand like KoHo, upright', family: 'Thasadith' },
+  { name: 'Thasadith Italic', note: 'Thasadith slanted, the most KoHo-like', family: 'Thasadith', italic: true },
+  { name: 'K2D Light', note: 'thin rounded hand, clean and modern', family: 'K2D', weight: 300 },
+  { name: 'Charmonman', note: 'flowing pen, more decorative than KoHo', family: 'Charmonman' },
+];
+const tile = (f, i) => `
+  <div class="tile${f.now ? ' now' : ''}" style="--thai: '${f.family}', sans-serif;${f.weight ? `--w:${f.weight};` : ''}${f.italic ? '--it:italic;' : ''}">
+    <div class="head"><b>${i + 1}. ${f.name}</b><span>${f.note}</span></div>
+    <div class="sample">
+      <div class="big">สัปดาห์นี้ Weekly</div>
+      <div class="sub">เป้าหมายวันนี้ · Today's goal</div>
+      <div class="body">อ่านหนังสือสอบเคมี 2 ชั่วโมง แล้วไปเยี่ยมแพรตอนเย็น อย่าลืมซื้อดอกไม้ด้วยนะ</div>
+      <div class="small">ข้อความเล็ก ๆ: บันทึกลงบัญชีแล้ว · All changes are saved</div>
+      <div class="row"><span class="tick"></span><span style="flex:1">ส่งรายงานแล็บให้อาจารย์ก่อนเที่ยง</span><span class="chip">สำคัญมาก</span></div>
+      <div class="bubble">เพิ่ม to-do "ไปเยี่ยมแพร" พรุ่งนี้เช้าให้แล้วนะ ✿</div>
+      <div class="nav">แดชบอร์ด · โฟกัส</div>
+    </div>
+  </div>`;
+document.getElementById('grid').innerHTML = FONTS.map(tile).join('');
+document.getElementById('more').innerHTML = MORE.map((f, i) => tile(f, i + FONTS.length)).join('');
+</script>
+</body>
+</html>

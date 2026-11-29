@@ -30,7 +30,8 @@ const queue = new Map<string, Promise<void>>(); // one save at a time per accoun
 let tablesReady: boolean | null = null; // null = not checked yet
 
 const missingTable = (e: { code?: string; message?: string }) =>
-  e.code === '42P01' || e.code === 'PGRST205' || /does not exist|could not find the table/i.test(e.message ?? '');
+  // only a table that is really not there (a missing column or any other error must not count)
+  e.code === '42P01' || e.code === 'PGRST205' || /could not find the table/i.test(e.message ?? '');
 
 async function saveNow(name: string, value: string) {
   const userId = userOf(name);
@@ -43,7 +44,8 @@ async function saveNow(name: string, value: string) {
         await saveToTables(userId, { ...initialData(), ...parsed.state });
         tablesReady = true;
       } catch (e) {
-        if (!missingTable(e as { code?: string })) throw e;
+        // once the page tables have worked, never quietly switch to the old single row
+        if (!missingTable(e as { code?: string }) || tablesReady === true) throw e;
         tablesReady = false;
       }
     }
