@@ -27,8 +27,17 @@ function SaveBadge() {
   const text = status === 'offline' ? 'Offline · your changes are kept and will be saved when you are back online'
     : status === 'error' ? 'Not saved yet · trying again on its own'
     : show === 'saving' ? 'Saving…' : 'Saved';
+  if (status === 'error') {
+    // click to see why (the reason the database gave)
+    return (
+      <details className="save-badge warn" role="status" aria-live="polite">
+        <summary><span className="save-dot" aria-hidden="true" />{text}</summary>
+        <div className="save-why">Reason: {message ?? 'unknown'}<br />Your changes are kept on this device.</div>
+      </details>
+    );
+  }
   return (
-    <div className={'save-badge' + (problem ? ' warn' : '') + (show === 'saved' && !problem ? ' ok' : '')} role="status" aria-live="polite" title={status === 'error' ? message ?? undefined : undefined}>
+    <div className={'save-badge' + (problem ? ' warn' : '') + (show === 'saved' && !problem ? ' ok' : '')} role="status" aria-live="polite">
       <span className="save-dot" aria-hidden="true" />{text}
     </div>
   );

@@ -777,3 +777,14 @@ input, textarea, select, button { font-family: inherit; word-spacing: inherit; }
 .save-badge.warn .save-dot { background: var(--danger); }
 @keyframes save-pulse { to { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .save-badge, .save-badge .save-dot { animation: none; } }
+
+/* Rewards: name, price and "..." on one line, Redeem always on the line below */
+.reward-row > .row-menu-btn { margin-left: 0; }
+.reward-row > .reward-redeem { flex: 0 0 100%; display: flex; }
+.row-menu:not(:has(.row-menu-pills)) { width: 180px; padding: 6px; }
+
+/* save badge with a problem: click it to see the reason */
+details.save-badge { display: block; border-radius: 16px; cursor: var(--cur-hover, pointer); }
+details.save-badge > summary { display: flex; align-items: center; gap: 8px; list-style: none; }
+details.save-badge > summary::-webkit-details-marker { display: none; }
+.save-why { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(168, 38, 46, .35); color: var(--ink); font-size: 12px; overflow-wrap: anywhere; word-spacing: normal; }

@@ -4,7 +4,7 @@ import { get, set, del } from 'idb-keyval';
 import { uid } from '../lib/util';
 import { supabase } from '../lib/supabase';
 import { deleteFromTables, loadFromTables, saveToTables } from './cloud';
-import { dayKey } from '../lib/date';
+import { dayOf } from '../lib/date';
 import { deleteImage } from '../lib/images';
 import type {
   BlockWidth, Category, CalendarEvent, Countdown, FocusSession, Habit, Letter, Note,
@@ -89,6 +89,11 @@ async function saveNow(name: string) {
     const msg = (e as { message?: string }).message ?? String(e);
     console.warn('[minxag] Could not save to Supabase:', msg, e);
     useSync.setState({ status: navigator.onLine ? 'error' : 'offline', message: msg });
+    // an expired sign-in (common after a few hours, or after the computer slept): renew it before trying again
+    const code = String((e as { code?: string }).code ?? '');
+    if (/jwt|token|expired|not authenticated|row-level security|permission denied/i.test(msg) || code === 'PGRST301' || code === '42501') {
+      try { await supabase.auth.refreshSession(); } catch { /* the retry will report it again */ }
+    }
     retryLater(name);
   }
 }
@@ -216,6 +221,7 @@ if (supabase && typeof window !== 'undefined') {
   // closing the tab while a change is still on its way: ask first (the change is kept on this device either way)
   window.addEventListener('beforeunload', (e) => {
     const n = current();
+    if ((window as { __minxagReloading?: boolean }).__minxagReloading) return; // the app reloading itself (see the end of this file)
     if (n && (timers.has(n) || useSync.getState().status === 'saving')) { flush(n); e.preventDefault(); e.returnValue = ''; }
   });
 }
@@ -361,7 +367,7 @@ export const useData = create<DataState>()(
         let session: FocusSession | null = null;
         if (save && sec >= 1) {
           session = {
-            id: uid(), date: dayKey(new Date(t.sessionStart)), start: t.sessionStart,
+            id: uid(), date: dayOf(t.sessionStart), start: t.sessionStart,
             durationSec: sec, mode: t.mode, label: t.label || undefined,
           };
         }
@@ -632,6 +638,12 @@ export async function loadUserData(userId: string) {
   const name = `minxag-data:${userId}`;
   useData.persist.setOptions({ name });
   await useData.persist.rehydrate();
+  // The day now starts at 4 a.m.: focus sessions recorded before that change between midnight and
+  // 4 a.m. move to the day before (the change is saved to the account like any other edit)
+  const sessions = useData.getState().sessions;
+  if (sessions.some((s) => s.start && s.date !== dayOf(s.start))) {
+    useData.setState({ sessions: sessions.map((s) => (s.start && s.date !== dayOf(s.start) ? { ...s, date: dayOf(s.start) } : s)) });
+  }
   // A new account (or one that has never saved) gets its row in user_data straight away
   if (needsRow.delete(name)) {
     const value = JSON.stringify({ state: snapshot(), version: 0 });
@@ -667,3 +679,9 @@ export function snapshot(): UserData {
   for (const k of Object.keys(initialData())) out[k] = (s as unknown as Record<string, unknown>)[k];
   return out as unknown as UserData;
 }
+
+// While the app is being developed: when this file (or the cloud / photo code it uses) changes,
+// reload the page. Without this, the open page swapped in a new, empty copy of the data that was
+// not linked to the account, so everything done after that was lost. Changes waiting to be sent
+// are in this browser's storage with their "not saved" flag, so they are sent after the reload.
+if (import.meta.hot) import.meta.hot.accept(() => { (window as { __minxagReloading?: boolean }).__minxagReloading = true; window.location.reload(); });

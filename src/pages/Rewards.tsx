@@ -3,6 +3,7 @@ import { useDraft } from '../lib/draft';
 import { useData } from '../store/data';
 import { balance, earnings } from '../store/selectors';
 import { CoinIcon, PageHead } from '../components/ui';
+import { RowMenu } from '../components/RowMenu';
 import { formatDateTime, formatDay } from '../lib/date';
 
 export function useBalance() {
@@ -70,7 +71,7 @@ export default function Rewards() {
           <div className="mt">
             {rewards.length === 0 && <div className="empty">No rewards yet. Create one above.</div>}
             {rewards.map((r) => (
-              <div key={r.id} className="list-item">
+              <div key={r.id} className="list-item reward-row">
                 {editId === r.id ? (
                   <>
                     <input className="input grow" defaultValue={r.name} onChange={(e) => e.target.value.trim() && updateReward(r.id, { name: e.target.value.trim() })} />
@@ -81,17 +82,24 @@ export default function Rewards() {
                   <>
                     <span className="grow">{r.name}</span>
                     <span className="num"><CoinIcon /> {r.price}</span>
-                    <div className="actions">
-                      <button className="btn ghost sm" onClick={() => setEditId(r.id)}>Edit</button>
-                      <button className="btn ghost sm danger" onClick={() => confirm(`Remove “${r.name}” from the menu?`) && deleteReward(r.id)}>Delete</button>
+                    <RowMenu label={`Options for ${r.name}`}>
+                      {(close) => (
+                        <>
+                          <button type="button" role="menuitem" className="row-menu-item" onClick={() => { close(); setEditId(r.id); }}>Edit</button>
+                          <button type="button" role="menuitem" className="row-menu-item danger" onClick={() => { close(); if (confirm(`Remove “${r.name}” from the menu?`)) deleteReward(r.id); }}>Delete</button>
+                        </>
+                      )}
+                    </RowMenu>
+                    {/* Redeem always sits on its own line under the name */}
+                    <div className="reward-redeem">
+                      <button
+                        className="btn sm primary"
+                        disabled={coins < r.price}
+                        onClick={() => confirm(`Redeem “${r.name}” for ${r.price} coins?`) && redeem(r.id)}
+                      >
+                        Redeem
+                      </button>
                     </div>
-                    <button
-                      className="btn sm primary"
-                      disabled={coins < r.price}
-                      onClick={() => confirm(`Redeem “${r.name}” for ${r.price} coins?`) && redeem(r.id)}
-                    >
-                      Redeem
-                    </button>
                   </>
                 )}
               </div>

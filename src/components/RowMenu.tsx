@@ -1,12 +1,12 @@
-// The "..." button on a to-do: one small menu with the time of day, the category,
-// Rename, "Add to calendar" and Delete, so each row only needs one button.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+// The "..." button on a row: one small menu instead of several buttons, to save room.
+// TodoMenu holds a to-do's time of day, category, Rename, "Add to calendar" and Delete.
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useData } from '../store/data';
 import { CATEGORIES, SLOTS, type Todo } from '../store/types';
 
-export function TodoMenu({ t, onRename }: { t: Todo; onRename?: () => void }) {
-  const { deleteTodo, todoToCalendar, updateTodo } = useData.getState();
+/** A "..." button that opens a small menu next to it. `children` gets a function that closes the menu. */
+export function RowMenu({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -44,15 +44,27 @@ export function TodoMenu({ t, onRename }: { t: Todo; onRename?: () => void }) {
     };
   }, [open]);
 
-  const toggle = () => { setPos(null); setOpen((v) => !v); };
-
   return (
     <>
-      <button ref={btn} type="button" className={'row-menu-btn' + (open ? ' open' : '')} aria-label={`Options for ${t.title}`} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+      <button ref={btn} type="button" className={'row-menu-btn' + (open ? ' open' : '')} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => { setPos(null); setOpen((v) => !v); }}>
         <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="4" cy="10" r="1.9" /><circle cx="10" cy="10" r="1.9" /><circle cx="16" cy="10" r="1.9" /></svg>
       </button>
       {open && createPortal(
-        <div ref={menu} className="row-menu" role="menu" aria-label={`Options for ${t.title}`} style={pos ? { top: pos.top, left: pos.left } : { top: -9999, left: -9999 }}>
+        <div ref={menu} className="row-menu" role="menu" aria-label={label} style={pos ? { top: pos.top, left: pos.left } : { top: -9999, left: -9999 }}>
+          {children(() => setOpen(false))}
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+export function TodoMenu({ t, onRename }: { t: Todo; onRename?: () => void }) {
+  const { deleteTodo, todoToCalendar, updateTodo } = useData.getState();
+  return (
+    <RowMenu label={`Options for ${t.title}`}>
+      {(close) => (
+        <>
           <div className="row-menu-label">Time of day</div>
           <div className="row-menu-pills">
             {SLOTS.map((s) => (
@@ -66,12 +78,11 @@ export function TodoMenu({ t, onRename }: { t: Todo; onRename?: () => void }) {
             ))}
           </div>
           <div className="row-menu-sep" />
-          {onRename && <button type="button" role="menuitem" className="row-menu-item" onClick={() => { setOpen(false); onRename(); }}>Rename</button>}
-          {!t.eventId && <button type="button" role="menuitem" className="row-menu-item" onClick={() => { todoToCalendar(t.id); setOpen(false); }}>Add to calendar</button>}
-          <button type="button" role="menuitem" className="row-menu-item danger" onClick={() => { setOpen(false); deleteTodo(t.id); }}>Delete</button>
-        </div>,
-        document.body,
+          {onRename && <button type="button" role="menuitem" className="row-menu-item" onClick={() => { close(); onRename(); }}>Rename</button>}
+          {!t.eventId && <button type="button" role="menuitem" className="row-menu-item" onClick={() => { todoToCalendar(t.id); close(); }}>Add to calendar</button>}
+          <button type="button" role="menuitem" className="row-menu-item danger" onClick={() => { close(); deleteTodo(t.id); }}>Delete</button>
+        </>
       )}
-    </>
+    </RowMenu>
   );
 }

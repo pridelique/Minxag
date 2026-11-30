@@ -195,3 +195,7 @@ export const useAuth = create<AuthState>()(
 
 export const useCurrentProfile = () =>
   useAuth((s) => (supabase ? s.account : s.profiles.find((p) => p.id === s.currentId) ?? null));
+
+// While the app is being developed: reload the page when this file changes, instead of swapping in
+// a new copy of the sign-in state that no longer matches the data (see the end of store/data.ts).
+if (import.meta.hot) import.meta.hot.accept(() => { (window as { __minxagReloading?: boolean }).__minxagReloading = true; window.location.reload(); });

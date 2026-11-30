@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useData } from '../store/data';
 import { Modal, PageHead } from '../components/ui';
-import { addDays, dayKey, formatDateTime, formatDay } from '../lib/date';
+import { addDays, dayKey, dayOf, formatDateTime, formatDay } from '../lib/date';
 import type { Letter } from '../store/types';
 import { useDraft, useHasDraft } from '../lib/draft';
 
@@ -29,7 +29,7 @@ export default function Letters() {
             <button key={l.id} className={locked ? 'letter sealed' : 'letter'} onClick={() => !locked && setReading(l)} aria-disabled={locked}>
               <div className="row between" style={{ marginBottom: 6 }}>
                 <span className="chip">{locked ? 'Sealed' : 'Open'}</span>
-                <span className="small muted">{formatDay(dayKey(new Date(l.writtenAt)), { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                <span className="small muted">{formatDay(dayOf(l.writtenAt), { day: 'numeric', month: 'short', year: 'numeric' })}</span>
               </div>
               <h3 className="truncate">{l.title || 'Untitled letter'}</h3>
               <p className="small muted" style={{ marginTop: 4 }}>

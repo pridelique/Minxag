@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDraft } from '../lib/draft';
 import { timerElapsedMs, useData } from '../store/data';
 import { Modal, PageHead, Tabs } from '../components/ui';
-import { addDays, dayKey, formatClock, formatDay, formatDuration, formatTime, toLocalInput } from '../lib/date';
+import { addDays, dayKey, dayOf, formatClock, formatDay, formatDuration, formatTime, toLocalInput } from '../lib/date';
 import { randomQuote } from '../lib/quotes';
 import { V2 } from '../v2/flag';
 import TimerRing from '../v2/TimerRing';
@@ -50,7 +50,7 @@ export default function Focus() {
     [sessions, day],
   );
   const dayTotal = daySessions.reduce((a, s) => a + s.durationSec, 0);
-  const liveExtra = active && timer.sessionStart && dayKey(new Date(timer.sessionStart)) === day ? elapsed : 0;
+  const liveExtra = active && timer.sessionStart && dayOf(timer.sessionStart) === day ? elapsed : 0;
 
   const start = () => {
     if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
@@ -183,7 +183,7 @@ function SessionEditor({ session, day, onClose }: { session: FocusSession | null
     setLocal(n);
     const m = Number(n.minutes);
     const d = new Date(n.start);
-    if (m > 0 && !isNaN(d.getTime())) { updateSession(session.id, { start: d.toISOString(), date: dayKey(d), durationSec: Math.round(m * 60), label: n.label.trim() || undefined }); setErr(''); }
+    if (m > 0 && !isNaN(d.getTime())) { updateSession(session.id, { start: d.toISOString(), date: dayOf(d), durationSec: Math.round(m * 60), label: n.label.trim() || undefined }); setErr(''); }
   };
   const setStart = (start: string) => change({ start });
   const setMinutes = (minutes: string) => change({ minutes });
@@ -193,7 +193,7 @@ function SessionEditor({ session, day, onClose }: { session: FocusSession | null
     const m = Number(minutes);
     const d = new Date(start);
     if (!(m > 0) || isNaN(d.getTime())) return setErr('Please enter a valid start time and duration.');
-    const p = { start: d.toISOString(), date: dayKey(d), durationSec: Math.round(m * 60), label: label.trim() || undefined };
+    const p = { start: d.toISOString(), date: dayOf(d), durationSec: Math.round(m * 60), label: label.trim() || undefined };
     if (session) updateSession(session.id, p);
     else { addSession({ ...p, mode: 'manual' }); clearDraft(); }
     onClose();

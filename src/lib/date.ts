@@ -2,12 +2,24 @@
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export function dayKey(d: Date = new Date()): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+// A new day starts at 4 a.m., not midnight: at 1 a.m. it is still "yesterday" (staying up late
+// still counts for the day you were in). This applies to "today", "this month", and to the day a
+// moment (a focus session, a letter) belongs to.
+export const DAY_START_HOUR = 4;
+const shifted = (d: Date) => new Date(d.getTime() - DAY_START_HOUR * 3_600_000);
+
+/** The date of a calendar day as YYYY-MM-DD. With no date: today (which starts at 4 a.m.). */
+export function dayKey(d?: Date): string {
+  const x = d ?? shifted(new Date());
+  return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
 }
 
-export function monthKey(d: Date = new Date()): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+/** The day a moment belongs to: before 4 a.m. counts for the day before. */
+export const dayOf = (moment: Date | string) => dayKey(shifted(new Date(moment)));
+
+export function monthKey(d?: Date): string {
+  const x = d ?? shifted(new Date());
+  return `${x.getFullYear()}-${pad(x.getMonth() + 1)}`;
 }
 
 export function parseDay(key: string): Date {
