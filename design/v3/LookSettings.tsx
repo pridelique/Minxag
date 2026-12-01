@@ -31,7 +31,6 @@ export default function LookSettings() {
           <span>System default</span>
         </button>
       </div>
-      <p className="small muted mt">The second picture is how it looks over buttons and links. Text fields keep the usual text cursor.</p>
 
       <div className="mt">
         <div className="label" id="look-size">Cursor size</div>
@@ -63,7 +62,6 @@ export default function LookSettings() {
             </button>
           ))}
         </div>
-        <p className="small muted mt">Click an option to see it. Random mix plays any of the five, a different one each click. Effects never play if your device is set to reduce motion.</p>
       </div>
 
       <div className="mt-lg">
@@ -77,7 +75,6 @@ export default function LookSettings() {
             </button>
           ))}
         </div>
-        <p className="small muted mt">Click an option to hear it. Keycap (a clicky mechanical keyboard) also plays while you type. The little animals make their own happy sound unless this is off.</p>
       </div>
 
       <div className="mt-lg">
@@ -93,7 +90,6 @@ export default function LookSettings() {
             </button>
           ))}
         </div>
-        <p className="small muted mt">Shown next to your coins on the Dashboard and in Rewards.</p>
       </div>
 
       <div className="mt-lg">
@@ -119,7 +115,6 @@ export default function LookSettings() {
             );
           })}
         </div>
-        <p className="small muted mt">Pick the ones you like; they wander along the bottom of the screen. Click one to make it happy.</p>
       </div>
     </div>
   );

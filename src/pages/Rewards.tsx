@@ -3,7 +3,7 @@ import { useDraft } from '../lib/draft';
 import { useData } from '../store/data';
 import { balance, earnings } from '../store/selectors';
 import { CoinIcon, PageHead } from '../components/ui';
-import { RowMenu } from '../components/RowMenu';
+import { MenuItem, RowMenu } from '../components/RowMenu';
 import { formatDateTime, formatDay } from '../lib/date';
 
 export function useBalance() {
@@ -43,7 +43,7 @@ export default function Rewards() {
 
   return (
     <div className="page">
-      <PageHead title="Rewards" subtitle="Earn coins by focusing and completing habits, then trade them for rewards you define." />
+      <PageHead title="Rewards" />
 
       <div className="grid grid-3">
         <div className="card stat">
@@ -69,7 +69,7 @@ export default function Rewards() {
             <button className="btn primary">Add</button>
           </form>
           <div className="mt">
-            {rewards.length === 0 && <div className="empty">No rewards yet. Create one above.</div>}
+            {rewards.length === 0 && <div className="empty">No rewards yet.</div>}
             {rewards.map((r) => (
               <div key={r.id} className="list-item reward-row">
                 {editId === r.id ? (
@@ -85,8 +85,8 @@ export default function Rewards() {
                     <RowMenu label={`Options for ${r.name}`}>
                       {(close) => (
                         <>
-                          <button type="button" role="menuitem" className="row-menu-item" onClick={() => { close(); setEditId(r.id); }}>Edit</button>
-                          <button type="button" role="menuitem" className="row-menu-item danger" onClick={() => { close(); if (confirm(`Remove “${r.name}” from the menu?`)) deleteReward(r.id); }}>Delete</button>
+                          <MenuItem close={close} onClick={() => setEditId(r.id)}>Edit</MenuItem>
+                          <MenuItem close={close} danger onClick={() => confirm(`Remove “${r.name}” from the menu?`) && deleteReward(r.id)}>Delete</MenuItem>
                         </>
                       )}
                     </RowMenu>
@@ -119,7 +119,6 @@ export default function Rewards() {
             <label className="row between"><span>Bonus for reaching the daily focus goal</span>
               <input className="input" type="number" min={0} style={{ width: 80 }} value={settings.coinsForFocusGoal} onChange={(e) => setRewardSettings({ coinsForFocusGoal: Math.max(0, Number(e.target.value) || 0) })} />
             </label>
-            <p className="small faint">Coins are recalculated from your focus log and habits, so edits there are reflected here.</p>
           </div>
         </div>
       </div>

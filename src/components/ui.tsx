@@ -44,20 +44,20 @@ export function Check({ on, onChange, label }: { on: boolean; onChange: (v: bool
   );
 }
 
-export function CategorySelect({ value, onChange, required = true }: {
-  value: Category | ''; onChange: (v: Category) => void; required?: boolean;
+export function CategorySelect({ value, onChange, required = true, className }: {
+  value: Category | ''; onChange: (v: Category) => void; required?: boolean; className?: string;
 }) {
   return (
-    <select className="select" value={value} required={required} onChange={(e) => onChange(e.target.value as Category)}>
+    <select className={'select' + (className ? ' ' + className : '')} value={value} required={required} onChange={(e) => onChange(e.target.value as Category)}>
       <option value="" disabled>Select a category</option>
       {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
     </select>
   );
 }
 
-export function SlotSelect({ value, onChange }: { value: Slot; onChange: (v: Slot) => void }) {
+export function SlotSelect({ value, onChange, className }: { value: Slot; onChange: (v: Slot) => void; className?: string }) {
   return (
-    <select className="select" value={value} onChange={(e) => onChange(e.target.value as Slot)}>
+    <select className={'select' + (className ? ' ' + className : '')} value={value} onChange={(e) => onChange(e.target.value as Slot)}>
       {SLOTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
     </select>
   );

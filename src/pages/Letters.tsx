@@ -33,7 +33,7 @@ export default function Letters() {
               </div>
               <h3 className="truncate">{l.title || 'Untitled letter'}</h3>
               <p className="small muted" style={{ marginTop: 4 }}>
-                {locked ? `Can be opened on ${formatDay(l.openAt!, { day: 'numeric', month: 'long', year: 'numeric' })}` : l.body.slice(0, 80) + (l.body.length > 80 ? '…' : '')}
+                {locked ? `Opens ${formatDay(l.openAt!, { day: 'numeric', month: 'long', year: 'numeric' })}` : l.body.slice(0, 80) + (l.body.length > 80 ? '…' : '')}
               </p>
             </button>
           );
@@ -81,7 +81,7 @@ function LetterWriter({ onClose }: { onClose: () => void }) {
       title="Write a letter"
       onClose={onClose}
       wide
-      footer={<><span className="small muted autosave-note" style={{ marginRight: 'auto' }}>{title || body ? 'Draft saved automatically' : ''}</span><button className="btn danger" onClick={discard}>Discard</button><button className="btn" onClick={onClose}>Close</button><button className="btn primary" onClick={save}>{seal ? 'Seal letter' : 'Save letter'}</button></>}
+      footer={<><button className="btn danger" style={{ marginRight: 'auto' }} onClick={discard}>Discard</button><button className="btn" onClick={onClose}>Close</button><button className="btn primary" onClick={save}>{seal ? 'Seal letter' : 'Save letter'}</button></>}
     >
       <div className="field"><input className="input" placeholder="Title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
       <div className="field"><textarea className="textarea" style={{ minHeight: 260 }} placeholder="Dear future me," value={body} onChange={(e) => setBody(e.target.value)} autoFocus /></div>
@@ -89,7 +89,6 @@ function LetterWriter({ onClose }: { onClose: () => void }) {
         <label className="row"><input type="checkbox" checked={seal} onChange={(e) => setSeal(e.target.checked)} /> Seal until</label>
         <input className="input" type="date" style={{ width: 170 }} disabled={!seal} min={addDays(dayKey(), 1)} value={openAt} onChange={(e) => setOpenAt(e.target.value)} />
       </div>
-      <p className="small faint" style={{ marginTop: 6 }}>A sealed letter cannot be read before its opening date.</p>
       {err && <p className="error" style={{ marginTop: 8 }}>{err}</p>}
     </Modal>
   );

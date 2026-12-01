@@ -7,6 +7,7 @@ import { WEEKDAYS, addMonths, dayKey, formatDay, formatDuration, formatMonth, mo
 import { saveImage, useImage } from '../lib/images';
 import { cx } from '../lib/util';
 import { categoryLabel, type Category } from '../store/types';
+import { MenuItem, RowMenu } from '../components/RowMenu';
 
 type Mode = 'events' | 'focus' | 'photos';
 
@@ -138,7 +139,7 @@ function DayEvents({ day, onClose }: { day: string; onClose: () => void }) {
 
   return (
     <Modal title={formatDay(day)} onClose={onClose} wide>
-      {events.length === 0 && <div className="empty">No tasks or events on this day.</div>}
+      {events.length === 0 && <div className="empty">Nothing on this day.</div>}
       {events.sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99')).map((e) => {
         const inToday = todos.some((t) => t.eventId === e.id && t.date === today);
         return (
@@ -147,19 +148,22 @@ function DayEvents({ day, onClose }: { day: string; onClose: () => void }) {
             {e.time && <span className="num muted">{e.time}</span>}
             <span className={e.done ? 'grow done-text' : 'grow'}>{e.title}</span>
             <span className={e.category === 'very-important' ? 'chip strong' : 'chip'}>{categoryLabel(e.category)}</span>
-            {inToday ? (
-              <span className="chip">In today’s to-do</span>
-            ) : (
-              <button className="btn ghost sm" onClick={() => eventToTodo(e.id, today)}>Add to today’s to-do</button>
-            )}
-            <button className="btn ghost sm danger" onClick={() => deleteEvent(e.id)}>Delete</button>
+            {inToday && <span className="chip">In today’s to-do</span>}
+            <RowMenu label={`Options for ${e.title}`}>
+              {(close) => (
+                <>
+                  {!inToday && <MenuItem close={close} onClick={() => eventToTodo(e.id, today)}>Add to today’s to-do</MenuItem>}
+                  <MenuItem close={close} danger onClick={() => deleteEvent(e.id)}>Delete</MenuItem>
+                </>
+              )}
+            </RowMenu>
           </div>
         );
       })}
       <form className="mt" onSubmit={submit}>
         <div className="row wrap">
           <input className="input grow" style={{ minWidth: 180 }} placeholder="New task or event" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
-          <div style={{ width: 160 }}><CategorySelect value={category} onChange={setCategory} /></div>
+          <CategorySelect className="fit" value={category} onChange={setCategory} />
           <input className="input" type="time" style={{ width: 110 }} value={time} onChange={(e) => setTime(e.target.value)} aria-label="Time (optional)" />
           <button className="btn primary">Add</button>
         </div>
@@ -184,7 +188,6 @@ function DayFocus({ day, onClose }: { day: string; onClose: () => void }) {
           </div>
         ))}
       </div>
-      <p className="small muted mt">Sessions can be edited from the time log on the Focus page.</p>
     </Modal>
   );
 }
@@ -219,7 +222,7 @@ function DayPhoto({ day, onClose }: { day: string; onClose: () => void }) {
       }
     >
       <input ref={input} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
-      {src ? <img src={src} alt="" style={{ borderRadius: 8, width: '100%' }} /> : <div className="empty">One photo can be added for each day.</div>}
+      {src ? <img src={src} alt="" style={{ borderRadius: 8, width: '100%' }} /> : <div className="empty">No photo.</div>}
     </Modal>
   );
 }

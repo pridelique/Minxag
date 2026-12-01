@@ -6,6 +6,7 @@ import { addDays, dayKey, formatDay } from '../lib/date';
 import { averageFocusMinutes, suggestDeadlines } from '../lib/planner';
 import { planWithAI } from '../lib/ai';
 import type { Importance, Project, ProjectTask } from '../store/types';
+import { MenuItem, RowMenu } from '../components/RowMenu';
 
 const IMPORTANCE: { value: Importance; label: string }[] = [
   { value: 'high', label: 'High' },
@@ -31,11 +32,15 @@ function StepRow({ t, index, project }: { t: ProjectTask; index: number; project
         </select>
         <label className="step-min"><input className="input" type="number" min={5} step={5} value={t.minutes} onChange={(e) => updateProjectTask(t.id, { minutes: Math.max(5, Number(e.target.value) || 5) })} aria-label="Minutes" /> min</label>
         <input className="input step-date" type="date" value={t.deadline ?? ''} max={project.deadline} onChange={(e) => updateProjectTask(t.id, { deadline: e.target.value || null })} aria-label="Deadline" />
-        <span className="step-move">
-          <button className="btn ghost sm" onClick={() => moveProjectTask(t.id, -1)} aria-label="Move up">↑</button>
-          <button className="btn ghost sm" onClick={() => moveProjectTask(t.id, 1)} aria-label="Move down">↓</button>
-          <button className="btn ghost sm danger" onClick={() => deleteProjectTask(t.id)}>Delete</button>
-        </span>
+        <RowMenu label={`Options for step ${index + 1}`}>
+          {(close) => (
+            <>
+              <MenuItem close={close} onClick={() => moveProjectTask(t.id, -1)}>Move up</MenuItem>
+              <MenuItem close={close} onClick={() => moveProjectTask(t.id, 1)}>Move down</MenuItem>
+              <MenuItem close={close} danger onClick={() => deleteProjectTask(t.id)}>Delete</MenuItem>
+            </>
+          )}
+        </RowMenu>
       </div>
       {t.suggested && t.suggested !== t.deadline && (
         <div className="step-suggest">
@@ -100,18 +105,20 @@ function ProjectCard({ p }: { p: Project }) {
             {' '}· {daysLeft >= 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : `${-daysLeft} days past due`} · {done} of {tasks.length} steps done
           </div>
         </div>
-        <button className="btn ghost sm danger" onClick={() => confirm(`Delete the project “${p.name}” and its steps?`) && deleteProject(p.id)}>Delete project</button>
+        <RowMenu label={`Options for ${p.name}`}>
+          {(close) => <MenuItem close={close} danger onClick={() => confirm(`Delete the project “${p.name}” and its steps?`) && deleteProject(p.id)}>Delete project</MenuItem>}
+        </RowMenu>
       </div>
       <div className="progress"><span style={{ width: `${tasks.length ? (done / tasks.length) * 100 : 0}%` }} /></div>
 
       <div className="mt">
-        {tasks.length === 0 ? <div className="empty">Break the project into steps below, in the order you will do them.</div>
+        {tasks.length === 0 ? <div className="empty">No steps yet.</div>
           : tasks.map((t, i) => <StepRow key={t.id} t={t} index={i} project={p} />)}
       </div>
 
       <form className="row wrap mt" onSubmit={add}>
         <input className="input grow" style={{ minWidth: 180 }} placeholder="Add a step" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <select className="select" style={{ width: 110 }} value={importance} onChange={(e) => setImportance(e.target.value as Importance)} aria-label="Importance">
+        <select className="select fit" value={importance} onChange={(e) => setImportance(e.target.value as Importance)} aria-label="Importance">
           {IMPORTANCE.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}
         </select>
         <label className="row small muted" style={{ gap: 4 }}><input className="input" style={{ width: 74 }} type="number" min={5} step={5} value={minutes} onChange={(e) => setMinutes(Math.max(5, Number(e.target.value) || 5))} aria-label="Minutes" /> min</label>
@@ -146,7 +153,7 @@ export default function Projects() {
 
   return (
     <div className="page">
-      <PageHead title="Projects" subtitle="Break a big task into steps, set the final deadline, and let the planner give each step its own date. Nothing changes until you approve it." />
+      <PageHead title="Projects" />
       <form className="card" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { addProject({ name: name.trim(), deadline }); clearForm(); } }}>
         <div className="card-title"><h2>New project</h2></div>
         <div className="row wrap">

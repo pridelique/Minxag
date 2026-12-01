@@ -3,6 +3,7 @@ import { useData } from '../store/data';
 import { PageHead, Tabs } from '../components/ui';
 import { formatDateTime } from '../lib/date';
 import { cx } from '../lib/util';
+import { MenuItem, RowMenu } from '../components/RowMenu';
 
 type View = 'active' | 'archived';
 
@@ -28,7 +29,7 @@ export default function Notes() {
 
   return (
     <div className="page">
-      <PageHead title="Notes" subtitle="A commonplace book for anything worth keeping.">
+      <PageHead title="Notes">
         <Tabs<View> value={view} onChange={(v) => { setView(v); setSelectedId(null); }} options={[{ value: 'active', label: 'Notes' }, { value: 'archived', label: 'Archive' }]} />
         <button className="btn primary" onClick={create}>New note</button>
       </PageHead>
@@ -51,14 +52,14 @@ export default function Notes() {
           <div className="note-editor">
             <div className="row between" style={{ marginBottom: 12 }}>
               <span className="small faint">Edited {formatDateTime(selected.updatedAt)}</span>
-              <div className="row" style={{ gap: 4 }}>
-                <button className="btn sm" onClick={() => { updateNote(selected.id, { archived: !selected.archived }); setSelectedId(null); }}>
-                  {selected.archived ? 'Restore' : 'Archive'}
-                </button>
-                <button className="btn sm danger" onClick={() => { if (confirm('Delete this note permanently? This cannot be undone.')) { deleteNote(selected.id); setSelectedId(null); } }}>
-                  Delete
-                </button>
-              </div>
+              <RowMenu label="Note options">
+                {(close) => (
+                  <>
+                    <MenuItem close={close} onClick={() => { updateNote(selected.id, { archived: !selected.archived }); setSelectedId(null); }}>{selected.archived ? 'Restore' : 'Archive'}</MenuItem>
+                    <MenuItem close={close} danger onClick={() => { if (confirm('Delete this note permanently? This cannot be undone.')) { deleteNote(selected.id); setSelectedId(null); } }}>Delete</MenuItem>
+                  </>
+                )}
+              </RowMenu>
             </div>
             <input className="note-title" placeholder="Title" value={selected.title} onChange={(e) => updateNote(selected.id, { title: e.target.value })} />
             <textarea className="note-body" placeholder="Start writing…" value={selected.body} onChange={(e) => updateNote(selected.id, { body: e.target.value })} />

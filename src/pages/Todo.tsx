@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useData } from '../store/data';
 import { CategorySelect, Check, PageHead, SlotSelect } from '../components/ui';
-import { TodoMenu } from '../components/RowMenu';
+import { MenuItem, RowMenu, TodoMenu } from '../components/RowMenu';
 import { useDraft } from '../lib/draft';
 import { addDays, dayKey, formatDay } from '../lib/date';
 import { CATEGORIES, SLOTS, categoryLabel, type Category, type Slot, type Todo } from '../store/types';
@@ -74,7 +74,7 @@ function NowCard({ day }: { day: string }) {
           <button className="btn ghost sm" onClick={() => save({ id: null })}>Clear</button>
         </div>
       ) : (
-        <div className="empty">{pool.length ? 'Not sure where to start? Let it pick one thing for you.' : 'Nothing left to pick from the boxes ticked below.'}</div>
+        <div className="empty">{pool.length ? 'Nothing picked yet.' : 'Nothing to pick.'}</div>
       )}
       <div className="row wrap mt" role="group" aria-label="Pick from">
         <span className="small muted">Pick from</span>
@@ -135,9 +135,9 @@ export default function TodoPage() {
 
       <form className="card" onSubmit={submit}>
         <div className="row wrap">
-          <input className="input grow" style={{ minWidth: 200 }} placeholder="Add a new item" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <div style={{ width: 170 }}><CategorySelect value={category} onChange={setCategory} /></div>
-          <div style={{ width: 120 }}><SlotSelect value={slot} onChange={setSlot} /></div>
+          <input className="input grow" style={{ minWidth: 140 }} placeholder="Add a new item" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <CategorySelect className="fit" value={category} onChange={setCategory} />
+          <SlotSelect className="fit" value={slot} onChange={setSlot} />
           <button className="btn primary">Add</button>
         </div>
         <div className="row wrap mt">
@@ -156,12 +156,12 @@ export default function TodoPage() {
       <div className="row wrap between mt">
         <div className="row wrap">
           <span className="small muted">Time</span>
-          <select className="select" style={{ width: 130 }} value={slotFilter} onChange={(e) => setSlotFilter(e.target.value as Slot | 'all')}>
+          <select className="select fit" value={slotFilter} onChange={(e) => setSlotFilter(e.target.value as Slot | 'all')}>
             <option value="all">All</option>
             {SLOTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
           <span className="small muted">Category</span>
-          <select className="select" style={{ width: 150 }} value={catFilter} onChange={(e) => setCatFilter(e.target.value as Category | 'all')}>
+          <select className="select fit" value={catFilter} onChange={(e) => setCatFilter(e.target.value as Category | 'all')}>
             <option value="all">All</option>
             {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
@@ -186,7 +186,6 @@ export default function TodoPage() {
         <div className="card">
           <div className="card-title">
             <h2>Bucket list</h2>
-            <span className="small muted">Shown every day</span>
           </div>
           <form className="row" onSubmit={(e) => { e.preventDefault(); if (bucketTitle.trim()) { addBucket(bucketTitle.trim()); setBucketTitle(''); } }}>
             <input className="input" placeholder="Something to do someday" value={bucketTitle} onChange={(e) => setBucketTitle(e.target.value)} />
@@ -198,7 +197,9 @@ export default function TodoPage() {
               <div key={b.id} className="list-item">
                 <Check on={b.done} onChange={() => toggleBucket(b.id)} />
                 <span className={b.done ? 'grow done-text' : 'grow'}>{b.title}</span>
-                <div className="actions"><button className="btn ghost sm danger" onClick={() => deleteBucket(b.id)}>Delete</button></div>
+                <RowMenu label={`Options for ${b.title}`}>
+                  {(close) => <MenuItem close={close} danger onClick={() => deleteBucket(b.id)}>Delete</MenuItem>}
+                </RowMenu>
               </div>
             ))}
           </div>

@@ -59,6 +59,11 @@ export function RowMenu({ label, children }: { label: string; children: (close: 
   );
 }
 
+/** One line in a RowMenu. Closes the menu, then runs onClick. */
+export function MenuItem({ close, onClick, danger, children }: { close: () => void; onClick: () => void; danger?: boolean; children: ReactNode }) {
+  return <button type="button" role="menuitem" className={'row-menu-item' + (danger ? ' danger' : '')} onClick={() => { close(); onClick(); }}>{children}</button>;
+}
+
 export function TodoMenu({ t, onRename }: { t: Todo; onRename?: () => void }) {
   const { deleteTodo, todoToCalendar, updateTodo } = useData.getState();
   return (

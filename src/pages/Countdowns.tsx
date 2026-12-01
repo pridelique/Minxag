@@ -4,6 +4,7 @@ import { useData } from '../store/data';
 import { Modal, PageHead, Tabs } from '../components/ui';
 import { formatDateTime, toLocalInput } from '../lib/date';
 import type { Countdown } from '../store/types';
+import { MenuItem, RowMenu } from '../components/RowMenu';
 
 type View = 'active' | 'timeline';
 
@@ -40,7 +41,7 @@ export default function Countdowns() {
 
   return (
     <div className="page">
-      <PageHead title="Countdowns" subtitle="Keep track of the big events ahead.">
+      <PageHead title="Countdowns">
         <Tabs<View> value={view} onChange={setView} options={[{ value: 'active', label: 'Active' }, { value: 'timeline', label: 'Timeline' }]} />
         <button className="btn primary" onClick={() => setEditing('new')}>New countdown</button>
       </PageHead>
@@ -56,7 +57,14 @@ export default function Countdowns() {
               <div key={c.id} className="card">
                 <div className="card-title">
                   <h2 className="truncate">{c.title}</h2>
-                  <button className="btn ghost sm" onClick={() => setEditing(c)}>Edit</button>
+                  <RowMenu label={`Options for ${c.title}`}>
+                    {(close) => (
+                      <>
+                        <MenuItem close={close} onClick={() => setEditing(c)}>Edit</MenuItem>
+                        <MenuItem close={close} danger onClick={() => confirm('Delete this countdown?') && useData.getState().deleteCountdown(c.id)}>Delete</MenuItem>
+                      </>
+                    )}
+                  </RowMenu>
                 </div>
                 <div className="row" style={{ alignItems: 'baseline', gap: 6 }}>
                   <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: '-0.03em' }} className="num">{r.days}</span>
@@ -76,7 +84,7 @@ export default function Countdowns() {
 
       {view === 'timeline' && (
         <div className="card" style={{ padding: 24 }}>
-          {sorted.length === 0 && <div className="empty">Create a countdown to begin your timeline.</div>}
+          {sorted.length === 0 && <div className="empty">No countdowns yet.</div>}
           <div className="timeline">
             {sorted.map((c, i) => {
               const r = remaining(c.deadline, now);
@@ -141,8 +149,7 @@ function CountdownEditor({ item, onClose }: { item: Countdown | null; onClose: (
       footer={
         <>
           {item && <button className="btn danger" style={{ marginRight: 'auto' }} onClick={() => { if (confirm('Delete this countdown?')) { deleteCountdown(item.id); onClose(); } }}>Delete</button>}
-          {item ? <span className="small muted autosave-note" style={{ marginRight: 'auto' }}>Changes are saved as you type</span>
-            : <button className="btn" onClick={() => { clearDraft(); onClose(); }}>Discard</button>}
+          {!item && <button className="btn" onClick={() => { clearDraft(); onClose(); }}>Discard</button>}
           <button className="btn primary" onClick={() => (item ? onClose() : save())}>{item ? 'Done' : 'Add countdown'}</button>
         </>
       }

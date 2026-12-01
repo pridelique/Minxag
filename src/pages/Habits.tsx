@@ -5,6 +5,7 @@ import { PageHead } from '../components/ui';
 import { addMonths, dayKey, daysInMonth, formatDuration, formatMonth, monthGrid, monthKey } from '../lib/date';
 import { cx } from '../lib/util';
 import type { Habit } from '../store/types';
+import { MenuItem, RowMenu } from '../components/RowMenu';
 
 export default function Habits() {
   const habits = useData((s) => s.habits);
@@ -23,7 +24,7 @@ export default function Habits() {
 
   return (
     <div className="page">
-      <PageHead title="Habits" subtitle="Set the habits for each month. A day counts toward your streak only when every habit is complete and the focus goal is reached.">
+      <PageHead title="Habits">
         <button className="btn ghost icon" onClick={() => setMonth(addMonths(month, -1))} aria-label="Previous month">‹</button>
         <h2 style={{ minWidth: 140, textAlign: 'center' }}>{formatMonth(month)}</h2>
         <button className="btn ghost icon" onClick={() => setMonth(addMonths(month, 1))} aria-label="Next month">›</button>
@@ -90,10 +91,14 @@ function HabitCard({ habit, focus, defaultFocus }: { habit: Habit; focus: Record
           {editing ? (
             <button className="btn sm primary" onClick={saveEdit}>Done</button>
           ) : (
-            <button className="btn ghost sm" onClick={() => setEditing(true)}>Edit</button>
-          )}
-          {habit.kind === 'manual' && !editing && (
-            <button className="btn ghost sm danger" onClick={() => confirm(`Delete the habit “${habit.name}”?`) && deleteHabit(habit.id)}>Delete</button>
+            <RowMenu label={`Options for ${habit.kind === 'focus' ? 'the focus goal' : habit.name}`}>
+              {(close) => (
+                <>
+                  <MenuItem close={close} onClick={() => setEditing(true)}>Edit</MenuItem>
+                  {habit.kind === 'manual' && <MenuItem close={close} danger onClick={() => confirm(`Delete the habit “${habit.name}”?`) && deleteHabit(habit.id)}>Delete</MenuItem>}
+                </>
+              )}
+            </RowMenu>
           )}
         </div>
       </div>
@@ -116,7 +121,7 @@ function HabitCard({ habit, focus, defaultFocus }: { habit: Habit; focus: Record
           );
         })}
       </div>
-      {habit.kind === 'focus' && <p className="small faint" style={{ marginTop: 8 }}>Filled automatically from your focus time.</p>}
+      {habit.kind === 'focus' && <p className="small faint" style={{ marginTop: 8 }}>Fills in from your focus time.</p>}
     </div>
   );
 }

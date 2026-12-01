@@ -31,10 +31,7 @@ export default function Login() {
     <div className="auth">
       <div className="auth-art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: sceneSvg(LOGIN_SCENE) }} />
       <form className="card" onSubmit={submit}>
-        <h1 style={{ fontSize: 28, marginBottom: 2 }}>minxag</h1>
-        <p className="muted" style={{ marginBottom: 24 }}>
-          {mode === 'in' ? 'Sign in to continue.' : cloud ? 'Create an account to get started.' : 'Create a profile to get started.'}
-        </p>
+        <h1 style={{ fontSize: 28, marginBottom: 24 }}>minxag</h1>
         {showName && (
           <div className="field">
             <label className="label" htmlFor="name">Name</label>
@@ -66,9 +63,6 @@ export default function Login() {
           <button type="button" className="btn ghost sm" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setError(null); }}>
             {mode === 'in' ? (cloud ? 'Create an account' : 'Create a profile') : 'Sign in'}
           </button>
-        </p>
-        <p className="small faint" style={{ marginTop: 8, textAlign: 'center' }}>
-          {cloud ? 'Your data is saved to your account, so it is there on every device.' : 'All data is stored privately on this device.'}
         </p>
       </form>
     </div>

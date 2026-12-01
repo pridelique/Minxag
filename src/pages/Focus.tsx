@@ -7,6 +7,7 @@ import { randomQuote } from '../lib/quotes';
 import { V2 } from '../v2/flag';
 import TimerRing from '../v2/TimerRing';
 import type { FocusMode, FocusSession } from '../store/types';
+import { MenuItem, RowMenu } from '../components/RowMenu';
 
 const PRESETS = [15, 25, 45, 60, 90];
 
@@ -59,7 +60,7 @@ export default function Focus() {
 
   return (
     <div className="page">
-      <PageHead title="Focus" subtitle="Track your study time. All sessions in a day are added together." />
+      <PageHead title="Focus" />
 
       <div className="card" style={{ padding: '32px 24px' }}>
         <div className="row between wrap" style={{ marginBottom: 28 }}>
@@ -71,7 +72,7 @@ export default function Focus() {
           <input
             className="input"
             style={{ maxWidth: 260 }}
-            placeholder="What are you working on? (optional)"
+            placeholder="What are you working on?"
             value={timer.label}
             onChange={(e) => setTimerConfig({ label: e.target.value })}
           />
@@ -148,7 +149,7 @@ export default function Focus() {
             <button className="btn sm" onClick={() => setEditing('new')}>Add entry</button>
           </div>
         </div>
-        {daySessions.length === 0 && <div className="empty">No sessions recorded on this day.</div>}
+        {daySessions.length === 0 && <div className="empty">No sessions yet.</div>}
         {daySessions.map((s) => (
           <div key={s.id} className="list-item">
             <span className="num muted" style={{ width: 110 }}>
@@ -157,10 +158,14 @@ export default function Focus() {
             <span className="grow truncate">{s.label || <span className="faint">Untitled session</span>}</span>
             <span className="chip">{s.mode === 'countdown' ? 'Countdown' : s.mode === 'manual' ? 'Manual' : 'Stopwatch'}</span>
             <span className="num" style={{ width: 64, textAlign: 'right' }}>{formatDuration(s.durationSec)}</span>
-            <div className="actions">
-              <button className="btn ghost sm" onClick={() => setEditing(s)}>Edit</button>
-              <button className="btn ghost sm danger" onClick={() => confirm('Delete this session?') && deleteSession(s.id)}>Delete</button>
-            </div>
+            <RowMenu label={`Options for ${s.label || 'this session'}`}>
+              {(close) => (
+                <>
+                  <MenuItem close={close} onClick={() => setEditing(s)}>Edit</MenuItem>
+                  <MenuItem close={close} danger onClick={() => confirm('Delete this session?') && deleteSession(s.id)}>Delete</MenuItem>
+                </>
+              )}
+            </RowMenu>
           </div>
         ))}
       </div>
@@ -204,7 +209,7 @@ function SessionEditor({ session, day, onClose }: { session: FocusSession | null
       title={session ? 'Edit session' : 'Add session'}
       onClose={onClose}
       footer={session
-        ? <><span className="small muted autosave-note" style={{ marginRight: 'auto' }}>Changes are saved as you type</span><button className="btn primary" onClick={onClose}>Done</button></>
+        ? <button className="btn primary" onClick={onClose}>Done</button>
         : <><button className="btn" onClick={() => { clearDraft(); onClose(); }}>Discard</button><button className="btn primary" onClick={save}>Add session</button></>}
     >
       <div className="field">

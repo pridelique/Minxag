@@ -61,22 +61,12 @@ export default function Settings() {
           <span>Signed in as <strong>{profile?.name}</strong>{profile?.email && <span className="muted small"> ({profile.email})</span>}</span>
           <button className="btn" onClick={signOut}>Sign out</button>
         </div>
-        {cloud && (
-          <p className="small muted" style={{ marginTop: 10 }}>
-            {sync.status === 'saving' ? 'Saving to your account…'
-              : sync.status === 'offline' ? 'Offline: changes are kept on this device and will be saved when the connection returns.'
-              : sync.status === 'error' ? `Not saved to your account yet: ${sync.message ?? 'unknown error'}. Changes are kept on this device and it keeps trying on its own.`
-              : 'All changes are saved to your account.'}
-          </p>
-        )}
+        {cloud && sync.status === 'error' && <p className="small muted" style={{ marginTop: 10 }}>Not saved yet: {sync.message ?? 'unknown error'}</p>}
       </div>
 
       {cloud && localProfiles.length > 0 && (
         <div className="card mt">
           <div className="card-title"><h2>Profiles on this device</h2></div>
-          <p className="muted small" style={{ marginBottom: 12 }}>
-            These profiles were made before accounts were added. Copying one replaces the data in this account with that profile’s data.
-          </p>
           {localProfiles.map((p) => (
             <div key={p.id} className="row between" style={{ marginTop: 8 }}>
               <span>{p.name}</span>
@@ -103,11 +93,6 @@ export default function Settings() {
 
       <div className="card mt">
         <div className="card-title"><h2>Data</h2></div>
-        <p className="muted small" style={{ marginBottom: 12 }}>
-          {cloud
-            ? 'Your data, photos and settings are saved to your account. You can also export a backup file to keep a copy.'
-            : 'All data is stored in this browser. Export a backup regularly to avoid losing it, or to move it to another device.'}
-        </p>
         <div className="row wrap">
           <button className="btn" onClick={exportData}>Export backup</button>
           <button className="btn" onClick={() => fileRef.current?.click()}>Import backup</button>
@@ -119,9 +104,6 @@ export default function Settings() {
 
       <div className="card mt">
         <div className="card-title"><h2>{cloud ? 'Delete my data' : 'Delete profile'}</h2></div>
-        <p className="muted small" style={{ marginBottom: 12 }}>
-          {cloud ? 'Permanently deletes all of this account’s data and photos, from your account and from this device, and signs you out.' : 'Permanently removes this profile and all of its data from this device.'}
-        </p>
         <button className="btn danger" onClick={() => confirm(cloud ? 'Delete all of this account’s data? This cannot be undone.' : 'Delete this profile and all of its data? This cannot be undone.') && deleteProfile()}>{cloud ? 'Delete my data' : 'Delete profile'}</button>
       </div>
     </div>

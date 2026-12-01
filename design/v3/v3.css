@@ -788,3 +788,6 @@ details.save-badge { display: block; border-radius: 16px; cursor: var(--cur-hove
 details.save-badge > summary { display: flex; align-items: center; gap: 8px; list-style: none; }
 details.save-badge > summary::-webkit-details-marker { display: none; }
 .save-why { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(168, 38, 46, .35); color: var(--ink); font-size: 12px; overflow-wrap: anywhere; word-spacing: normal; }
+
+/* dropdowns as wide as their longest choice, so a picked choice is never cut off; the text box next to them gives up the room */
+.select.fit { width: auto; flex: none; max-width: 100%; padding-right: 34px; }

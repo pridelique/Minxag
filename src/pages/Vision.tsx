@@ -26,7 +26,7 @@ export default function Vision() {
 
   return (
     <div className="page">
-      <PageHead title="Vision board" subtitle={mode === 'edit' ? 'Add, arrange and resize items. Spacing follows a fixed grid.' : undefined}>
+      <PageHead title="Vision board" >
         <Tabs<Mode> value={mode} onChange={setMode} options={[{ value: 'view', label: 'Scroll mode' }, { value: 'edit', label: 'Edit mode' }]} />
       </PageHead>
 
