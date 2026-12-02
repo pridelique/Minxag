@@ -25,7 +25,7 @@ import { Slots } from '../v3/slots';
 
 interface Section { to: string; label: string; Page: ComponentType }
 
-// The daily pages live in one continuous scroll, in this order.
+// Every page except Settings lives in one continuous scroll, in this order.
 const SCROLL_PAGES: Section[] = [
   { to: '/', label: 'Dashboard', Page: Dashboard },
   { to: '/focus', label: 'Focus', Page: Focus },
@@ -33,15 +33,15 @@ const SCROLL_PAGES: Section[] = [
   { to: '/calendar', label: 'Calendar', Page: CalendarPage },
   { to: '/habits', label: 'Habits', Page: Habits },
   { to: '/rewards', label: 'Rewards', Page: Rewards },
-];
-// Keepsakes and settings open on their own, one at a time.
-const SINGLE_PAGES: Section[] = [
   { to: '/review', label: 'Weekly review', Page: Review },
   { to: '/projects', label: 'Projects', Page: Projects },
   { to: '/vision', label: 'Vision board', Page: Vision },
   { to: '/countdowns', label: 'Countdowns', Page: Countdowns },
   { to: '/letters', label: 'Letters', Page: Letters },
   { to: '/notes', label: 'Notes', Page: Notes },
+];
+// Settings opens on its own.
+const SINGLE_PAGES: Section[] = [
   { to: '/settings', label: 'Settings', Page: Settings },
 ];
 const SECTIONS = [...SCROLL_PAGES, ...SINGLE_PAGES];
