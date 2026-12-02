@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useAuth, useCurrentProfile } from '../store/auth';
-import { snapshot, useData, useSync } from '../store/data';
+import { allImageIds, snapshot, useData, useSync } from '../store/data';
 import { cloud } from '../lib/supabase';
 import { loadImage, putImage } from '../lib/images';
 import { PageHead } from '../components/ui';
@@ -8,9 +8,7 @@ import { dayKey } from '../lib/date';
 import type { UserData } from '../store/types';
 import { Slots } from '../v3/slots';
 
-function imageIds(d: UserData): string[] {
-  return [...Object.values(d.photos), ...d.vision.map((b) => b.imageId).filter((x): x is string => !!x)];
-}
+const imageIds = (d: UserData): string[] => allImageIds(d);
 
 export default function Settings() {
   const profile = useCurrentProfile();

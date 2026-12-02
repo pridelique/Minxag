@@ -8,7 +8,8 @@ import { useAuth } from '../../src/store/auth';
 import { snapshot, useData } from '../../src/store/data';
 import { generate, type Content, type ToolDecl } from '../../src/lib/ai';
 import { addDays, dayKey, formatDay } from '../../src/lib/date';
-import { CATEGORIES, SLOTS, type Category, type Slot } from '../../src/store/types';
+import { CATEGORIES, SLOTS, type CalendarEvent, type Category, type Countdown, type FocusSession, type Importance, type Note, type Project, type ProjectTask, type Reward, type Slot, type Todo } from '../../src/store/types';
+import { balance, earnings } from '../../src/store/selectors';
 import { averageFocusMinutes } from '../../src/lib/planner';
 
 const PAGES: Record<string, string> = { dashboard: '/', focus: '/focus', todo: '/todo', calendar: '/calendar', habits: '/habits', rewards: '/rewards', projects: '/projects', review: '/review', vision: '/vision', countdowns: '/countdowns', letters: '/letters', notes: '/notes', settings: '/settings' };
@@ -16,22 +17,78 @@ const cats = CATEGORIES.map((c) => c.value);
 const slots = SLOTS.map((s) => s.value);
 const str = (description: string, extra: Record<string, unknown> = {}) => ({ type: 'string', description, ...extra });
 
+const ids = (description: string) => ({ type: 'array', items: { type: 'string' }, description });
+const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required });
+const bool = (description: string) => ({ type: 'boolean', description });
+const num = (description: string) => ({ type: 'number', description });
+const importance = str('Importance', { enum: ['high', 'medium', 'low'] });
+const SECTIONS = ['todos', 'bucket', 'calendar', 'focus', 'habits', 'rewards', 'countdowns', 'projects', 'notes', 'letters', 'vision'];
+const DELETABLE = ['todos', 'bucket', 'calendar', 'focus', 'habits', 'rewards', 'countdowns', 'projects', 'project_steps', 'notes', 'letters', 'vision'];
+
 const TOOLS: ToolDecl[] = [
-  { name: 'get_data', description: 'Read the user\'s data for a date range. Use it before answering any question about their to-dos, calendar, focus time, habits, coins, countdowns, projects, notes or letters.',
-    parameters: { type: 'object', properties: { section: str('Which data', { enum: ['todos', 'calendar', 'focus', 'habits', 'rewards', 'countdowns', 'projects', 'notes', 'letters', 'bucket'] }), from: str('First day, YYYY-MM-DD (optional)'), to: str('Last day, YYYY-MM-DD (optional)') }, required: ['section'] } },
+  { name: 'get_data', description: 'Read the user\'s data, with the id of every item. Use it before answering any question about their data, and before changing or deleting anything (you need the ids).',
+    parameters: obj({ section: str('Which data', { enum: SECTIONS }), from: str('First day, YYYY-MM-DD (optional, for dated sections)'), to: str('Last day, YYYY-MM-DD (optional)') }, ['section']) },
+  // To-do
   { name: 'add_todo', description: 'Add a to-do. Always choose a category; if the user did not say, pick the best fit.',
-    parameters: { type: 'object', properties: { title: str('What to do'), category: str('Category', { enum: cats }), slot: str('Time of day', { enum: slots }), date: str('Day, YYYY-MM-DD; today if not given') }, required: ['title', 'category'] } },
-  { name: 'complete_todo', description: 'Tick off (or untick) a to-do by its id from get_data.', parameters: { type: 'object', properties: { id: str('To-do id'), done: { type: 'boolean' } }, required: ['id'] } },
-  { name: 'delete_todo', description: 'Delete one or more to-dos by their ids from get_data. Only when the user asks to delete or remove them.', parameters: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, description: 'To-do ids' } }, required: ['ids'] } },
-  { name: 'add_event', description: 'Add an entry to the calendar.', parameters: { type: 'object', properties: { title: str('Title'), date: str('YYYY-MM-DD'), time: str('HH:MM, optional'), category: str('Category', { enum: cats }), note: str('Optional note') }, required: ['title', 'date', 'category'] } },
-  { name: 'delete_event', description: 'Delete one or more calendar entries by their ids from get_data (section calendar). Only when the user asks to delete or remove them. To-dos made from an entry are kept.', parameters: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, description: 'Calendar entry ids' } }, required: ['ids'] } },
-  { name: 'add_note', description: 'Write a new note.', parameters: { type: 'object', properties: { title: str('Title'), body: str('Text') }, required: ['title', 'body'] } },
-  { name: 'add_countdown', description: 'Add a countdown to a big event.', parameters: { type: 'object', properties: { title: str('Event'), deadline: str('YYYY-MM-DD or YYYY-MM-DDTHH:MM') }, required: ['title', 'deadline'] } },
-  { name: 'start_focus', description: 'Start the focus timer, counting up, or counting down from some minutes.', parameters: { type: 'object', properties: { label: str('What the user is focusing on'), countdown_minutes: { type: 'number', description: 'Optional: count down from this many minutes' } } } },
-  { name: 'open_page', description: 'Open a page of the app.', parameters: { type: 'object', properties: { page: str('Page', { enum: Object.keys(PAGES) }) }, required: ['page'] } },
+    parameters: obj({ title: str('What to do'), category: str('Category', { enum: cats }), slot: str('Time of day', { enum: slots }), date: str('Day, YYYY-MM-DD; today if not given') }, ['title', 'category']) },
+  { name: 'update_todo', description: 'Change a to-do: rename it, move it to another day or time of day, change its category, or tick it off / untick it. Only pass what changes.',
+    parameters: obj({ id: str('To-do id'), title: str('New title'), date: str('New day, YYYY-MM-DD'), slot: str('Time of day', { enum: slots }), category: str('Category', { enum: cats }), done: bool('Done or not') }, ['id']) },
+  { name: 'add_bucket', description: 'Add something to the bucket list (things to do someday, no date).', parameters: obj({ title: str('What') }, ['title']) },
+  { name: 'update_bucket', description: 'Tick off or untick a bucket list item.', parameters: obj({ id: str('Bucket item id'), done: bool('Done or not') }, ['id', 'done']) },
+  // Calendar
+  { name: 'add_event', description: 'Add an entry to the calendar.', parameters: obj({ title: str('Title'), date: str('YYYY-MM-DD'), time: str('HH:MM, optional'), category: str('Category', { enum: cats }), note: str('Optional note') }, ['title', 'date', 'category']) },
+  { name: 'update_event', description: 'Change a calendar entry: rename it, move it to another day or time, change its category or note, or tick it off. Only pass what changes. time "" removes the time.',
+    parameters: obj({ id: str('Calendar entry id'), title: str('New title'), date: str('New day, YYYY-MM-DD'), time: str('HH:MM, or "" for no time'), category: str('Category', { enum: cats }), note: str('Note'), done: bool('Done or not') }, ['id']) },
+  { name: 'event_to_todo', description: 'Put a calendar entry on the to-do list of a day (today if no date).', parameters: obj({ id: str('Calendar entry id'), date: str('YYYY-MM-DD') }, ['id']) },
+  { name: 'event_to_project', description: 'Turn a calendar entry into a project with the same name, due on the entry\'s day, and optionally add its steps.',
+    parameters: obj({ id: str('Calendar entry id'), steps: ids('Optional step titles, in order') }, ['id']) },
+  // Projects
+  { name: 'add_project', description: 'Create a project with a deadline, and optionally its steps.',
+    parameters: obj({ name: str('Project name'), deadline: str('Due day, YYYY-MM-DD'), note: str('Optional note'), steps: ids('Optional step titles, in order') }, ['name', 'deadline']) },
+  { name: 'update_project', description: 'Rename a project or change its deadline or note.', parameters: obj({ id: str('Project id'), name: str('New name'), deadline: str('YYYY-MM-DD'), note: str('Note') }, ['id']) },
+  { name: 'add_project_step', description: 'Add a step to a project.',
+    parameters: obj({ project_id: str('Project id'), title: str('Step'), importance, minutes: num('Rough effort in minutes'), deadline: str('Step deadline, YYYY-MM-DD (optional)') }, ['project_id', 'title']) },
+  { name: 'update_project_step', description: 'Change a project step: rename, tick off, change importance, minutes or deadline.',
+    parameters: obj({ id: str('Step id'), title: str('New title'), done: bool('Done or not'), importance, minutes: num('Minutes'), deadline: str('YYYY-MM-DD, or "" for none') }, ['id']) },
+  // Habits
+  { name: 'add_habit', description: 'Add a habit to track for a month.', parameters: obj({ name: str('Habit'), month: str('YYYY-MM; this month if not given') }, ['name']) },
+  { name: 'update_habit', description: 'Rename a habit, or mark a day as done / not done for it.', parameters: obj({ id: str('Habit id'), name: str('New name'), day: str('Day to mark, YYYY-MM-DD; today if marking'), done: bool('Mark the day done (true) or not done (false)') }, ['id']) },
+  { name: 'set_focus_goal', description: 'Set the daily focus goal in minutes.', parameters: obj({ minutes: num('Minutes a day') }, ['minutes']) },
+  // Rewards
+  { name: 'add_reward', description: 'Add a reward to the reward menu.', parameters: obj({ name: str('Reward'), price: num('Price in coins') }, ['name', 'price']) },
+  { name: 'update_reward', description: 'Rename a reward or change its price.', parameters: obj({ id: str('Reward id'), name: str('New name'), price: num('Price in coins') }, ['id']) },
+  { name: 'redeem_reward', description: 'Spend coins on a reward. Only when the user clearly asks to redeem it.', parameters: obj({ id: str('Reward id') }, ['id']) },
+  // Notes, countdowns, letters, vision board
+  { name: 'add_note', description: 'Write a new note.', parameters: obj({ title: str('Title'), body: str('Text') }, ['title', 'body']) },
+  { name: 'update_note', description: 'Change a note: new title, replace the text, add text at the end, or archive / restore it.',
+    parameters: obj({ id: str('Note id'), title: str('New title'), body: str('New text (replaces it)'), append: str('Text to add at the end'), archived: bool('Archive (true) or restore (false)') }, ['id']) },
+  { name: 'add_countdown', description: 'Add a countdown to a big event.', parameters: obj({ title: str('Event'), deadline: str('YYYY-MM-DD or YYYY-MM-DDTHH:MM'), note: str('Optional note') }, ['title', 'deadline']) },
+  { name: 'update_countdown', description: 'Change a countdown\'s title, date or note.', parameters: obj({ id: str('Countdown id'), title: str('New title'), deadline: str('YYYY-MM-DD or YYYY-MM-DDTHH:MM'), note: str('Note') }, ['id']) },
+  { name: 'add_letter', description: 'Write a letter to the future. It stays sealed until the day it opens.', parameters: obj({ title: str('Title'), body: str('Letter'), open_on: str('Day it opens, YYYY-MM-DD; leave out for any time') }, ['title', 'body']) },
+  { name: 'add_vision', description: 'Add a heading or a text block to the vision board.', parameters: obj({ type: str('Block', { enum: ['heading', 'text'] }), text: str('Text') }, ['type', 'text']) },
+  // Focus
+  { name: 'start_focus', description: 'Start the focus timer, counting up, or counting down from some minutes.', parameters: obj({ label: str('What the user is focusing on'), countdown_minutes: num('Optional: count down from this many minutes') }) },
+  { name: 'control_focus', description: 'Pause, resume, finish (save the session) or cancel (do not save) the running focus timer.', parameters: obj({ action: str('What to do', { enum: ['pause', 'resume', 'finish', 'cancel'] }) }, ['action']) },
+  { name: 'log_focus', description: 'Record focus time that was done without the timer.', parameters: obj({ minutes: num('Minutes'), date: str('YYYY-MM-DD; today if not given'), label: str('What it was'), start: str('Start time HH:MM, optional') }, ['minutes']) },
+  { name: 'update_focus', description: 'Change a recorded focus session\'s label or length.', parameters: obj({ id: str('Session id'), label: str('Label'), minutes: num('Minutes') }, ['id']) },
+  // Any page
+  { name: 'delete_items', description: 'Delete items by their ids from get_data. Only when the user clearly asks to delete or remove them. Deleting a project also deletes its steps.',
+    parameters: obj({ section: str('What kind of item', { enum: DELETABLE }), ids: ids('Item ids') }, ['section', 'ids']) },
+  { name: 'open_page', description: 'Open a page of the app.', parameters: obj({ page: str('Page', { enum: Object.keys(PAGES) }) }, ['page']) },
 ];
 
-function runTool(name: string, a: Record<string, unknown>): unknown {
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
+/** Copies only the fields the model actually sent. */
+function pick<T extends string>(a: Record<string, unknown>, keys: T[]): Partial<Record<T, unknown>> {
+  const o: Partial<Record<T, unknown>> = {};
+  for (const k of keys) if (a[k] !== undefined && a[k] !== null) o[k] = a[k];
+  return o;
+}
+const toIso = (t: string) => new Date(t.length <= 10 ? `${t}T09:00` : t).toISOString();
+const noId = (what: string) => ({ error: `No ${what} with that id. Call get_data first.` });
+
+export function runTool(name: string, a: Record<string, unknown>): unknown {
   const d = snapshot();
   const s = useData.getState();
   const today = dayKey();
@@ -48,57 +105,193 @@ function runTool(name: string, a: Record<string, unknown>): unknown {
           const ss = d.sessions.filter((x) => inRange(x.date));
           const perDay: Record<string, number> = {};
           for (const x of ss) perDay[x.date] = (perDay[x.date] ?? 0) + Math.round(x.durationSec / 60);
-          return { minutesPerDay: perDay, sessions: ss.slice(-60).map((x) => ({ date: x.date, minutes: Math.round(x.durationSec / 60), label: x.label })), dailyGoalMinutes: d.defaultFocusMinutes, usualMinutesPerDay: averageFocusMinutes(d) };
+          return { minutesPerDay: perDay, sessions: ss.slice(-60).map((x) => ({ id: x.id, date: x.date, minutes: Math.round(x.durationSec / 60), label: x.label })), dailyGoalMinutes: d.defaultFocusMinutes, usualMinutesPerDay: averageFocusMinutes(d), timer: d.timer.status };
         }
-        case 'habits': return d.habits.map((h) => ({ month: h.month, name: h.name, daysDone: h.checks.filter(inRange) }));
-        case 'rewards': return { rewards: d.rewards.map((r) => ({ name: r.name, price: r.price })), redeemed: d.redemptions.slice(-30), settings: d.rewardSettings };
-        case 'countdowns': return d.countdowns.map(({ title, deadline, note }) => ({ title, deadline, note }));
-        case 'projects': return d.projects.map((p) => ({ name: p.name, deadline: p.deadline, steps: d.projectTasks.filter((t) => t.projectId === p.id).map(({ title, deadline, done, importance }) => ({ title, deadline, done, importance })) }));
-        case 'notes': return d.notes.filter((n) => !n.archived).slice(0, 40).map((n) => ({ title: n.title, text: n.body.slice(0, 600), updated: n.updatedAt.slice(0, 10) }));
-        case 'letters': return d.letters.map((l) => ({ title: l.title, writtenAt: l.writtenAt.slice(0, 10), opensOn: l.openAt, text: !l.openAt || l.openAt <= today ? l.body.slice(0, 400) : '(sealed until it opens)' }));
+        case 'habits': return d.habits.filter((h) => !a.from || h.month >= from.slice(0, 7)).map((h) => ({ id: h.id, month: h.month, name: h.name, kind: h.kind, daysDone: h.checks.filter(inRange) }));
+        case 'rewards': {
+          const earned = earnings(d.sessions, d.habits, d.rewardSettings);
+          return { coins: balance(earned, d.redemptions), rewards: d.rewards.map((r) => ({ id: r.id, name: r.name, price: r.price })), redeemed: d.redemptions.slice(-30).map((r) => ({ name: r.name, price: r.price, at: r.at })), settings: d.rewardSettings };
+        }
+        case 'countdowns': return d.countdowns.map(({ id, title, deadline, note }) => ({ id, title, deadline, note }));
+        case 'projects': return d.projects.map((p) => ({ id: p.id, name: p.name, deadline: p.deadline, note: p.note, steps: d.projectTasks.filter((t) => t.projectId === p.id).map(({ id, title, deadline, done, importance, minutes }) => ({ id, title, deadline, done, importance, minutes })) }));
+        case 'notes': return d.notes.slice(0, 60).map((n) => ({ id: n.id, title: n.title, text: n.body.slice(0, 600), archived: n.archived, updated: n.updatedAt.slice(0, 10) }));
+        case 'letters': return d.letters.map((l) => ({ id: l.id, title: l.title, writtenAt: l.writtenAt.slice(0, 10), opensOn: l.openAt, text: !l.openAt || l.openAt <= today ? l.body.slice(0, 400) : '(sealed until it opens)' }));
+        case 'vision': return d.vision.map((b) => ({ id: b.id, type: b.type, text: b.text }));
         default: return { error: 'Unknown section' };
       }
+
+    // ---- to-do ----
     case 'add_todo': {
       const category = (cats.includes(a.category as Category) ? a.category : 'task') as Category;
       const slot = (slots.includes(a.slot as Slot) ? a.slot : 'later') as Slot;
-      s.addTodo({ title: String(a.title), category, slot, date: typeof a.date === 'string' ? a.date : today });
+      s.addTodo({ title: String(a.title), category, slot, date: isDay(a.date) ? a.date : today });
       return { ok: true };
     }
-    case 'complete_todo': {
-      if (!d.todos.some((t) => t.id === a.id)) return { error: 'No to-do with that id' };
-      s.setTodoDone(String(a.id), a.done !== false);
+    case 'update_todo': {
+      const t = d.todos.find((x) => x.id === a.id);
+      if (!t) return noId('to-do');
+      const p = pick(a, ['title', 'date', 'slot', 'category']) as Partial<Todo>;
+      if (p.slot && !slots.includes(p.slot)) delete p.slot;
+      if (p.category && !cats.includes(p.category)) delete p.category;
+      if (p.date && !isDay(p.date)) delete p.date;
+      if (Object.keys(p).length) s.updateTodo(t.id, p);
+      if (typeof a.done === 'boolean') s.setTodoDone(t.id, a.done);
       return { ok: true };
     }
-    case 'delete_todo': {
-      const ids = (Array.isArray(a.ids) ? a.ids : [a.ids ?? a.id]).map(String);
-      const found = d.todos.filter((t) => ids.includes(t.id));
-      if (!found.length) return { error: 'No to-do with those ids. Call get_data first.' };
-      found.forEach((t) => s.deleteTodo(t.id));
-      return { ok: true, deleted: found.map((t) => ({ title: t.title, date: t.date })) };
+    case 'add_bucket': s.addBucket(String(a.title)); return { ok: true };
+    case 'update_bucket': {
+      const b = d.bucket.find((x) => x.id === a.id);
+      if (!b) return noId('bucket list item');
+      if (b.done !== (a.done !== false)) s.toggleBucket(b.id);
+      return { ok: true };
     }
-    case 'delete_event': {
-      const ids = (Array.isArray(a.ids) ? a.ids : [a.ids ?? a.id]).map(String);
-      const found = d.events.filter((e) => ids.includes(e.id));
-      if (!found.length) return { error: 'No calendar entry with those ids. Call get_data first.' };
-      found.forEach((e) => s.deleteEvent(e.id));
-      return { ok: true, deleted: found.map((e) => ({ title: e.title, date: e.date })) };
-    }
+
+    // ---- calendar ----
     case 'add_event': {
       const category = (cats.includes(a.category as Category) ? a.category : 'event') as Category;
-      s.addEvent({ title: String(a.title), date: String(a.date), category, time: typeof a.time === 'string' ? a.time : undefined, note: typeof a.note === 'string' ? a.note : undefined });
+      s.addEvent({ title: String(a.title), date: String(a.date), category, time: text(a.time) || undefined, note: text(a.note) });
       return { ok: true };
     }
+    case 'update_event': {
+      const e = d.events.find((x) => x.id === a.id);
+      if (!e) return noId('calendar entry');
+      const p = pick(a, ['title', 'date', 'category', 'note']) as Partial<CalendarEvent>;
+      if (p.category && !cats.includes(p.category)) delete p.category;
+      if (p.date && !isDay(p.date)) delete p.date;
+      if (typeof a.time === 'string') p.time = a.time || undefined;
+      if (Object.keys(p).length) s.updateEvent(e.id, p);
+      if (typeof a.done === 'boolean') s.setEventDone(e.id, a.done);
+      return { ok: true };
+    }
+    case 'event_to_todo': {
+      if (!d.events.some((x) => x.id === a.id)) return noId('calendar entry');
+      s.eventToTodo(String(a.id), isDay(a.date) ? a.date : today);
+      return { ok: true };
+    }
+    case 'event_to_project': {
+      const pid = s.eventToProject(String(a.id));
+      if (!pid) return noId('calendar entry');
+      if (Array.isArray(a.steps)) a.steps.forEach((t) => s.addProjectTask(pid, { title: String(t) }));
+      return { ok: true, project_id: pid };
+    }
+
+    // ---- projects ----
+    case 'add_project': {
+      if (!isDay(a.deadline)) return { error: 'deadline must be YYYY-MM-DD' };
+      const pid = s.addProject({ name: String(a.name), deadline: a.deadline, note: text(a.note) });
+      if (Array.isArray(a.steps)) a.steps.forEach((t) => s.addProjectTask(pid, { title: String(t) }));
+      return { ok: true, project_id: pid };
+    }
+    case 'update_project': {
+      if (!d.projects.some((x) => x.id === a.id)) return noId('project');
+      const p = pick(a, ['name', 'deadline', 'note']) as Partial<Project>;
+      if (p.deadline && !isDay(p.deadline)) delete p.deadline;
+      s.updateProject(String(a.id), p);
+      return { ok: true };
+    }
+    case 'add_project_step': {
+      if (!d.projects.some((x) => x.id === a.project_id)) return noId('project');
+      s.addProjectTask(String(a.project_id), {
+        title: String(a.title),
+        importance: ['high', 'medium', 'low'].includes(String(a.importance)) ? (a.importance as Importance) : undefined,
+        minutes: Number(a.minutes) > 0 ? Math.round(Number(a.minutes)) : undefined,
+        deadline: isDay(a.deadline) ? a.deadline : null,
+      });
+      return { ok: true };
+    }
+    case 'update_project_step': {
+      if (!d.projectTasks.some((x) => x.id === a.id)) return noId('project step');
+      const p = pick(a, ['title', 'done', 'importance']) as Partial<ProjectTask>;
+      if (Number(a.minutes) > 0) p.minutes = Math.round(Number(a.minutes));
+      if (typeof a.deadline === 'string') p.deadline = isDay(a.deadline) ? a.deadline : null;
+      s.updateProjectTask(String(a.id), p);
+      return { ok: true };
+    }
+
+    // ---- habits ----
+    case 'add_habit': {
+      const month = typeof a.month === 'string' && /^\d{4}-\d{2}$/.test(a.month) ? a.month : today.slice(0, 7);
+      s.ensureMonth(month);
+      s.addHabit(month, String(a.name));
+      return { ok: true };
+    }
+    case 'update_habit': {
+      const h = d.habits.find((x) => x.id === a.id);
+      if (!h) return noId('habit');
+      if (typeof a.name === 'string' && a.name.trim() && h.kind === 'manual') s.updateHabit(h.id, { name: a.name.trim() });
+      if (typeof a.done === 'boolean' || isDay(a.day)) {
+        if (h.kind !== 'manual') return { error: 'The daily focus habit is ticked by focus time, not by hand.' };
+        const day = isDay(a.day) ? a.day : today;
+        if (h.checks.includes(day) !== (a.done !== false)) s.toggleHabitDay(h.id, day);
+      }
+      return { ok: true };
+    }
+    case 'set_focus_goal': {
+      const m = Math.round(Number(a.minutes));
+      if (!(m > 0)) return { error: 'minutes must be more than 0' };
+      s.setDefaultFocusMinutes(m);
+      return { ok: true };
+    }
+
+    // ---- rewards ----
+    case 'add_reward': {
+      const price = Math.round(Number(a.price));
+      if (!(price > 0)) return { error: 'price must be more than 0' };
+      s.addReward(String(a.name), price);
+      return { ok: true };
+    }
+    case 'update_reward': {
+      if (!d.rewards.some((x) => x.id === a.id)) return noId('reward');
+      const p: Partial<Reward> = {};
+      if (typeof a.name === 'string' && a.name.trim()) p.name = a.name.trim();
+      if (Number(a.price) > 0) p.price = Math.round(Number(a.price));
+      s.updateReward(String(a.id), p);
+      return { ok: true };
+    }
+    case 'redeem_reward': {
+      const r = d.rewards.find((x) => x.id === a.id);
+      if (!r) return noId('reward');
+      const coins = balance(earnings(d.sessions, d.habits, d.rewardSettings), d.redemptions);
+      if (coins < r.price) return { error: `Not enough coins: has ${coins}, needs ${r.price}.` };
+      s.redeem(r.id);
+      return { ok: true, coinsLeft: coins - r.price };
+    }
+
+    // ---- notes, countdowns, letters, vision ----
     case 'add_note': {
       const id = s.addNote();
       s.updateNote(id, { title: String(a.title ?? ''), body: String(a.body ?? '') });
       return { ok: true };
     }
-    case 'add_countdown': {
-      const t = String(a.deadline);
-      const iso = new Date(t.length <= 10 ? `${t}T09:00` : t).toISOString();
-      s.addCountdown({ title: String(a.title), deadline: iso });
+    case 'update_note': {
+      const n = d.notes.find((x) => x.id === a.id);
+      if (!n) return noId('note');
+      const p = pick(a, ['title', 'body', 'archived']) as Partial<Pick<Note, 'title' | 'body' | 'archived'>>;
+      if (typeof a.append === 'string' && a.append) p.body = `${(p.body ?? n.body).replace(/\s+$/, '')}${n.body.trim() ? '\n' : ''}${a.append}`;
+      s.updateNote(n.id, p);
       return { ok: true };
     }
+    case 'add_countdown': {
+      s.addCountdown({ title: String(a.title), deadline: toIso(String(a.deadline)), note: text(a.note) });
+      return { ok: true };
+    }
+    case 'update_countdown': {
+      if (!d.countdowns.some((x) => x.id === a.id)) return noId('countdown');
+      const p = pick(a, ['title', 'note']) as Partial<Countdown>;
+      if (typeof a.deadline === 'string' && a.deadline) p.deadline = toIso(a.deadline);
+      s.updateCountdown(String(a.id), p);
+      return { ok: true };
+    }
+    case 'add_letter': {
+      s.addLetter({ title: String(a.title), body: String(a.body), openAt: isDay(a.open_on) ? a.open_on : null });
+      return { ok: true };
+    }
+    case 'add_vision': {
+      s.addBlock(a.type === 'heading' ? 'heading' : 'text', { text: String(a.text ?? '') });
+      return { ok: true };
+    }
+
+    // ---- focus ----
     case 'start_focus': {
       if (d.timer.status !== 'idle') return { error: 'A timer is already running' };
       const m = Number(a.countdown_minutes);
@@ -106,6 +299,58 @@ function runTool(name: string, a: Record<string, unknown>): unknown {
       s.startTimer();
       return { ok: true };
     }
+    case 'control_focus': {
+      const st = d.timer.status;
+      if (st === 'idle') return { error: 'No timer is running' };
+      if (a.action === 'pause') { if (st === 'running') s.pauseTimer(); }
+      else if (a.action === 'resume') { if (st === 'paused') s.resumeTimer(); }
+      else if (a.action === 'finish') { const x = s.stopTimer(true); return { ok: true, savedMinutes: x ? Math.round(x.durationSec / 60) : 0 }; }
+      else if (a.action === 'cancel') s.stopTimer(false);
+      else return { error: 'Unknown action' };
+      return { ok: true };
+    }
+    case 'log_focus': {
+      const m = Number(a.minutes);
+      if (!(m > 0)) return { error: 'minutes must be more than 0' };
+      const date = isDay(a.date) ? a.date : today;
+      const hm = typeof a.start === 'string' && /^\d{1,2}:\d{2}$/.test(a.start) ? a.start.padStart(5, '0') : '12:00';
+      s.addSession({ date, start: new Date(`${date}T${hm}`).toISOString(), durationSec: Math.round(m * 60), mode: 'manual', label: text(a.label) });
+      return { ok: true };
+    }
+    case 'update_focus': {
+      if (!d.sessions.some((x) => x.id === a.id)) return noId('focus session');
+      const p: Partial<FocusSession> = {};
+      if (typeof a.label === 'string') p.label = a.label;
+      if (Number(a.minutes) > 0) p.durationSec = Math.round(Number(a.minutes) * 60);
+      s.updateSession(String(a.id), p);
+      return { ok: true };
+    }
+
+    // ---- delete anything ----
+    case 'delete_items': {
+      const want = (Array.isArray(a.ids) ? a.ids : [a.ids ?? a.id]).map(String);
+      const lists: Record<string, { items: { id: string }[]; name: (x: never) => string; del: (id: string) => void }> = {
+        todos: { items: d.todos, name: (x: Todo) => `${x.title} (${x.date})`, del: s.deleteTodo },
+        bucket: { items: d.bucket, name: (x: { title: string }) => x.title, del: s.deleteBucket },
+        calendar: { items: d.events, name: (x: CalendarEvent) => `${x.title} (${x.date})`, del: s.deleteEvent },
+        focus: { items: d.sessions, name: (x: FocusSession) => `${Math.round(x.durationSec / 60)} min on ${x.date}`, del: s.deleteSession },
+        habits: { items: d.habits.filter((h) => h.kind === 'manual'), name: (x: { name: string; month: string }) => `${x.name} (${x.month})`, del: s.deleteHabit },
+        rewards: { items: d.rewards, name: (x: Reward) => x.name, del: s.deleteReward },
+        countdowns: { items: d.countdowns, name: (x: Countdown) => x.title, del: s.deleteCountdown },
+        projects: { items: d.projects, name: (x: Project) => x.name, del: s.deleteProject },
+        project_steps: { items: d.projectTasks, name: (x: ProjectTask) => x.title, del: s.deleteProjectTask },
+        notes: { items: d.notes, name: (x: Note) => x.title || 'Untitled note', del: s.deleteNote },
+        letters: { items: d.letters, name: (x: { title: string }) => x.title, del: s.deleteLetter },
+        vision: { items: d.vision, name: (x: { text?: string; type: string }) => x.text || x.type, del: s.deleteBlock },
+      };
+      const list = lists[String(a.section)];
+      if (!list) return { error: 'Unknown section' };
+      const found = list.items.filter((x) => want.includes(x.id));
+      if (!found.length) return { error: 'Nothing with those ids. Call get_data first.' };
+      found.forEach((x) => list.del(x.id));
+      return { ok: true, deleted: found.map((x) => list.name(x as never)) };
+    }
+
     case 'open_page': {
       const p = PAGES[String(a.page)];
       if (!p) return { error: 'Unknown page' };
@@ -120,12 +365,22 @@ const systemPrompt = (name: string) => {
   const today = dayKey();
   return `You are the friendly assistant inside minxag, ${name}'s personal productivity scrapbook app (focus timer, to-do, calendar, habits, coins and rewards, projects, vision board, countdowns, letters to the future, notes).
 Today is ${formatDay(today)} (${today}). Times of day for to-dos: ${slots.join(', ')}. Categories: ${cats.join(', ')}.
-Reply in the same language the user writes in, short and warm. Use the tools: read data with get_data before answering questions about it, and do what the user asks with the other tools. After changing something, say briefly what you did. Never invent data. Work out relative dates ("tomorrow", "next Monday") from today.
-Deleting: only delete when the user clearly asks. Find the items with get_data first and use their ids. If more than one item could match and it is not clear which the user means, ask before deleting. Afterwards, name what you deleted.`;
+Reply in the same language the user writes in, short and warm. You can do almost anything the user can do in the app: add, change, move, tick off and delete items on every page, turn calendar entries into to-dos or projects, run the focus timer, and open pages. Use the tools: read data with get_data before answering questions about it, and do what the user asks with the other tools. After changing something, say briefly what you did. Never invent data or ids. Work out relative dates ("tomorrow", "next Monday") from today.
+Changing or deleting: first find the items with get_data and use their ids. If more than one item could match and it is not clear which the user means, ask first. Only delete or redeem rewards when the user clearly asks. Afterwards, name what you changed or deleted.`;
 };
 
 type Msg = { who: 'me' | 'ai'; text: string; actions?: string[] };
-const LABEL: Record<string, string> = { add_todo: 'Added a to-do', complete_todo: 'Updated a to-do', add_event: 'Added to the calendar', delete_todo: 'Deleted a to-do', delete_event: 'Deleted from the calendar', add_note: 'Wrote a note', add_countdown: 'Added a countdown', start_focus: 'Started the timer', open_page: 'Opened a page' };
+const LABEL: Record<string, string> = {
+  add_todo: 'Added a to-do', update_todo: 'Updated a to-do', add_bucket: 'Added to the bucket list', update_bucket: 'Updated the bucket list',
+  add_event: 'Added to the calendar', update_event: 'Updated the calendar', event_to_todo: 'Added to the to-do', event_to_project: 'Made a project',
+  add_project: 'Made a project', update_project: 'Updated a project', add_project_step: 'Added a step', update_project_step: 'Updated a step',
+  add_habit: 'Added a habit', update_habit: 'Updated a habit', set_focus_goal: 'Changed the focus goal',
+  add_reward: 'Added a reward', update_reward: 'Updated a reward', redeem_reward: 'Redeemed a reward',
+  add_note: 'Wrote a note', update_note: 'Updated a note', add_countdown: 'Added a countdown', update_countdown: 'Updated a countdown',
+  add_letter: 'Wrote a letter', add_vision: 'Added to the vision board',
+  start_focus: 'Started the timer', control_focus: 'Changed the timer', log_focus: 'Logged focus time', update_focus: 'Updated focus time',
+  delete_items: 'Deleted', open_page: 'Opened a page',
+};
 
 // ---- speech to text (Web Speech API) ----
 type Rec = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
@@ -158,7 +413,7 @@ function Chat() {
     setBusy(true);
     const done: string[] = [];
     try {
-      for (let step = 0; step < 6; step++) {
+      for (let step = 0; step < 10; step++) {
         const reply = await generate(history.current, { system: systemPrompt(name), tools: TOOLS });
         history.current.push({ role: 'model', parts: reply.parts.length ? reply.parts : [{ text: '' }] });
         const calls = reply.parts.filter((p) => p.functionCall);

@@ -9,14 +9,14 @@ import type { User } from '@supabase/supabase-js';
 import { sha256, uid } from '../lib/util';
 import { supabase } from '../lib/supabase';
 import { syncImages } from '../lib/images';
-import { clearUserData, forgetUserData, initialData, loadUserData as loadData, useData } from './data';
+import { allImageIds, clearUserData, forgetUserData, initialData, loadUserData as loadData, useData } from './data';
 
 // Load an account's data, then upload any of its photos that only exist on this device
 async function loadUserData(id: string) {
   await loadData(id);
   if (!supabase) return;
   const d = useData.getState();
-  void syncImages([...Object.values(d.photos), ...d.vision.map((b) => b.imageId).filter((x): x is string => !!x)]);
+  void syncImages(allImageIds(d));
 }
 
 export interface Profile {
@@ -179,7 +179,7 @@ export const useAuth = create<AuthState>()(
           const state = (JSON.parse(raw) as { state?: object }).state ?? {};
           useData.setState({ ...initialData(), ...state });
           const d = useData.getState();
-          void syncImages([...Object.values(d.photos), ...d.vision.map((b) => b.imageId).filter((x): x is string => !!x)]);
+          void syncImages(allImageIds(d));
           return null;
         } catch {
           return 'The saved data of this profile could not be read.';

@@ -96,7 +96,7 @@ function ProjectCard({ p }: { p: Project }) {
   };
 
   return (
-    <div className="card project mt">
+    <div className="card project mt" id={`project-${p.id}`}>
       <div className="card-title">
         <div className="grow">
           <input className="project-name" value={p.name} onChange={(e) => updateProject(p.id, { name: e.target.value })} aria-label="Project name" />
@@ -117,7 +117,7 @@ function ProjectCard({ p }: { p: Project }) {
       </div>
 
       <form className="row wrap mt" onSubmit={add}>
-        <input className="input grow" style={{ minWidth: 180 }} placeholder="Add a step" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input className="input grow project-step-input" style={{ minWidth: 180 }} placeholder="Add a step" value={title} onChange={(e) => setTitle(e.target.value)} />
         <select className="select fit" value={importance} onChange={(e) => setImportance(e.target.value as Importance)} aria-label="Importance">
           {IMPORTANCE.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}
         </select>

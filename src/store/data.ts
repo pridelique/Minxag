@@ -11,6 +11,16 @@ import type {
   Importance, Project, ProjectTask, Reward, RewardSettings, Slot, Todo, UserData, VisionBlock,
 } from './types';
 
+/** Pictures in each note: note id -> image ids. */
+const NO_IMAGES: Record<string, string[]> = {};
+export const noteImages = (prefs: Record<string, unknown> | undefined) => (prefs?.noteImages ?? NO_IMAGES) as Record<string, string[]>;
+/** Every image the account uses: photo of the day, vision board, notes. */
+export const allImageIds = (d: UserData): string[] => [
+  ...Object.values(d.photos),
+  ...d.vision.map((b) => b.imageId).filter((x): x is string => !!x),
+  ...Object.values(noteImages(d.prefs)).flat(),
+];
+
 // ---- Where the data is kept ----
 // Every user's data is always kept in this browser (IndexedDB), so the app works offline
 // and opens instantly. With Supabase configured it is also saved to the cloud about a
@@ -287,6 +297,7 @@ interface Actions {
   setEventDone: (id: string, done: boolean) => void;
   deleteEvent: (id: string) => void;
   eventToTodo: (id: string, date: string) => void;
+  eventToProject: (id: string) => string | null;
   setPhoto: (date: string, imageId: string | null) => void;
 
   // Habits
@@ -334,6 +345,8 @@ interface Actions {
   addNote: () => string;
   updateNote: (id: string, p: Partial<Pick<Note, 'title' | 'body' | 'archived'>>) => void;
   deleteNote: (id: string) => void;
+  addNoteImage: (noteId: string, imageId: string) => void;
+  removeNoteImage: (noteId: string, imageId: string) => void;
 }
 
 export type DataState = UserData & Actions;
@@ -462,6 +475,15 @@ export const useData = create<DataState>()(
         if (!e || s.todos.some((t) => t.eventId === id && t.date === date)) return;
         s.addTodo({ title: e.title, category: e.category, slot: 'later', date, source: 'calendar', eventId: id });
         if (e.done) s.setEventDone(id, true);
+      },
+      // makes a project named after the entry, due on its day (or returns the one already made)
+      eventToProject: (id) => {
+        const s = getS();
+        const e = s.events.find((x) => x.id === id);
+        if (!e) return null;
+        const have = s.projects.find((p) => p.name === e.title);
+        if (have) return have.id;
+        return s.addProject({ name: e.title, deadline: e.date, note: e.note });
       },
       setPhoto: (date, imageId) => {
         const prev = getS().photos[date];
@@ -611,7 +633,29 @@ export const useData = create<DataState>()(
       },
       updateNote: (id, p) =>
         setS((s) => ({ notes: s.notes.map((n) => (n.id === id ? { ...n, ...p, updatedAt: now() } : n)) })),
-      deleteNote: (id) => setS((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
+      deleteNote: (id) => {
+        noteImages(getS().prefs)[id]?.forEach((img) => deleteImage(img));
+        setS((s) => {
+          const all = { ...noteImages(s.prefs) };
+          delete all[id];
+          return { notes: s.notes.filter((n) => n.id !== id), prefs: { ...s.prefs, noteImages: all } };
+        });
+      },
+      // a note's pictures are kept in prefs.noteImages (note id -> image ids), so the notes table needs no new column
+      addNoteImage: (noteId, imageId) => setS((s) => {
+        const all = noteImages(s.prefs);
+        return {
+          prefs: { ...s.prefs, noteImages: { ...all, [noteId]: [...(all[noteId] ?? []), imageId] } },
+          notes: s.notes.map((n) => (n.id === noteId ? { ...n, updatedAt: now() } : n)),
+        };
+      }),
+      removeNoteImage: (noteId, imageId) => {
+        deleteImage(imageId);
+        setS((s) => {
+          const all = noteImages(s.prefs);
+          return { prefs: { ...s.prefs, noteImages: { ...all, [noteId]: (all[noteId] ?? []).filter((x) => x !== imageId) } } };
+        });
+      },
     }),
     {
       name: 'minxag-data:none',

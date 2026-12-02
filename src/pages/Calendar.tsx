@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useDraft } from '../lib/draft';
 import { useData } from '../store/data';
 import { focusByDay } from '../store/selectors';
@@ -6,7 +7,7 @@ import { CategorySelect, Check, Modal, PageHead, Tabs } from '../components/ui';
 import { WEEKDAYS, addMonths, dayKey, formatDay, formatDuration, formatMonth, monthGrid, monthKey } from '../lib/date';
 import { saveImage, useImage } from '../lib/images';
 import { cx } from '../lib/util';
-import { categoryLabel, type Category } from '../store/types';
+import { categoryLabel, type CalendarEvent, type Category } from '../store/types';
 import { MenuItem, RowMenu } from '../components/RowMenu';
 
 type Mode = 'events' | 'focus' | 'photos';
@@ -114,10 +115,69 @@ export default function CalendarPage() {
   );
 }
 
+/** Opens Projects and brings the given project into view, ready for its first step. */
+export function showProject(navigate: (to: string) => void, projectId: string) {
+  navigate('/projects');
+  window.setTimeout(() => {
+    const el = document.getElementById(`project-${projectId}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.querySelector<HTMLInputElement>('.project-step-input')?.focus({ preventScroll: true });
+  }, 950);
+}
+
+function EventRow({ e, inToday, onClose }: { e: CalendarEvent; inToday: boolean; onClose: () => void }) {
+  const { setEventDone, deleteEvent, eventToTodo, eventToProject, updateEvent } = useData.getState();
+  const inProject = useData((s) => s.projects.some((p) => p.name === e.title));
+  const navigate = useNavigate();
+  const today = dayKey();
+  const [edit, setEdit] = useState<{ title: string; date: string; time: string; category: Category } | null>(null);
+
+  if (edit) {
+    const save = (ev: FormEvent) => {
+      ev.preventDefault();
+      if (!edit.title.trim() || !edit.date) return;
+      updateEvent(e.id, { title: edit.title.trim(), date: edit.date, time: edit.time || undefined, category: edit.category });
+      setEdit(null);
+    };
+    return (
+      <form className="list-item event-edit" onSubmit={save} onKeyDown={(ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); setEdit(null); } }}>
+        <input className="input grow" style={{ minWidth: 160 }} value={edit.title} autoFocus aria-label="Title" onChange={(ev) => setEdit({ ...edit, title: ev.target.value })} />
+        <input className="input" type="date" style={{ width: 150, flex: "none" }} value={edit.date} aria-label="Day" onChange={(ev) => setEdit({ ...edit, date: ev.target.value })} />
+        <input className="input" type="time" style={{ width: 110 }} value={edit.time} aria-label="Time (optional)" onChange={(ev) => setEdit({ ...edit, time: ev.target.value })} />
+        <CategorySelect className="fit" value={edit.category} onChange={(c) => c && setEdit({ ...edit, category: c })} />
+        <button className="btn sm primary">Save</button>
+        <button type="button" className="btn sm ghost" onClick={() => setEdit(null)}>Cancel</button>
+      </form>
+    );
+  }
+
+  return (
+    <div className="list-item">
+      <Check on={e.done} onChange={(v) => setEventDone(e.id, v)} />
+      {e.time && <span className="num muted">{e.time}</span>}
+      <span className={e.done ? 'grow done-text' : 'grow'}>{e.title}</span>
+      <span className={e.category === 'very-important' ? 'chip strong' : 'chip'}>{categoryLabel(e.category)}</span>
+      {inToday && <span className="chip">In today’s to-do</span>}
+      {inProject && <span className="chip">Project</span>}
+      <RowMenu label={`Options for ${e.title}`}>
+        {(close) => (
+          <>
+            <MenuItem close={close} onClick={() => setEdit({ title: e.title, date: e.date, time: e.time ?? '', category: e.category })}>Edit</MenuItem>
+            {!inToday && <MenuItem close={close} onClick={() => eventToTodo(e.id, today)}>Add to today’s to-do</MenuItem>}
+            <MenuItem close={close} onClick={() => { const id = eventToProject(e.id); if (id) { onClose(); showProject(navigate, id); } }}>{inProject ? 'Open project' : 'Add to projects'}</MenuItem>
+            <MenuItem close={close} danger onClick={() => deleteEvent(e.id)}>Delete</MenuItem>
+          </>
+        )}
+      </RowMenu>
+    </div>
+  );
+}
+
 function DayEvents({ day, onClose }: { day: string; onClose: () => void }) {
   const events = useData((s) => s.events).filter((e) => e.date === day);
   const todos = useData((s) => s.todos);
-  const { addEvent, setEventDone, deleteEvent, eventToTodo } = useData.getState();
+  const { addEvent } = useData.getState();
   // what is typed in the add box is kept until it is added
   const [form, setForm] = useDraft(`event:add:${day}`, { title: '', category: '' as Category | '', time: '' });
   const { title, category, time } = form;
@@ -142,23 +202,7 @@ function DayEvents({ day, onClose }: { day: string; onClose: () => void }) {
       {events.length === 0 && <div className="empty">Nothing on this day.</div>}
       {events.sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99')).map((e) => {
         const inToday = todos.some((t) => t.eventId === e.id && t.date === today);
-        return (
-          <div key={e.id} className="list-item">
-            <Check on={e.done} onChange={(v) => setEventDone(e.id, v)} />
-            {e.time && <span className="num muted">{e.time}</span>}
-            <span className={e.done ? 'grow done-text' : 'grow'}>{e.title}</span>
-            <span className={e.category === 'very-important' ? 'chip strong' : 'chip'}>{categoryLabel(e.category)}</span>
-            {inToday && <span className="chip">In today’s to-do</span>}
-            <RowMenu label={`Options for ${e.title}`}>
-              {(close) => (
-                <>
-                  {!inToday && <MenuItem close={close} onClick={() => eventToTodo(e.id, today)}>Add to today’s to-do</MenuItem>}
-                  <MenuItem close={close} danger onClick={() => deleteEvent(e.id)}>Delete</MenuItem>
-                </>
-              )}
-            </RowMenu>
-          </div>
-        );
+        return <EventRow key={e.id} e={e} inToday={inToday} onClose={onClose} />;
       })}
       <form className="mt" onSubmit={submit}>
         <div className="row wrap">
