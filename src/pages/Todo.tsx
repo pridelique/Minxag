@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { useData } from '../store/data';
+import { todoDetails, useData } from '../store/data';
+import { DetailsButton, DetailsPanel } from '../components/Details';
 import { CategorySelect, Check, PageHead, SlotSelect } from '../components/ui';
 import { MenuItem, RowMenu, TodoMenu } from '../components/RowMenu';
 import { useDraft } from '../lib/draft';
@@ -7,7 +8,9 @@ import { addDays, dayKey, formatDay } from '../lib/date';
 import { CATEGORIES, SLOTS, categoryLabel, type Category, type Slot, type Todo } from '../store/types';
 
 export function TodoRow({ t, compact }: { t: Todo; compact?: boolean }) {
-  const { setTodoDone, updateTodo } = useData.getState();
+  const { setTodoDone, updateTodo, setTodoDetails } = useData.getState();
+  const details = useData((s) => todoDetails(s, t));
+  const [showDetails, setShowDetails] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(t.title);
   // saved as you type; Esc puts the old name back
@@ -24,10 +27,13 @@ export function TodoRow({ t, compact }: { t: Todo; compact?: boolean }) {
       ) : (
         <span className={t.done ? 'grow done-text' : 'grow'} onDoubleClick={() => { if (!compact) startEdit(); }}>{t.title}</span>
       )}
+      {details && <DetailsButton open={showDetails} onClick={() => setShowDetails(!showDetails)} />}
       {t.category === 'very-important' ? <span className="chip strong">Very important</span> : <span className="chip">{categoryLabel(t.category)}</span>}
       {!compact && t.source === 'carried' && <span className="chip">From yesterday</span>}
       {!compact && t.eventId && <span className="chip">In calendar</span>}
-      {!compact && <TodoMenu t={t} onRename={startEdit} />}
+      {!compact && <TodoMenu t={t} onRename={startEdit} onDetails={() => setShowDetails(true)} hasDetails={!!details} />}
+      {/* details can be written here on the To-do page; on the Dashboard they are read-only */}
+      {showDetails && (details || !compact) && <DetailsPanel text={details} editable={!compact} onChange={(v) => setTodoDetails(t.id, v)} onClose={() => setShowDetails(false)} />}
     </div>
   );
 }

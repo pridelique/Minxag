@@ -9,6 +9,7 @@ import { saveImage, useImage } from '../lib/images';
 import { cx } from '../lib/util';
 import { categoryLabel, type CalendarEvent, type Category } from '../store/types';
 import { MenuItem, RowMenu } from '../components/RowMenu';
+import { DetailsButton, DetailsPanel } from '../components/Details';
 
 type Mode = 'events' | 'focus' | 'photos';
 
@@ -132,6 +133,7 @@ function EventRow({ e, inToday, onClose }: { e: CalendarEvent; inToday: boolean;
   const navigate = useNavigate();
   const today = dayKey();
   const [edit, setEdit] = useState<{ title: string; date: string; time: string; category: Category } | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
 
   if (edit) {
     const save = (ev: FormEvent) => {
@@ -159,10 +161,12 @@ function EventRow({ e, inToday, onClose }: { e: CalendarEvent; inToday: boolean;
       <span className={e.done ? 'grow done-text' : 'grow'}>{e.title}</span>
       <span className={e.category === 'very-important' ? 'chip strong' : 'chip'}>{categoryLabel(e.category)}</span>
       {inToday && <span className="chip">In today’s to-do</span>}
+      {e.note && <DetailsButton open={showDetails} onClick={() => setShowDetails(!showDetails)} />}
       {inProject && <span className="chip">Project</span>}
       <RowMenu label={`Options for ${e.title}`}>
         {(close) => (
           <>
+            <MenuItem close={close} onClick={() => setShowDetails(true)}>{e.note ? 'Details' : 'Add details'}</MenuItem>
             <MenuItem close={close} onClick={() => setEdit({ title: e.title, date: e.date, time: e.time ?? '', category: e.category })}>Edit</MenuItem>
             {!inToday && <MenuItem close={close} onClick={() => eventToTodo(e.id, today)}>Add to today’s to-do</MenuItem>}
             <MenuItem close={close} onClick={() => { const id = eventToProject(e.id); if (id) { onClose(); showProject(navigate, id); } }}>{inProject ? 'Open project' : 'Add to projects'}</MenuItem>
@@ -170,6 +174,7 @@ function EventRow({ e, inToday, onClose }: { e: CalendarEvent; inToday: boolean;
           </>
         )}
       </RowMenu>
+      {showDetails && <DetailsPanel text={e.note ?? ''} editable onChange={(v) => updateEvent(e.id, { note: v || undefined })} onClose={() => setShowDetails(false)} />}
     </div>
   );
 }

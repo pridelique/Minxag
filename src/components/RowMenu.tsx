@@ -64,7 +64,7 @@ export function MenuItem({ close, onClick, danger, children }: { close: () => vo
   return <button type="button" role="menuitem" className={'row-menu-item' + (danger ? ' danger' : '')} onClick={() => { close(); onClick(); }}>{children}</button>;
 }
 
-export function TodoMenu({ t, onRename }: { t: Todo; onRename?: () => void }) {
+export function TodoMenu({ t, onRename, onDetails, hasDetails }: { t: Todo; onRename?: () => void; onDetails?: () => void; hasDetails?: boolean }) {
   const { deleteTodo, todoToCalendar, updateTodo } = useData.getState();
   return (
     <RowMenu label={`Options for ${t.title}`}>
@@ -83,6 +83,7 @@ export function TodoMenu({ t, onRename }: { t: Todo; onRename?: () => void }) {
             ))}
           </div>
           <div className="row-menu-sep" />
+          {onDetails && <button type="button" role="menuitem" className="row-menu-item" onClick={() => { close(); onDetails(); }}>{hasDetails ? 'Details' : 'Add details'}</button>}
           {onRename && <button type="button" role="menuitem" className="row-menu-item" onClick={() => { close(); onRename(); }}>Rename</button>}
           {!t.eventId && <button type="button" role="menuitem" className="row-menu-item" onClick={() => { todoToCalendar(t.id); close(); }}>Add to calendar</button>}
           <button type="button" role="menuitem" className="row-menu-item danger" onClick={() => { close(); deleteTodo(t.id); }}>Delete</button>

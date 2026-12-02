@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useAuth } from '../../src/store/auth';
-import { snapshot, useData } from '../../src/store/data';
+import { snapshot, todoDetails, useData } from '../../src/store/data';
 import { generate, type Content, type ToolDecl } from '../../src/lib/ai';
 import { addDays, dayKey, formatDay } from '../../src/lib/date';
 import { CATEGORIES, SLOTS, type CalendarEvent, type Category, type Countdown, type FocusSession, type Importance, type Note, type Project, type ProjectTask, type Reward, type Slot, type Todo } from '../../src/store/types';
@@ -30,14 +30,14 @@ const TOOLS: ToolDecl[] = [
     parameters: obj({ section: str('Which data', { enum: SECTIONS }), from: str('First day, YYYY-MM-DD (optional, for dated sections)'), to: str('Last day, YYYY-MM-DD (optional)') }, ['section']) },
   // To-do
   { name: 'add_todo', description: 'Add a to-do. Always choose a category; if the user did not say, pick the best fit.',
-    parameters: obj({ title: str('What to do'), category: str('Category', { enum: cats }), slot: str('Time of day', { enum: slots }), date: str('Day, YYYY-MM-DD; today if not given') }, ['title', 'category']) },
-  { name: 'update_todo', description: 'Change a to-do: rename it, move it to another day or time of day, change its category, or tick it off / untick it. Only pass what changes.',
-    parameters: obj({ id: str('To-do id'), title: str('New title'), date: str('New day, YYYY-MM-DD'), slot: str('Time of day', { enum: slots }), category: str('Category', { enum: cats }), done: bool('Done or not') }, ['id']) },
+    parameters: obj({ title: str('What to do'), category: str('Category', { enum: cats }), slot: str('Time of day', { enum: slots }), date: str('Day, YYYY-MM-DD; today if not given'), details: str('Optional details') }, ['title', 'category']) },
+  { name: 'update_todo', description: 'Change a to-do: rename it, move it to another day or time of day, change its category, write its details, or tick it off / untick it. Only pass what changes.',
+    parameters: obj({ id: str('To-do id'), title: str('New title'), details: str('Details (replaces them; "" clears)'), date: str('New day, YYYY-MM-DD'), slot: str('Time of day', { enum: slots }), category: str('Category', { enum: cats }), done: bool('Done or not') }, ['id']) },
   { name: 'add_bucket', description: 'Add something to the bucket list (things to do someday, no date).', parameters: obj({ title: str('What') }, ['title']) },
   { name: 'update_bucket', description: 'Tick off or untick a bucket list item.', parameters: obj({ id: str('Bucket item id'), done: bool('Done or not') }, ['id', 'done']) },
   // Calendar
-  { name: 'add_event', description: 'Add an entry to the calendar.', parameters: obj({ title: str('Title'), date: str('YYYY-MM-DD'), time: str('HH:MM, optional'), category: str('Category', { enum: cats }), note: str('Optional note') }, ['title', 'date', 'category']) },
-  { name: 'update_event', description: 'Change a calendar entry: rename it, move it to another day or time, change its category or note, or tick it off. Only pass what changes. time "" removes the time.',
+  { name: 'add_event', description: 'Add an entry to the calendar.', parameters: obj({ title: str('Title'), date: str('YYYY-MM-DD'), time: str('HH:MM, optional'), category: str('Category', { enum: cats }), note: str('Optional details') }, ['title', 'date', 'category']) },
+  { name: 'update_event', description: 'Change a calendar entry: rename it, move it to another day or time, change its category or details (note), or tick it off. Only pass what changes. time "" removes the time.',
     parameters: obj({ id: str('Calendar entry id'), title: str('New title'), date: str('New day, YYYY-MM-DD'), time: str('HH:MM, or "" for no time'), category: str('Category', { enum: cats }), note: str('Note'), done: bool('Done or not') }, ['id']) },
   { name: 'event_to_todo', description: 'Put a calendar entry on the to-do list of a day (today if no date).', parameters: obj({ id: str('Calendar entry id'), date: str('YYYY-MM-DD') }, ['id']) },
   { name: 'event_to_project', description: 'Turn a calendar entry into a project with the same name, due on the entry\'s day, and optionally add its steps.',
@@ -98,7 +98,7 @@ export function runTool(name: string, a: Record<string, unknown>): unknown {
   switch (name) {
     case 'get_data':
       switch (a.section) {
-        case 'todos': return d.todos.filter((t) => inRange(t.date)).map(({ id, title, date, slot, category, done }) => ({ id, title, date, slot, category, done }));
+        case 'todos': return d.todos.filter((t) => inRange(t.date)).map((t) => ({ id: t.id, title: t.title, date: t.date, slot: t.slot, category: t.category, done: t.done, details: todoDetails(d, t) || undefined }));
         case 'bucket': return d.bucket.map(({ id, title, done }) => ({ id, title, done }));
         case 'calendar': return d.events.filter((e) => inRange(e.date)).map(({ id, title, date, time, category, done, note }) => ({ id, title, date, time, category, done, note }));
         case 'focus': {
@@ -125,6 +125,9 @@ export function runTool(name: string, a: Record<string, unknown>): unknown {
       const category = (cats.includes(a.category as Category) ? a.category : 'task') as Category;
       const slot = (slots.includes(a.slot as Slot) ? a.slot : 'later') as Slot;
       s.addTodo({ title: String(a.title), category, slot, date: isDay(a.date) ? a.date : today });
+      const all = useData.getState().todos;
+      const made = all[all.length - 1];
+      if (made && typeof a.details === 'string' && a.details) s.setTodoDetails(made.id, a.details);
       return { ok: true };
     }
     case 'update_todo': {
@@ -136,6 +139,7 @@ export function runTool(name: string, a: Record<string, unknown>): unknown {
       if (p.date && !isDay(p.date)) delete p.date;
       if (Object.keys(p).length) s.updateTodo(t.id, p);
       if (typeof a.done === 'boolean') s.setTodoDone(t.id, a.done);
+      if (typeof a.details === 'string') s.setTodoDetails(t.id, a.details);
       return { ok: true };
     }
     case 'add_bucket': s.addBucket(String(a.title)); return { ok: true };

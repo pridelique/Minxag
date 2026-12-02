@@ -14,6 +14,14 @@ import type {
 /** Pictures in each note: note id -> image ids. */
 const NO_IMAGES: Record<string, string[]> = {};
 export const noteImages = (prefs: Record<string, unknown> | undefined) => (prefs?.noteImages ?? NO_IMAGES) as Record<string, string[]>;
+const NO_DETAILS: Record<string, string> = {};
+/** Details of to-dos that are not from the calendar: to-do id -> text (kept in prefs, so the todos table needs no new column). */
+export const todoDetailsMap = (prefs: Record<string, unknown> | undefined) => (prefs?.todoDetails ?? NO_DETAILS) as Record<string, string>;
+/** A to-do's details. One made from a calendar entry shares that entry's note. */
+export function todoDetails(d: Pick<UserData, 'events' | 'prefs'>, t: Todo): string {
+  const e = t.eventId ? d.events.find((x) => x.id === t.eventId) : undefined;
+  return e ? e.note ?? '' : todoDetailsMap(d.prefs)[t.id] ?? '';
+}
 /** Every image the account uses: photo of the day, vision board, notes. */
 export const allImageIds = (d: UserData): string[] => [
   ...Object.values(d.photos),
@@ -284,6 +292,7 @@ interface Actions {
   updateTodo: (id: string, p: Partial<Todo>) => void;
   setTodoDone: (id: string, done: boolean) => void;
   deleteTodo: (id: string) => void;
+  setTodoDetails: (id: string, text: string) => void;
   carryOver: (fromDate: string, toDate: string) => number;
   importEvents: (date: string) => number;
   todoToCalendar: (id: string) => void;
@@ -409,7 +418,24 @@ export const useData = create<DataState>()(
             events: evId ? s.events.map((e) => (e.id === evId ? { ...e, done } : e)) : s.events,
           };
         }),
-      deleteTodo: (id) => setS((s) => ({ todos: s.todos.filter((t) => t.id !== id) })),
+      deleteTodo: (id) => setS((s) => {
+        const all = todoDetailsMap(s.prefs);
+        if (!(id in all)) return { todos: s.todos.filter((t) => t.id !== id) };
+        const rest = { ...all };
+        delete rest[id];
+        return { todos: s.todos.filter((t) => t.id !== id), prefs: { ...s.prefs, todoDetails: rest } };
+      }),
+      setTodoDetails: (id, text) => {
+        const s = getS();
+        const t = s.todos.find((x) => x.id === id);
+        if (!t) return;
+        if (t.eventId && s.events.some((e) => e.id === t.eventId)) return s.updateEvent(t.eventId, { note: text || undefined });
+        setS((st) => {
+          const rest = { ...todoDetailsMap(st.prefs) };
+          if (text) rest[id] = text; else delete rest[id];
+          return { prefs: { ...st.prefs, todoDetails: rest } };
+        });
+      },
       carryOver: (from, to) => {
         const pending = getS().todos.filter((t) => t.date === from && !t.done);
         if (!pending.length) return 0;
