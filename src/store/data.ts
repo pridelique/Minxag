@@ -352,6 +352,7 @@ interface Actions {
   // Letters
   addLetter: (p: { title: string; body: string; openAt: string | null }) => void;
   deleteLetter: (id: string) => void;
+  renameLetter: (id: string, title: string) => void;
 
   // Notes
   addNote: () => string;
@@ -677,6 +678,7 @@ export const useData = create<DataState>()(
       // ---------- Letters ----------
       addLetter: (p) => setS((s) => ({ letters: [{ id: uid(), writtenAt: now(), ...p } as Letter, ...s.letters] })),
       deleteLetter: (id) => setS((s) => ({ letters: s.letters.filter((l) => l.id !== id) })),
+      renameLetter: (id, title) => setS((s) => ({ letters: s.letters.map((l) => (l.id === id ? { ...l, title } : l)) })),
 
       // ---------- Notes ----------
       addNote: () => {

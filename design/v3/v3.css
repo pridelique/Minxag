@@ -817,3 +817,9 @@ details.save-badge > summary::-webkit-details-marker { display: none; }
 /* Rewards history: a short box that scrolls for older entries */
 .history-scroll { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
 .history-scroll:focus-visible { outline: 2px solid #D94A86; outline-offset: 2px; border-radius: 4px; }
+
+/* Letters: a ⋯ menu (Rename, Delete) in the bottom corner of each card */
+.letter-card { position: relative; }
+.letter-card .letter { padding-bottom: 44px; height: 100%; }
+.letter-card .letter.sealed::after { right: 52px; }
+.letter-menu { position: absolute; right: 10px; bottom: 10px; }

@@ -4,12 +4,16 @@ import { Modal, PageHead } from '../components/ui';
 import { addDays, dayKey, dayOf, formatDateTime, formatDay } from '../lib/date';
 import type { Letter } from '../store/types';
 import { useDraft, useHasDraft } from '../lib/draft';
+import { MenuItem, RowMenu } from '../components/RowMenu';
 
 export default function Letters() {
   const letters = useData((s) => s.letters);
   const deleteLetter = useData.getState().deleteLetter;
   const [writing, setWriting] = useState(false);
-  const [reading, setReading] = useState<Letter | null>(null);
+  const [readingId, setReadingId] = useState<string | null>(null);
+  const reading = letters.find((l) => l.id === readingId) ?? null;
+  const setReading = (l: Letter | null) => setReadingId(l?.id ?? null);
+  const [renaming, setRenaming] = useState<Letter | null>(null);
   const today = dayKey();
   const sealed = letters.filter((l) => l.openAt && l.openAt > today).length;
   const hasDraft = useHasDraft('letter:new');
@@ -26,7 +30,8 @@ export default function Letters() {
         {letters.map((l) => {
           const locked = !!l.openAt && l.openAt > today;
           return (
-            <button key={l.id} className={locked ? 'letter sealed' : 'letter'} onClick={() => !locked && setReading(l)} aria-disabled={locked}>
+            <div key={l.id} className="letter-card">
+            <button className={locked ? 'letter sealed' : 'letter'} onClick={() => !locked && setReading(l)} aria-disabled={locked}>
               <div className="row between" style={{ marginBottom: 6 }}>
                 <span className="chip">{locked ? 'Sealed' : 'Open'}</span>
                 <span className="small muted">{formatDay(dayOf(l.writtenAt), { day: 'numeric', month: 'short', year: 'numeric' })}</span>
@@ -36,23 +41,52 @@ export default function Letters() {
                 {locked ? `Opens ${formatDay(l.openAt!, { day: 'numeric', month: 'long', year: 'numeric' })}` : l.body.slice(0, 80) + (l.body.length > 80 ? '…' : '')}
               </p>
             </button>
+            {/* renaming works on sealed letters too: only the title changes, the letter stays sealed */}
+            <div className="letter-menu">
+              <RowMenu label={`Options for ${l.title || 'Untitled letter'}`}>
+                {(close) => (
+                  <>
+                    <MenuItem close={close} onClick={() => setRenaming(l)}>Rename</MenuItem>
+                    <MenuItem close={close} danger onClick={() => confirm('Delete this letter permanently?') && deleteLetter(l.id)}>Delete</MenuItem>
+                  </>
+                )}
+              </RowMenu>
+            </div>
+            </div>
           );
         })}
       </div>
 
       {writing && <LetterWriter onClose={() => setWriting(false)} />}
+      {renaming && <RenameLetter letter={renaming} onClose={() => setRenaming(null)} />}
       {reading && (
         <Modal
           title={reading.title || 'Untitled letter'}
           onClose={() => setReading(null)}
           wide
-          footer={<button className="btn danger" onClick={() => { if (confirm('Delete this letter permanently?')) { deleteLetter(reading.id); setReading(null); } }}>Delete</button>}
+          footer={<>
+            <button className="btn danger" style={{ marginRight: 'auto' }} onClick={() => { if (confirm('Delete this letter permanently?')) { deleteLetter(reading.id); setReading(null); } }}>Delete</button>
+            <button className="btn" onClick={() => setRenaming(reading)}>Rename</button>
+          </>}
         >
           <p className="small muted" style={{ marginBottom: 16 }}>Written on {formatDateTime(reading.writtenAt)}</p>
           <div className="letter-body">{reading.body}</div>
         </Modal>
       )}
     </div>
+  );
+}
+
+function RenameLetter({ letter, onClose }: { letter: Letter; onClose: () => void }) {
+  const renameLetter = useData.getState().renameLetter;
+  const [title, setTitle] = useState(letter.title);
+  const save = () => { renameLetter(letter.id, title.trim()); onClose(); };
+  return (
+    <Modal title="Rename letter" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>Save</button></>}>
+      <form onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <input className="input" placeholder="Untitled letter" aria-label="Letter title" value={title} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setTitle(e.target.value)} />
+      </form>
+    </Modal>
   );
 }
 
