@@ -4,7 +4,7 @@ import { get, set, del } from 'idb-keyval';
 import { uid } from '../lib/util';
 import { supabase } from '../lib/supabase';
 import { deleteFromTables, loadFromTables, saveToTables } from './cloud';
-import { dayOf } from '../lib/date';
+import { dayKey, dayOf } from '../lib/date';
 import { deleteImage } from '../lib/images';
 import type {
   BlockWidth, Category, CalendarEvent, Countdown, FocusSession, Habit, Letter, Note,
@@ -299,6 +299,9 @@ interface Actions {
   addBucket: (title: string) => void;
   toggleBucket: (id: string) => void;
   deleteBucket: (id: string) => void;
+  renameBucket: (id: string, title: string) => void;
+  setBucketDetails: (id: string, text: string) => void;
+  bucketToToday: (id: string) => void;
 
   // Calendar
   addEvent: (p: { title: string; date: string; category: Category; time?: string; note?: string }) => string;
@@ -470,7 +473,32 @@ export const useData = create<DataState>()(
       },
       addBucket: (title) => setS((s) => ({ bucket: [...s.bucket, { id: uid(), title, done: false, createdAt: now() }] })),
       toggleBucket: (id) => setS((s) => ({ bucket: s.bucket.map((b) => (b.id === id ? { ...b, done: !b.done } : b)) })),
-      deleteBucket: (id) => setS((s) => ({ bucket: s.bucket.filter((b) => b.id !== id) })),
+      deleteBucket: (id) => setS((s) => {
+        const rest = { ...todoDetailsMap(s.prefs) };
+        delete rest[id];
+        return { bucket: s.bucket.filter((b) => b.id !== id), prefs: { ...s.prefs, todoDetails: rest } };
+      }),
+      renameBucket: (id, title) => setS((s) => ({ bucket: s.bucket.map((b) => (b.id === id ? { ...b, title } : b)) })),
+      // bucket list details share the to-do details map (ids never clash), so they follow the item to the to-do list
+      setBucketDetails: (id, text) => setS((s) => {
+        const rest = { ...todoDetailsMap(s.prefs) };
+        if (text) rest[id] = text; else delete rest[id];
+        return { prefs: { ...s.prefs, todoDetails: rest } };
+      }),
+      // moves the item onto today's to-do list, under Later; its details go with it
+      bucketToToday: (id) => setS((s) => {
+        const b = s.bucket.find((x) => x.id === id);
+        if (!b) return s;
+        const todoId = uid();
+        const all = todoDetailsMap(s.prefs);
+        const rest = { ...all };
+        if (all[id]) { rest[todoId] = all[id]; delete rest[id]; }
+        return {
+          bucket: s.bucket.filter((x) => x.id !== id),
+          todos: [...s.todos, { id: todoId, title: b.title, category: 'task' as Category, slot: 'later' as Slot, date: dayKey(), done: false, source: 'manual' as const, createdAt: now() }],
+          prefs: { ...s.prefs, todoDetails: rest },
+        };
+      }),
 
       // ---------- Calendar ----------
       addEvent: (p) => {

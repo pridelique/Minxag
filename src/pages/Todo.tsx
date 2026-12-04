@@ -1,11 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { todoDetails, useData } from '../store/data';
+import { todoDetails, todoDetailsMap, useData } from '../store/data';
 import { DetailsButton, DetailsPanel } from '../components/Details';
 import { CategorySelect, Check, PageHead, SlotSelect } from '../components/ui';
 import { MenuItem, RowMenu, TodoMenu } from '../components/RowMenu';
 import { useDraft } from '../lib/draft';
 import { addDays, dayKey, formatDay } from '../lib/date';
-import { CATEGORIES, SLOTS, categoryLabel, type Category, type Slot, type Todo } from '../store/types';
+import { CATEGORIES, SLOTS, categoryLabel, type BucketItem, type Category, type Slot, type Todo } from '../store/types';
 
 export function TodoRow({ t, compact }: { t: Todo; compact?: boolean }) {
   const { setTodoDone, updateTodo, setTodoDetails } = useData.getState();
@@ -34,6 +34,41 @@ export function TodoRow({ t, compact }: { t: Todo; compact?: boolean }) {
       {!compact && <TodoMenu t={t} onRename={startEdit} onDetails={() => setShowDetails(true)} hasDetails={!!details} />}
       {/* details can be written here on the To-do page; on the Dashboard they are read-only */}
       {showDetails && (details || !compact) && <DetailsPanel text={details} editable={!compact} onChange={(v) => setTodoDetails(t.id, v)} onClose={() => setShowDetails(false)} />}
+    </div>
+  );
+}
+
+function BucketRow({ b }: { b: BucketItem }) {
+  const { toggleBucket, deleteBucket, renameBucket, setBucketDetails, bucketToToday } = useData.getState();
+  const details = useData((s) => todoDetailsMap(s.prefs)[b.id] ?? '');
+  const [showDetails, setShowDetails] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(b.title);
+  const [before, setBefore] = useState(b.title);
+  const type = (v: string) => { setDraft(v); if (v.trim()) renameBucket(b.id, v.trim()); };
+  const save = () => { if (!draft.trim()) renameBucket(b.id, before); setEditing(false); };
+  const startEdit = () => { setBefore(b.title); setDraft(b.title); setEditing(true); };
+  return (
+    <div className="list-item">
+      <Check on={b.done} onChange={() => toggleBucket(b.id)} />
+      {editing ? (
+        <input className="input grow todo-rename" value={draft} autoFocus aria-label="New name" onChange={(e) => type(e.target.value)} onBlur={save}
+          onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { renameBucket(b.id, before); setEditing(false); } }} onFocus={(e) => e.target.select()} />
+      ) : (
+        <span className={b.done ? 'grow done-text' : 'grow'} onDoubleClick={startEdit}>{b.title}</span>
+      )}
+      {details && <DetailsButton open={showDetails} onClick={() => setShowDetails(!showDetails)} />}
+      <RowMenu label={`Options for ${b.title}`}>
+        {(close) => (
+          <>
+            {!b.done && <MenuItem close={close} onClick={() => bucketToToday(b.id)}>Move to today</MenuItem>}
+            <MenuItem close={close} onClick={() => setShowDetails(true)}>{details ? 'Details' : 'Add details'}</MenuItem>
+            <MenuItem close={close} onClick={startEdit}>Rename</MenuItem>
+            <MenuItem close={close} danger onClick={() => deleteBucket(b.id)}>Delete</MenuItem>
+          </>
+        )}
+      </RowMenu>
+      {showDetails && <DetailsPanel text={details} editable onChange={(v) => setBucketDetails(b.id, v)} onClose={() => setShowDetails(false)} />}
     </div>
   );
 }
@@ -96,7 +131,7 @@ export default function TodoPage() {
   const todos = useData((s) => s.todos);
   const events = useData((s) => s.events);
   const bucket = useData((s) => s.bucket);
-  const { addTodo, carryOver, importEvents, addBucket, toggleBucket, deleteBucket } = useData.getState();
+  const { addTodo, carryOver, importEvents, addBucket } = useData.getState();
 
   const [day, setDay] = useState(dayKey());
   const [slotFilter, setSlotFilter] = useState<Slot | 'all'>('all');
@@ -199,15 +234,7 @@ export default function TodoPage() {
           </form>
           <div className="mt">
             {bucket.length === 0 && <div className="empty">Your bucket list is empty.</div>}
-            {[...bucket].sort((a, b) => Number(a.done) - Number(b.done)).map((b) => (
-              <div key={b.id} className="list-item">
-                <Check on={b.done} onChange={() => toggleBucket(b.id)} />
-                <span className={b.done ? 'grow done-text' : 'grow'}>{b.title}</span>
-                <RowMenu label={`Options for ${b.title}`}>
-                  {(close) => <MenuItem close={close} danger onClick={() => deleteBucket(b.id)}>Delete</MenuItem>}
-                </RowMenu>
-              </div>
-            ))}
+            {[...bucket].sort((a, b) => Number(a.done) - Number(b.done)).map((b) => <BucketRow key={b.id} b={b} />)}
           </div>
         </div>
       </div>

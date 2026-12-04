@@ -85,8 +85,11 @@ export default function Review() {
         <div className="week-bars">
           {days.map((d, i) => (
             <div key={d} className={'week-bar' + (d === dayKey() ? ' today' : '')}>
-              <span className="week-bar-time small">{stats.perDay[i] ? formatDuration(stats.perDay[i]) : ''}</span>
-              <span className="week-bar-fill" style={{ height: `${(stats.perDay[i] / max) * 100}%` }} />
+              {/* the track is the bar's full height, so the tallest day fills it and the others scale to it */}
+              <span className="week-bar-track"><span className="week-bar-area">
+                <span className="week-bar-time small" style={{ bottom: `calc(${(stats.perDay[i] / max) * 100}% + 4px)` }}>{stats.perDay[i] ? formatDuration(stats.perDay[i]) : ''}</span>
+                <span className="week-bar-fill" style={{ height: `${(stats.perDay[i] / max) * 100}%` }} />
+              </span></span>
               <span className="week-bar-day small">{WEEKDAYS[i]}</span>
             </div>
           ))}

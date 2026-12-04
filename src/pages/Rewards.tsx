@@ -124,15 +124,18 @@ export default function Rewards() {
       </div>
 
       <div className="card mt">
-        <div className="card-title"><h2>History</h2></div>
+        <div className="card-title"><h2>History</h2>{history.length > 0 && <span className="small muted num">{history.length}</span>}</div>
         {history.length === 0 && <div className="empty">No activity yet.</div>}
-        {history.slice(0, 200).map((h) => (
+        {/* about 8 lines tall; scroll inside for older entries */}
+        <div className="history-scroll" tabIndex={0} aria-label="Coin history">
+        {history.slice(0, 1000).map((h) => (
           <div key={h.key} className="list-item">
             <span className="muted small" style={{ width: 150 }}>{h.when}</span>
             <span className="grow">{h.text}</span>
             <span className="num" style={{ fontWeight: 600 }}>{h.amount > 0 ? `+${h.amount}` : h.amount}</span>
           </div>
         ))}
+        </div>
       </div>
     </div>
   );

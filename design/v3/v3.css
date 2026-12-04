@@ -807,3 +807,13 @@ details.save-badge > summary::-webkit-details-marker { display: none; }
 .item-details { flex: 1 1 100%; margin: 2px 0 2px 34px; }
 .item-details textarea { width: 100%; min-height: 56px; resize: none; overflow: hidden; font-size: 14px; line-height: 1.5; }
 .item-details.read { font-size: 14px; line-height: 1.5; white-space: pre-wrap; color: var(--muted, #8a7468); padding: 6px 10px; border-left: 2px solid rgba(217, 74, 134, .45); }
+
+/* Weekly review bars: the fill is a share of the track only, so tall days no longer get squashed to the same height */
+.week-bar-track { flex: 1 1 auto; min-height: 0; width: 100%; padding-top: 24px; }
+.week-bar-area { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 100%; }
+.week-bar-area .week-bar-fill { flex: none; }
+.week-bar-area .week-bar-time { position: absolute; left: 0; right: 0; text-align: center; }
+
+/* Rewards history: a short box that scrolls for older entries */
+.history-scroll { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; }
+.history-scroll:focus-visible { outline: 2px solid #D94A86; outline-offset: 2px; border-radius: 4px; }
