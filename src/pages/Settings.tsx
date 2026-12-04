@@ -39,7 +39,10 @@ export default function Settings() {
     if (!file) return;
     try {
       const json = JSON.parse(await file.text());
-      if (json.app !== 'minxag' || !json.data) throw new Error('This file is not a minxag backup.');
+      if (json.app !== 'minxag' || !json.data || typeof json.data !== 'object'
+        || !Array.isArray(json.data.todos) || !Array.isArray(json.data.notes)) {
+        throw new Error('This file is not a valid minxag backup.');
+      }
       if (!confirm('Importing will replace all current data in this profile. Continue?')) return;
       for (const [id, v] of Object.entries(json.images ?? {})) await putImage(id, v as string);
       useData.getState().replaceAll(json.data);
