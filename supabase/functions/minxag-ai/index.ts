@@ -29,13 +29,12 @@ async function chatModels(): Promise<string[]> {
   return models;
 }
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
+const ALLOWED = new Set(['https://minxag.vercel.app', 'http://localhost:5173']);
+const corsFor = (origin: string | null) => ({
+  'Access-Control-Allow-Origin': origin && ALLOWED.has(origin) ? origin : 'https://minxag.vercel.app',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+});
 
 type GPart = { text?: string; functionCall?: { name: string; args?: unknown; id?: string }; functionResponse?: { name: string; response: unknown } };
 type GContent = { role: string; parts: GPart[] };
@@ -138,15 +137,26 @@ async function generate(body: Record<string, unknown>) {
   return { role: 'model', parts };
 }
 
+const hits = new Map<string, number[]>();
+const RATE_LIMIT = 20;
+const RATE_WINDOW = 60_000;
+function overLimit(uid: string): boolean {
+  const now = Date.now();
+  const recent = (hits.get(uid) ?? []).filter((t) => now - t < RATE_WINDOW);
+  recent.push(now);
+  hits.set(uid, recent);
+  return recent.length > RATE_LIMIT;
+}
+
 Deno.serve(async (req) => {
+  const cors = corsFor(req.headers.get('Origin'));
+  const reply = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'Use POST.' }, 405);
   if (!KEY) {
-    // say which secrets the function can see (names only, never values) to help find a typo
-    const names = Object.keys(Deno.env.toObject()).filter((k) => !k.startsWith('SUPABASE_') && !k.startsWith('DENO_') && /^[A-Z0-9_]+$/.test(k) && /KEY|GROQ|GEMINI|MODEL/.test(k));
-    return reply({ error: RAW_KEY
-      ? 'GROQ_API_KEY is set but holds no key (a Groq key starts with "gsk_"). Paste the key again.'
-      : `GROQ_API_KEY is not set in the Edge Function secrets. Secrets this function can see: ${names.join(', ') || 'none'}.` }, 500);
+    console.error('GROQ_API_KEY missing or invalid');
+    return reply({ error: 'The AI is not configured on the server.' }, 500);
   }
 
   // Only real signed-in users (not the public anon key)
@@ -154,6 +164,7 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } });
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return reply({ error: 'Please sign in to use the AI.' }, 401);
+  if (overLimit(user.id)) return reply({ error: 'Too many requests. Please wait a minute.' }, 429);
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return reply({ error: 'The request was not valid JSON.' }, 400); }
