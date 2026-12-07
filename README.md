@@ -257,7 +257,7 @@ The web page never talks to Groq directly, and it never sees the secret key. Ins
 
 ## Voice
 
-**Speech to text (talk to the AI):** press the 🎤 button in the Assistant and speak. Your words appear in the text box while you talk. The **TH / EN** button switches between Thai and English.
+**Speech to text (talk to the AI):** press the microphone button in the Assistant and speak. Your words appear in the text box while you talk. The **TH / EN** button switches between Thai and English.
 
 This uses your browser's own speech recognition, so it works in **Chrome, Edge and Safari**, but not in Firefox.
 
@@ -287,7 +287,7 @@ A small badge in the bottom corner tells you what is happening:
 
 | Badge | Meaning |
 |---|---|
-| 🟢 small green dot | everything is saved |
+| small green dot | everything is saved |
 | **Saving…** | a change is on its way |
 | **Saved** | it arrived (shown for a moment) |
 | **Offline** | no internet. Your changes are kept and will be sent later. |
@@ -311,7 +311,7 @@ Text you typed in a form but did not finish (for example a half-written letter) 
 
 ### 7. Backups
 
-Settings → **Export backup** saves everything in one file that you keep yourself.
+Settings -> **Export backup** saves everything in one file that you keep yourself.
 
 ---
 
@@ -394,7 +394,7 @@ Other commands:
 The full steps are in [`supabase/AI-SETUP.md`](supabase/AI-SETUP.md). In short:
 
 1. Get a free API key at [console.groq.com](https://console.groq.com). *(An API key is a secret password that lets a program use a service.)*
-2. In Supabase → **Edge Functions** → **Secrets**, add `GROQ_API_KEY` with your key. You can also add `GROQ_MODEL` to choose a model to try first.
+2. In Supabase -> **Edge Functions** -> **Secrets**, add `GROQ_API_KEY` with your key. You can also add `GROQ_MODEL` to choose a model to try first.
 3. Deploy the edge function `supabase/functions/minxag-ai/index.ts` with **Verify JWT** turned on.
 
 The key stays on the server. Do not put it in the app, in a chat or in any file in this project.
@@ -465,8 +465,6 @@ docs/screenshots/       pictures used in this README
 ---
 
 <div align="center">
-
-Made with 🍫 and 🌸
 
 The "Huss" click sound is a short clip from myinstants.com.
 
