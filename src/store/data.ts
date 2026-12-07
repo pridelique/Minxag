@@ -3,7 +3,7 @@ import { persist, createJSONStorage, type StateStorage } from 'zustand/middlewar
 import { get, set, del } from 'idb-keyval';
 import { uid } from '../lib/util';
 import { supabase } from '../lib/supabase';
-import { deleteFromTables, loadFromTables, saveToTables } from './cloud';
+import { cloudChanged, commitLoaded, deleteFromTables, loadFromTables, saveToTables, type Loaded } from './cloud';
 import { dayKey, dayOf } from '../lib/date';
 import { deleteImage } from '../lib/images';
 import type {
@@ -84,8 +84,10 @@ async function saveNow(name: string) {
       const parsed = JSON.parse(value) as { state: UserData };
       if (tablesReady !== false) {
         try {
-          await saveToTables(userId, { ...initialData(), ...parsed.state });
+          const takeOver = await saveToTables(userId, { ...initialData(), ...parsed.state });
           tablesReady = true;
+          // another device changed some settings meanwhile: show the merged ones here too
+          if (takeOver && useData.persist.getOptions().name === name) useData.setState(takeOver);
         } catch (e) {
           // once the page tables have worked, never quietly switch to the old single row
           if (!missingTable(e as { code?: string }) || tablesReady === true) throw e;
@@ -149,14 +151,14 @@ channel?.addEventListener('message', (e: MessageEvent<{ name: string; value: str
 });
 
 // Read the account from the cloud: the page tables first, then the older single row
-async function loadRemote(userId: string): Promise<{ state: UserData } | null> {
+async function loadRemote(userId: string): Promise<{ state: UserData; saved?: Loaded['saved'] } | null> {
   if (tablesReady !== false) {
     try {
       const localRaw = await get<string>(`minxag-data:${userId}`);
       const local = localRaw ? (JSON.parse(localRaw) as { state?: Partial<UserData> }).state : undefined;
       const d = await loadFromTables(userId, initialData(), local);
       tablesReady = true;
-      if (d) return { state: d };
+      if (d) return { state: d.data, saved: d.saved };
     } catch (e) {
       if (!missingTable(e as { code?: string })) throw e;
       tablesReady = false;
@@ -170,20 +172,53 @@ async function loadRemote(userId: string): Promise<{ state: UserData } | null> {
   return data.data as { state: UserData };
 }
 
+let lastLocalChange = 0; // when this tab last changed something (set before any waiting)
+
+/** Take over what is in the cloud now (changes made on another device), but only when this
+ *  device has nothing waiting to be saved. The data on screen and the record of what the cloud
+ *  holds change together, so a later save can never delete what another device added. */
+async function pullRemote(name: string) {
+  const userId = userOf(name);
+  if (!supabase || !userId || !navigator.onLine || !useData.persist.hasHydrated()) return;
+  const started = Date.now();
+  const busy = async () => timers.has(name) || lastLocalChange >= started || useData.persist.getOptions().name !== name || !!(await get(dirtyKey(name)));
+  if (await busy()) return;
+  try {
+    await withLock(name, async () => {
+      if (await busy()) return;
+      const remote = await loadRemote(userId);
+      if (!remote?.saved || !(await cloudChanged(userId, remote.saved))) return; // nothing new
+      // written the way the store writes itself, so taking it over does not count as a change
+      const base = initialData() as unknown as Record<string, unknown>;
+      const state = Object.fromEntries(Object.keys(base).map((k) => [k, (remote.state as unknown as Record<string, unknown>)[k] ?? base[k]]));
+      const str = JSON.stringify({ state, version: 0 });
+      if (await busy()) return;
+      // nothing may happen between this check and taking over the data
+      if (timers.has(name) || lastLocalChange >= started) return;
+      adopt(name, str);
+      await commitLoaded(userId, remote.saved);
+      await set(name, str);
+      channel?.postMessage({ name, value: str });
+    });
+  } catch { /* offline or the cloud did not answer: keep what is here */ }
+}
+
 const dataStorage: StateStorage = {
   getItem: async (name) => {
     const local = (await get<string>(name)) ?? null;
     const userId = userOf(name);
     if (!supabase || !userId) return local;
     if (local && (await get(dirtyKey(name)))) {
-      // changes that never reached the cloud: keep them and send them now
-      void pushRemote(name);
+      // changes that never reached the cloud: keep them and send them now, then pick up
+      // what other devices changed in the meantime
+      void pushRemote(name).then(() => pullRemote(name));
       return local;
     }
     try {
       const remote = await loadRemote(userId);
       if (!remote) { needsRow.add(name); return local; } // nothing in the cloud yet: loadUserData saves it
-      const str = JSON.stringify({ version: 0, ...remote });
+      const str = JSON.stringify({ version: 0, state: remote.state });
+      if (remote.saved) await commitLoaded(userId, remote.saved);
       await set(name, str);
       useSync.setState({ status: 'saved', message: null });
       return str;
@@ -197,6 +232,7 @@ const dataStorage: StateStorage = {
   setItem: async (name, value) => {
     if (adopting.get(name) === value) { adopting.delete(name); return; } // the tab that made it stored it already
     adopting.delete(name);
+    lastLocalChange = Date.now();
     if (supabase && userOf(name)) await set(dirtyKey(name), true); // flag first, so a closed tab still leaves the change marked
     await set(name, value);
     channel?.postMessage({ name, value });
@@ -215,26 +251,23 @@ if (supabase && typeof window !== 'undefined') {
   const current = () => { const n = useData.persist.getOptions().name; return n && userOf(n) ? n : null; };
   // Send waiting changes when the connection returns or the tab is being hidden or closed
   window.addEventListener('online', () => { const n = current(); if (n) flush(n); });
-  let hiddenAt = 0;
+  // Pick up changes made on another device: when the tab is shown again or the window gets
+  // focus, and every minute while it is open (skipped while a change of yours is on its way)
+  let lastPull = Date.now();
+  const pullSoon = (minGap: number) => {
+    const n = current();
+    if (!n || document.hidden || Date.now() - lastPull < minGap) return;
+    lastPull = Date.now();
+    void pullRemote(n);
+  };
   document.addEventListener('visibilitychange', () => {
     const n = current();
     if (!n) return;
-    if (document.hidden) { hiddenAt = Date.now(); if (timers.has(n)) flush(n); return; }
-    // back after a while: send anything waiting, or pick up changes made on another device
-    void (async () => {
-      if (await get(dirtyKey(n))) return flush(n);
-      if (Date.now() - hiddenAt < 60_000 || timers.has(n)) return;
-      try {
-        const remote = await loadRemote(userOf(n)!);
-        if (!remote || timers.has(n) || (await get(dirtyKey(n))) || current() !== n) return;
-        const str = JSON.stringify({ version: 0, ...remote });
-        if (str === (await get<string>(n))) return;
-        await set(n, str);
-        adopt(n, str);
-        channel?.postMessage({ name: n, value: str });
-      } catch { /* offline: keep what is here */ }
-    })();
+    if (document.hidden) { if (timers.has(n)) flush(n); return; }
+    void (async () => { if (await get(dirtyKey(n))) flush(n); else pullSoon(5_000); })();
   });
+  window.addEventListener('focus', () => pullSoon(5_000));
+  window.setInterval(() => pullSoon(55_000), 60_000);
   window.addEventListener('pagehide', () => { const n = current(); if (n && timers.has(n)) flush(n); });
   // closing the tab while a change is still on its way: ask first (the change is kept on this device either way)
   window.addEventListener('beforeunload', (e) => {

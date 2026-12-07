@@ -1,7 +1,7 @@
 // A small note in the corner that says whether your changes have reached your account:
 // "Saving…" while a change is on its way, "Saved" for a moment after, and a clear warning
 // when you are offline or a save failed (it keeps trying on its own).
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useSync } from '../../src/store/data';
 import { useAuth } from '../../src/store/auth';
@@ -10,20 +10,25 @@ function SaveBadge() {
   const { status, message } = useSync();
   const signedIn = useSyncExternalStore(useAuth.subscribe, () => !!useAuth.getState().currentId);
   const [show, setShow] = useState<'saving' | 'saved' | null>(null);
+  const prev = useRef(status);
 
   useEffect(() => {
-    if (status === 'saving') { const t = window.setTimeout(() => setShow('saving'), 600); return () => window.clearTimeout(t); }
-    if (status === 'saved') {
-      setShow((s) => (s === 'saving' ? 'saved' : null));
-      const t = window.setTimeout(() => setShow(null), 1800);
+    const was = prev.current;
+    prev.current = status;
+    if (status === 'saving') { setShow('saving'); return; }
+    // every finished save says so for a few seconds
+    if (status === 'saved' && was !== 'saved') {
+      setShow('saved');
+      const t = window.setTimeout(() => setShow(null), 2500);
       return () => window.clearTimeout(t);
     }
-    setShow(null);
+    if (status !== 'saved') setShow(null);
   }, [status]);
 
   if (!signedIn || status === 'local') return null;
   const problem = status === 'offline' || status === 'error';
-  if (!problem && !show) return null;
+  // between saves a small green dot stays in the corner: everything is saved
+  if (!problem && !show) return <div className="save-badge ok dot-only" role="status" aria-label="All changes saved" title="All changes saved"><span className="save-dot" aria-hidden="true" /></div>;
   const text = status === 'offline' ? 'Offline · your changes are kept and will be saved when you are back online'
     : status === 'error' ? 'Not saved yet · trying again on its own'
     : show === 'saving' ? 'Saving…' : 'Saved';

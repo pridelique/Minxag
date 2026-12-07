@@ -823,3 +823,7 @@ details.save-badge > summary::-webkit-details-marker { display: none; }
 .letter-card .letter { padding-bottom: 44px; height: 100%; }
 .letter-card .letter.sealed::after { right: 52px; }
 .letter-menu { position: absolute; right: 10px; bottom: 10px; }
+
+/* Save status between saves: just a small green dot */
+.save-badge.dot-only { padding: 7px; gap: 0; opacity: .75; animation: none; }
+.save-badge.dot-only:hover { opacity: 1; }

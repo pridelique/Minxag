@@ -97,9 +97,34 @@ async function selectAll(table: string, userId: string): Promise<Row[]> {
   }
 }
 
+export type Loaded = { data: UserData; saved: Saved };
+
+/** Remember what the cloud holds, after the app has taken over the loaded data. Saves compare
+ *  against this, so it must only change together with the data on screen: otherwise items
+ *  added on another device would look deleted here, and the next save would delete them. */
+export const commitLoaded = (userId: string, saved: Saved) => set(savedKey(userId), saved);
+
+// the database keeps object keys in its own order, so compare settings by content
+const sorted = (v: unknown): unknown => Array.isArray(v) ? v.map(sorted)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted((v as Record<string, unknown>)[k])])) : v;
+const sameSettings = (a: string | null, b: string | null) => a === b || (!!a && !!b && JSON.stringify(sorted(JSON.parse(a))) === JSON.stringify(sorted(JSON.parse(b))));
+
+/** True when the cloud holds something other than what this device last loaded or saved. */
+export async function cloudChanged(userId: string, loaded: Saved): Promise<boolean> {
+  const mine = await get<Saved>(savedKey(userId));
+  if (!mine || !sameSettings(mine.settings, loaded.settings)) return true;
+  for (const [table, rows] of Object.entries(loaded.tables)) {
+    const have = mine.tables[table] ?? {};
+    const ids = Object.keys(rows);
+    if (ids.length !== Object.keys(have).length || ids.some((id) => have[id] !== rows[id])) return true;
+  }
+  return false;
+}
+
 /** Read the account from the tables. Returns null when the account has nothing in them yet.
- *  `local` (this browser's copy) fills in optional tables that do not exist in the database yet. */
-export async function loadFromTables(userId: string, base: UserData, local?: Partial<UserData>): Promise<UserData | null> {
+ *  `local` (this browser's copy) fills in optional tables that do not exist in the database yet.
+ *  Call commitLoaded with the result once the data is used. */
+export async function loadFromTables(userId: string, base: UserData, local?: Partial<UserData>): Promise<Loaded | null> {
   const results = await Promise.all(TABLES.map((t) => selectAll(t.table, userId).then((rows) => { missing.delete(t.table); return rows; }, (e) => {
     if (t.optional && isMissing(e)) { missing.add(t.table); return null; }
     throw e;
@@ -124,12 +149,48 @@ export async function loadFromTables(userId: string, base: UserData, local?: Par
     d.prefs = s.prefs ?? {};
     saved.settings = JSON.stringify(settingsOf(d, userId));
   }
-  await set(savedKey(userId), saved);
-  return d;
+  return { data: d, saved };
 }
 
-/** Send what changed since the last save. Throws on failure so the caller keeps the change marked as unsaved. */
-export async function saveToTables(userId: string, d: UserData) {
+// ---- Settings from two devices ----
+// Settings (timer, focus goal, reward rules, and prefs: look, drafts, to-do details, note
+// pictures) are one row. Instead of the last device overwriting it, each value this device
+// did not change since it last loaded keeps what the cloud has now.
+type SettingsRow = ReturnType<typeof settingsOf>;
+const MAP_PREFS = new Set(['todoDetails', 'noteImages', 'drafts']); // merged entry by entry
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const pick = (base: unknown, local: unknown, remote: unknown) => (same(local, base) ? remote : local);
+function mergeMaps(base: Record<string, unknown> = {}, local: Record<string, unknown> = {}, remote: Record<string, unknown> = {}) {
+  const out: Record<string, unknown> = {};
+  for (const k of new Set([...Object.keys(local), ...Object.keys(remote), ...Object.keys(base)])) {
+    const v = pick(base[k], local[k], remote[k]);
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+function mergeSettings(base: SettingsRow, local: SettingsRow, remote: Partial<SettingsRow>): SettingsRow {
+  const bp = (base.prefs ?? {}) as Record<string, unknown>;
+  const lp = (local.prefs ?? {}) as Record<string, unknown>;
+  const rp = (remote.prefs ?? {}) as Record<string, unknown>;
+  const prefs: Record<string, unknown> = {};
+  for (const k of new Set([...Object.keys(lp), ...Object.keys(rp), ...Object.keys(bp)])) {
+    const v = MAP_PREFS.has(k)
+      ? mergeMaps(bp[k] as Record<string, unknown>, lp[k] as Record<string, unknown>, rp[k] as Record<string, unknown>)
+      : pick(bp[k], lp[k], rp[k]);
+    if (v !== undefined) prefs[k] = v;
+  }
+  return {
+    user_id: local.user_id,
+    timer: (pick(base.timer, local.timer, remote.timer) ?? local.timer) as SettingsRow['timer'],
+    default_focus_minutes: (pick(base.default_focus_minutes, local.default_focus_minutes, remote.default_focus_minutes) ?? local.default_focus_minutes) as number,
+    reward_settings: (pick(base.reward_settings, local.reward_settings, remote.reward_settings) ?? local.reward_settings) as SettingsRow['reward_settings'],
+    prefs,
+  };
+}
+
+/** Send what changed since the last save. Throws on failure so the caller keeps the change marked as unsaved.
+ *  Returns settings to take over when another device changed some of them in the meantime. */
+export async function saveToTables(userId: string, d: UserData): Promise<Partial<UserData> | null> {
   let saved = await get<Saved>(savedKey(userId));
   if (!saved) {
     // First save from this device: find out which rows exist so removed items can be deleted
@@ -170,12 +231,21 @@ export async function saveToTables(userId: string, d: UserData) {
   }
   const s = settingsOf(d, userId);
   const sj = JSON.stringify(s);
+  let takeOver: Partial<UserData> | null = null;
   if (sj !== saved.settings) {
-    const { error } = await supabase!.from(SETTINGS).upsert({ ...s, updated_at: new Date().toISOString() });
+    let row = s;
+    if (saved.settings) {
+      const { data: remote, error: readError } = await supabase!.from(SETTINGS).select('timer, default_focus_minutes, reward_settings, prefs').eq('user_id', userId).maybeSingle();
+      if (readError) throw readError;
+      if (remote) row = mergeSettings(JSON.parse(saved.settings) as SettingsRow, s, remote as Partial<SettingsRow>);
+    }
+    const { error } = await supabase!.from(SETTINGS).upsert({ ...row, updated_at: new Date().toISOString() });
     if (error) throw error;
-    next.settings = sj;
+    next.settings = JSON.stringify(row);
+    if (next.settings !== sj) takeOver = { timer: row.timer, defaultFocusMinutes: row.default_focus_minutes, rewardSettings: row.reward_settings, prefs: row.prefs };
   }
   await set(savedKey(userId), next);
+  return takeOver;
 }
 
 /** Delete everything the account has in the tables. */
