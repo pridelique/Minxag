@@ -283,11 +283,11 @@ Each page has its own table in the database (focus sessions, to-dos, notes and s
 
 ### 3. The save badge
 
-A small badge in the bottom corner tells you what is happening:
+A small badge in the bottom left corner of the page (next to the sidebar) tells you what is happening. It only shows up when something changes. When nothing is shown, everything is saved.
 
 | Badge | Meaning |
 |---|---|
-| small green dot | everything is saved |
+| *(nothing)* | everything is saved |
 | **Saving…** | a change is on its way |
 | **Saved** | it arrived (shown for a moment) |
 | **Offline** | no internet. Your changes are kept and will be sent later. |
@@ -296,7 +296,8 @@ A small badge in the bottom corner tells you what is happening:
 ### 4. When something goes wrong
 
 - **It tries again**: after 5 seconds, then 15, then 30, then every minute.
-- **It renews your sign-in** if it has expired (for example after the computer was asleep), then tries again.
+- **It renews your sign-in** if it has expired (for example after a long focus session or after the computer was asleep), then tries again.
+- **It never works without your sign-in.** Every load and save sends your own sign-in with each request. If the sign-in has run out, the request fails and is tried again later. Without this, the database would answer as if your account were empty, and minxag could replace what is on screen with that empty copy.
 - **It warns you** if you try to close the tab while a change is still being sent.
 
 ### 5. Many tabs and many devices

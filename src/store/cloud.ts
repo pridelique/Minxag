@@ -85,12 +85,37 @@ const settingsOf = (d: UserData, userId: string) => ({
 });
 
 const savedKey = (userId: string) => `minxag-saved:${userId}`;
+
+// ---- The sign-in every request uses ----
+// When the sign-in has run out and cannot be renewed (a long time without a save, a computer that
+// slept, a connection that came back late), supabase-js quietly sends the next requests with the
+// public key instead. The database then does not fail: it answers "no rows" to every read and
+// deletes nothing, as if the account were empty. A load would take that for the cloud copy and
+// replace the data on screen with it. So every load and save first gets the account's own token
+// and sends it with each of its requests: an expired one fails with an error, and is tried again.
+export class SignInError extends Error {
+  code = 'NO_SESSION';
+  constructor() { super('Your sign-in has run out. Renewing it and trying again.'); }
+}
+export async function sessionToken(userId: string): Promise<string> {
+  const ok = (s: { user: { id: string }; expires_at?: number } | null | undefined) =>
+    !!s && s.user.id === userId && (!s.expires_at || s.expires_at * 1000 > Date.now() + 10_000);
+  let { data: { session } } = await supabase!.auth.getSession();
+  if (!ok(session)) {
+    try { session = (await supabase!.auth.refreshSession()).data.session; } catch { session = null; }
+  }
+  if (!session || !ok(session)) throw new SignInError();
+  return session.access_token;
+}
+type WithHeader = { setHeader(name: string, value: string): unknown };
+/** Send this request as the signed-in account (never with the public key). */
+const as = <T extends WithHeader>(q: T, token: string): T => (q.setHeader('Authorization', `Bearer ${token}`), q);
 const rowJson = (r: Row) => JSON.stringify(r);
 
-async function selectAll(table: string, userId: string): Promise<Row[]> {
+async function selectAll(table: string, userId: string, token: string): Promise<Row[]> {
   const out: Row[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase!.from(table).select('*').eq('user_id', userId).order('position').range(from, from + 999);
+    const { data, error } = await as(supabase!.from(table).select('*').eq('user_id', userId).order('position').range(from, from + 999), token);
     if (error) throw error;
     out.push(...(data as Row[]));
     if (!data || data.length < 1000) return out;
@@ -125,11 +150,12 @@ export async function cloudChanged(userId: string, loaded: Saved): Promise<boole
  *  `local` (this browser's copy) fills in optional tables that do not exist in the database yet.
  *  Call commitLoaded with the result once the data is used. */
 export async function loadFromTables(userId: string, base: UserData, local?: Partial<UserData>): Promise<Loaded | null> {
-  const results = await Promise.all(TABLES.map((t) => selectAll(t.table, userId).then((rows) => { missing.delete(t.table); return rows; }, (e) => {
+  const token = await sessionToken(userId);
+  const results = await Promise.all(TABLES.map((t) => selectAll(t.table, userId, token).then((rows) => { missing.delete(t.table); return rows; }, (e) => {
     if (t.optional && isMissing(e)) { missing.add(t.table); return null; }
     throw e;
   })));
-  const { data: s, error } = await supabase!.from(SETTINGS).select('*').eq('user_id', userId).maybeSingle();
+  const { data: s, error } = await as(supabase!.from(SETTINGS).select('*').eq('user_id', userId).maybeSingle(), token);
   if (error) throw error;
   if (!s && results.every((r) => !r || r.length === 0)) return null;
   const d: UserData = { ...base };
@@ -191,13 +217,14 @@ function mergeSettings(base: SettingsRow, local: SettingsRow, remote: Partial<Se
 /** Send what changed since the last save. Throws on failure so the caller keeps the change marked as unsaved.
  *  Returns settings to take over when another device changed some of them in the meantime. */
 export async function saveToTables(userId: string, d: UserData): Promise<Partial<UserData> | null> {
+  const token = await sessionToken(userId);
   let saved = await get<Saved>(savedKey(userId));
   if (!saved) {
     // First save from this device: find out which rows exist so removed items can be deleted
     saved = { tables: {}, settings: null };
     for (const t of TABLES) {
       if (missing.has(t.table)) continue;
-      const { data, error } = await supabase!.from(t.table).select('id').eq('user_id', userId);
+      const { data, error } = await as(supabase!.from(t.table).select('id').eq('user_id', userId), token);
       if (error) { if (t.optional && isMissing(error)) { missing.add(t.table); continue; } throw error; }
       saved.tables[t.table] = Object.fromEntries((data ?? []).map((r) => [String(r.id), '']));
     }
@@ -217,13 +244,13 @@ export async function saveToTables(userId: string, d: UserData): Promise<Partial
     const removed = Object.keys(before).filter((id) => !(id in now));
     if (changed.length) {
       for (let k = 0; k < changed.length; k += 500) {
-        const { error } = await supabase!.from(t.table).upsert(changed.slice(k, k + 500));
+        const { error } = await as(supabase!.from(t.table).upsert(changed.slice(k, k + 500)), token);
         if (error) { if (t.optional && isMissing(error)) { missing.add(t.table); break; } throw error; }
       }
     }
     if (removed.length) {
       for (let k = 0; k < removed.length; k += 200) {
-        const { error } = await supabase!.from(t.table).delete().eq('user_id', userId).in('id', removed.slice(k, k + 200));
+        const { error } = await as(supabase!.from(t.table).delete().eq('user_id', userId).in('id', removed.slice(k, k + 200)), token);
         if (error) throw error;
       }
     }
@@ -235,11 +262,11 @@ export async function saveToTables(userId: string, d: UserData): Promise<Partial
   if (sj !== saved.settings) {
     let row = s;
     if (saved.settings) {
-      const { data: remote, error: readError } = await supabase!.from(SETTINGS).select('timer, default_focus_minutes, reward_settings, prefs').eq('user_id', userId).maybeSingle();
+      const { data: remote, error: readError } = await as(supabase!.from(SETTINGS).select('timer, default_focus_minutes, reward_settings, prefs').eq('user_id', userId).maybeSingle(), token);
       if (readError) throw readError;
       if (remote) row = mergeSettings(JSON.parse(saved.settings) as SettingsRow, s, remote as Partial<SettingsRow>);
     }
-    const { error } = await supabase!.from(SETTINGS).upsert({ ...row, updated_at: new Date().toISOString() });
+    const { error } = await as(supabase!.from(SETTINGS).upsert({ ...row, updated_at: new Date().toISOString() }), token);
     if (error) throw error;
     next.settings = JSON.stringify(row);
     if (next.settings !== sj) takeOver = { timer: row.timer, defaultFocusMinutes: row.default_focus_minutes, rewardSettings: row.reward_settings, prefs: row.prefs };
@@ -250,7 +277,8 @@ export async function saveToTables(userId: string, d: UserData): Promise<Partial
 
 /** Delete everything the account has in the tables. */
 export async function deleteFromTables(userId: string) {
-  for (const t of TABLES) if (!missing.has(t.table)) await supabase!.from(t.table).delete().eq('user_id', userId);
-  await supabase!.from(SETTINGS).delete().eq('user_id', userId);
+  const token = await sessionToken(userId);
+  for (const t of TABLES) if (!missing.has(t.table)) await as(supabase!.from(t.table).delete().eq('user_id', userId), token);
+  await as(supabase!.from(SETTINGS).delete().eq('user_id', userId), token);
   await set(savedKey(userId), { tables: {}, settings: null });
 }

@@ -3,7 +3,7 @@ import { persist, createJSONStorage, type StateStorage } from 'zustand/middlewar
 import { get, set, del } from 'idb-keyval';
 import { uid } from '../lib/util';
 import { supabase } from '../lib/supabase';
-import { cloudChanged, commitLoaded, deleteFromTables, loadFromTables, saveToTables, type Loaded } from './cloud';
+import { cloudChanged, commitLoaded, deleteFromTables, loadFromTables, saveToTables, sessionToken, type Loaded } from './cloud';
 import { dayKey, dayOf } from '../lib/date';
 import { deleteImage } from '../lib/images';
 import type {
@@ -95,7 +95,8 @@ async function saveNow(name: string) {
         }
       }
       if (tablesReady === false) {
-        const { error } = await supabase!.from('user_data').upsert({ user_id: userId, data: parsed, updated_at: new Date().toISOString() });
+        const token = await sessionToken(userId);
+        const { error } = await supabase!.from('user_data').upsert({ user_id: userId, data: parsed, updated_at: new Date().toISOString() }).setHeader('Authorization', `Bearer ${token}`);
         if (error) throw error;
       }
       // only clear the flag when nothing newer was written while this save ran
@@ -111,7 +112,7 @@ async function saveNow(name: string) {
     useSync.setState({ status: navigator.onLine ? 'error' : 'offline', message: msg });
     // an expired sign-in (common after a few hours, or after the computer slept): renew it before trying again
     const code = String((e as { code?: string }).code ?? '');
-    if (/jwt|token|expired|not authenticated|row-level security|permission denied/i.test(msg) || code === 'PGRST301' || code === '42501') {
+    if (/jwt|token|expired|sign-in|not authenticated|row-level security|permission denied/i.test(msg) || code === 'PGRST301' || code === '42501' || code === 'NO_SESSION') {
       try { await supabase.auth.refreshSession(); } catch { /* the retry will report it again */ }
     }
     retryLater(name);
@@ -135,16 +136,19 @@ function flush(name: string) {
 // tabs show the same data and none of them keeps working on (and saving) an older copy.
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('minxag-data') : null;
 const adopting = new Map<string, string>(); // a value taken from another tab: do not store or announce it again
-function adopt(name: string, value: string) {
+const storeAdopted = new Set<string>(); // ...except a value taken from the cloud: store it, but do not mark or announce it
+function adopt(name: string, value: string, store = false) {
   if (useData.persist.getOptions().name !== name) return;
   try {
     const state = (JSON.parse(value) as { state?: Partial<UserData> }).state;
     if (!state) return;
     adopting.set(name, value);
+    if (store) storeAdopted.add(name);
     window.clearTimeout(timers.get(name));
     timers.delete(name);
     useData.setState({ ...initialData(), ...state });
   } catch { /* ignore a broken message */ }
+  storeAdopted.delete(name);
 }
 channel?.addEventListener('message', (e: MessageEvent<{ name: string; value: string }>) => {
   if (e.data?.name && typeof e.data.value === 'string') adopt(e.data.name, e.data.value);
@@ -164,7 +168,8 @@ async function loadRemote(userId: string): Promise<{ state: UserData; saved?: Lo
       tablesReady = false;
     }
   }
-  const { data, error } = await supabase!.from('user_data').select('data').eq('user_id', userId).maybeSingle();
+  const token = await sessionToken(userId);
+  const { data, error } = await supabase!.from('user_data').select('data').eq('user_id', userId).maybeSingle().setHeader('Authorization', `Bearer ${token}`);
   if (error) throw error;
   if (!data) return null;
   // Data saved before the page tables existed: copy it into them on the next save
@@ -195,9 +200,11 @@ async function pullRemote(name: string) {
       if (await busy()) return;
       // nothing may happen between this check and taking over the data
       if (timers.has(name) || lastLocalChange >= started) return;
-      adopt(name, str);
+      // adopt stores the copy in this browser in the same step, before any change typed right
+      // after it: storing it later could overwrite that change with the older copy, and the
+      // next save would then report "Saved" without it
+      adopt(name, str, true);
       await commitLoaded(userId, remote.saved);
-      await set(name, str);
       channel?.postMessage({ name, value: str });
     });
   } catch { /* offline or the cloud did not answer: keep what is here */ }
@@ -230,7 +237,12 @@ const dataStorage: StateStorage = {
     }
   },
   setItem: async (name, value) => {
-    if (adopting.get(name) === value) { adopting.delete(name); return; } // the tab that made it stored it already
+    const store = storeAdopted.delete(name);
+    if (adopting.get(name) === value) { // the tab that made it stored it already (or it came from the cloud: store it here)
+      adopting.delete(name);
+      if (store) await set(name, value);
+      return;
+    }
     adopting.delete(name);
     lastLocalChange = Date.now();
     if (supabase && userOf(name)) await set(dirtyKey(name), true); // flag first, so a closed tab still leaves the change marked

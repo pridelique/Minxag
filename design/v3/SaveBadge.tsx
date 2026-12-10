@@ -1,6 +1,7 @@
-// A small note in the corner that says whether your changes have reached your account:
-// "Saving…" while a change is on its way, "Saved" for a moment after, and a clear warning
-// when you are offline or a save failed (it keeps trying on its own).
+// A small note in the corner that says whether your changes have reached your account.
+// It only shows up when something happens: "Saving…" while a change is on its way, "Saved"
+// for a moment after, and a clear warning while you are offline or a save failed (it keeps
+// trying on its own). The rest of the time nothing is shown.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useSync } from '../../src/store/data';
@@ -16,10 +17,10 @@ function SaveBadge() {
     const was = prev.current;
     prev.current = status;
     if (status === 'saving') { setShow('saving'); return; }
-    // every finished save says so for a few seconds
+    // a save that just finished says so for a moment, then the badge goes away
     if (status === 'saved' && was !== 'saved') {
       setShow('saved');
-      const t = window.setTimeout(() => setShow(null), 2500);
+      const t = window.setTimeout(() => setShow(null), 2000);
       return () => window.clearTimeout(t);
     }
     if (status !== 'saved') setShow(null);
@@ -27,8 +28,7 @@ function SaveBadge() {
 
   if (!signedIn || status === 'local') return null;
   const problem = status === 'offline' || status === 'error';
-  // between saves a small green dot stays in the corner: everything is saved
-  if (!problem && !show) return <div className="save-badge ok dot-only" role="status" aria-label="All changes saved" title="All changes saved"><span className="save-dot" aria-hidden="true" /></div>;
+  if (!problem && !show) return null;
   const text = status === 'offline' ? 'Offline · your changes are kept and will be saved when you are back online'
     : status === 'error' ? 'Not saved yet · trying again on its own'
     : show === 'saving' ? 'Saving…' : 'Saved';
