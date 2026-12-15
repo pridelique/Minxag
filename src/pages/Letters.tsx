@@ -14,6 +14,7 @@ export default function Letters() {
   const reading = letters.find((l) => l.id === readingId) ?? null;
   const setReading = (l: Letter | null) => setReadingId(l?.id ?? null);
   const [renaming, setRenaming] = useState<Letter | null>(null);
+  const [sealing, setSealing] = useState<Letter | null>(null);
   const today = dayKey();
   const sealed = letters.filter((l) => l.openAt && l.openAt > today).length;
   const hasDraft = useHasDraft('letter:new');
@@ -47,6 +48,7 @@ export default function Letters() {
                 {(close) => (
                   <>
                     <MenuItem close={close} onClick={() => setRenaming(l)}>Rename</MenuItem>
+                    <MenuItem close={close} onClick={() => setSealing(l)}>{l.openAt ? 'Change seal date' : 'Seal letter'}</MenuItem>
                     <MenuItem close={close} danger onClick={() => confirm('Delete this letter permanently?') && deleteLetter(l.id)}>Delete</MenuItem>
                   </>
                 )}
@@ -59,6 +61,7 @@ export default function Letters() {
 
       {writing && <LetterWriter onClose={() => setWriting(false)} />}
       {renaming && <RenameLetter letter={renaming} onClose={() => setRenaming(null)} />}
+      {sealing && <SealDate letter={sealing} onClose={() => setSealing(null)} />}
       {reading && (
         <Modal
           title={reading.title || 'Untitled letter'}
@@ -66,6 +69,7 @@ export default function Letters() {
           wide
           footer={<>
             <button className="btn danger" style={{ marginRight: 'auto' }} onClick={() => { if (confirm('Delete this letter permanently?')) { deleteLetter(reading.id); setReading(null); } }}>Delete</button>
+            <button className="btn" onClick={() => setSealing(reading)}>{reading.openAt ? 'Change seal date' : 'Seal again'}</button>
             <button className="btn" onClick={() => setRenaming(reading)}>Rename</button>
           </>}
         >
@@ -85,6 +89,40 @@ function RenameLetter({ letter, onClose }: { letter: Letter; onClose: () => void
     <Modal title="Rename letter" onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>Save</button></>}>
       <form onSubmit={(e) => { e.preventDefault(); save(); }}>
         <input className="input" placeholder="Untitled letter" aria-label="Letter title" value={title} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setTitle(e.target.value)} />
+      </form>
+    </Modal>
+  );
+}
+
+/** Change when a letter opens: pick another date, seal an open letter again, or remove the seal. */
+function SealDate({ letter, onClose }: { letter: Letter; onClose: () => void }) {
+  const setLetterOpenAt = useData.getState().setLetterOpenAt;
+  const today = dayKey();
+  const [seal, setSeal] = useState(true);
+  const [openAt, setOpenAt] = useState(letter.openAt && letter.openAt > today ? letter.openAt : addDays(today, 365));
+  const [err, setErr] = useState('');
+  const wasSealed = !!letter.openAt && letter.openAt > today;
+  const save = () => {
+    if (seal && (!openAt || openAt <= dayKey())) return setErr('The opening date must be in the future.');
+    if (!seal && wasSealed && !confirm('Remove the seal? You will be able to read this letter right away.')) return;
+    setLetterOpenAt(letter.id, seal ? openAt : null);
+    onClose();
+  };
+  return (
+    <Modal
+      title={letter.openAt ? 'Change seal date' : 'Seal letter'}
+      onClose={onClose}
+      footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={save}>Save</button></>}
+    >
+      <form onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <p className="small muted" style={{ marginBottom: 12 }}>
+          {wasSealed ? `Now sealed until ${formatDay(letter.openAt!, { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'This letter is open now.'}
+        </p>
+        <div className="row wrap">
+          <label className="row"><input type="checkbox" checked={seal} onChange={(e) => { setSeal(e.target.checked); setErr(''); }} /> Seal until</label>
+          <input className="input" type="date" aria-label="Opening date" style={{ width: 170 }} disabled={!seal} min={addDays(today, 1)} value={openAt} onChange={(e) => { setOpenAt(e.target.value); setErr(''); }} autoFocus />
+        </div>
+        {err && <p className="error" style={{ marginTop: 8 }}>{err}</p>}
       </form>
     </Modal>
   );

@@ -181,7 +181,8 @@ Write to your future self.
 
 - **Seal** a letter until a date, or let it open any time. A sealed letter cannot be read before its date.
 - Your unfinished letter is kept as a draft, even if you close the page.
-- **⋯** menu: **Rename** and **Delete**. You can also rename a letter from the reading window.
+- **⋯** menu: **Rename**, **Change seal date** and **Delete**. You can also do these from the reading window.
+- **Change seal date** moves the opening date of a sealed letter, seals an open letter again, or removes the seal (it asks first, because then you can read it right away).
 
 ### Notes
 
