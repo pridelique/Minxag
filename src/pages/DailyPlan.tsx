@@ -15,7 +15,7 @@ const order = (time: string) => {
   return (h < DAY_START_HOUR ? h + 24 : h) * 60 + Number(time.slice(3, 5));
 };
 const ALL_HOURS = Array.from({ length: 24 }, (_, i) => `${pad((DAY_START_HOUR + i) % 24)}:00`);
-const DAY_HOURS = ALL_HOURS.filter((t) => order(t) >= 6 * 60 && order(t) <= 23 * 60); // 06:00 – 23:00
+const DAY_HOURS = ALL_HOURS.filter((t) => order(t) >= 6 * 60 && order(t) <= 27 * 60); // 06:00 – 03:00 the next morning
 
 function nowTime() {
   const d = new Date();

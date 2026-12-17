@@ -100,7 +100,7 @@ A timer for deep work.
 
 Your day as a list of times.
 
-- Every hour from 06:00 to 23:00 has a line. Write what you will do (or did) at that time. It saves while you type. **All hours** shows the whole day.
+- Every hour from 06:00 to 03:00 (the next morning) has a line. Write what you will do (or did) at that time. It saves while you type. **All hours** shows the whole day.
 - **Add a note** at a time of your own, such as 14:30. **Now** fills in the current time.
 - The line for the current hour is pink. Calendar entries with a time show up on their hour.
 - Each note has a **⋯** menu: **Change time** or **Clear**.
