@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { todoDetails, todoDetailsMap, useData } from '../store/data';
+import { bucketCategory, todoDetails, todoDetailsMap, useData } from '../store/data';
 import { DetailsButton, DetailsPanel } from '../components/Details';
-import { CategorySelect, Check, PageHead, SlotSelect } from '../components/ui';
+import { Chevron, CategorySelect, Check, PageHead, SlotSelect } from '../components/ui';
 import { MenuItem, RowMenu, TodoMenu } from '../components/RowMenu';
 import { useDraft } from '../lib/draft';
 import { addDays, dayKey, formatDay } from '../lib/date';
@@ -28,7 +28,7 @@ export function TodoRow({ t, compact }: { t: Todo; compact?: boolean }) {
         <span className={t.done ? 'grow done-text' : 'grow'} onDoubleClick={() => { if (!compact) startEdit(); }}>{t.title}</span>
       )}
       {details && <DetailsButton open={showDetails} onClick={() => setShowDetails(!showDetails)} />}
-      {t.category === 'very-important' ? <span className="chip strong">Very important</span> : <span className="chip">{categoryLabel(t.category)}</span>}
+      {t.category === 'very-important' ? <span className="chip strong">Very important</span> : <span className={`chip cat-${t.category}`}>{categoryLabel(t.category)}</span>}
       {!compact && t.source === 'carried' && <span className="chip">From yesterday</span>}
       {!compact && t.eventId && <span className="chip">In calendar</span>}
       {!compact && <TodoMenu t={t} onRename={startEdit} onDetails={() => setShowDetails(true)} hasDetails={!!details} />}
@@ -38,9 +38,12 @@ export function TodoRow({ t, compact }: { t: Todo; compact?: boolean }) {
   );
 }
 
+const CAT_ORDER: Record<Category, number> = { 'very-important': 0, task: 1, event: 2, others: 3 };
+
 function BucketRow({ b }: { b: BucketItem }) {
-  const { toggleBucket, deleteBucket, renameBucket, setBucketDetails, bucketToToday } = useData.getState();
+  const { toggleBucket, deleteBucket, renameBucket, setBucketDetails, bucketToToday, setBucketCategory } = useData.getState();
   const details = useData((s) => todoDetailsMap(s.prefs)[b.id] ?? '');
+  const category = useData((s) => bucketCategory(s.prefs, b.id));
   const [showDetails, setShowDetails] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(b.title);
@@ -58,9 +61,17 @@ function BucketRow({ b }: { b: BucketItem }) {
         <span className={b.done ? 'grow done-text' : 'grow'} onDoubleClick={startEdit}>{b.title}</span>
       )}
       {details && <DetailsButton open={showDetails} onClick={() => setShowDetails(!showDetails)} />}
+      {category === 'very-important' ? <span className="chip strong">Very important</span> : <span className={`chip cat-${category}`}>{categoryLabel(category)}</span>}
       <RowMenu label={`Options for ${b.title}`}>
         {(close) => (
           <>
+            <div className="row-menu-label">Category</div>
+            <div className="row-menu-pills">
+              {CATEGORIES.map((c) => (
+                <button key={c.value} type="button" role="menuitemradio" aria-checked={category === c.value} className={'tab' + (category === c.value ? ' active' : '')} onClick={() => setBucketCategory(b.id, c.value)}>{c.label}</button>
+              ))}
+            </div>
+            <div className="row-menu-sep" />
             {!b.done && <MenuItem close={close} onClick={() => bucketToToday(b.id)}>Move to today</MenuItem>}
             <MenuItem close={close} onClick={() => setShowDetails(true)}>{details ? 'Details' : 'Add details'}</MenuItem>
             <MenuItem close={close} onClick={startEdit}>Rename</MenuItem>
@@ -137,8 +148,11 @@ export default function TodoPage() {
   const [slotFilter, setSlotFilter] = useState<Slot | 'all'>('all');
   const [catFilter, setCatFilter] = useState<Category | 'all'>('all');
   // what is typed in the add boxes is kept until it is added
-  const [form, setForm] = useDraft('todo:add', { title: '', category: '' as Category | '', slot: 'later' as Slot, bucket: '' });
+  const [form, setForm] = useDraft('todo:add', { title: '', category: '' as Category | '', slot: 'later' as Slot, bucket: '', bucketCat: 'others' as Category });
   const { title, category, slot, bucket: bucketTitle } = form;
+  const bucketCat = form.bucketCat ?? 'others';
+  const prefs = useData((s) => s.prefs);
+  const [bucketFilter, setBucketFilter] = useState<Category | 'all'>('all');
   const setTitle = (title: string) => setForm({ title });
   const setCategory = (category: Category | '') => setForm({ category });
   const setSlot = (slot: Slot) => setForm({ slot });
@@ -169,9 +183,9 @@ export default function TodoPage() {
   return (
     <div className="page">
       <PageHead title="To-do" subtitle={`${formatDay(day)} · ${doneCount} of ${dayTodos.length} completed`}>
-        <button className="btn ghost icon" onClick={() => setDay(addDays(day, -1))} aria-label="Previous day">‹</button>
+        <button className="btn ghost icon" onClick={() => setDay(addDays(day, -1))} aria-label="Previous day"><Chevron dir="left" /></button>
         <button className="btn sm" onClick={() => setDay(dayKey())} disabled={day === dayKey()}>Today</button>
-        <button className="btn ghost icon" onClick={() => setDay(addDays(day, 1))} aria-label="Next day">›</button>
+        <button className="btn ghost icon" onClick={() => setDay(addDays(day, 1))} aria-label="Next day"><Chevron dir="right" /></button>
       </PageHead>
 
       <form className="card" onSubmit={submit}>
@@ -228,13 +242,26 @@ export default function TodoPage() {
           <div className="card-title">
             <h2>Bucket list</h2>
           </div>
-          <form className="row" onSubmit={(e) => { e.preventDefault(); if (bucketTitle.trim()) { addBucket(bucketTitle.trim()); setBucketTitle(''); } }}>
-            <input className="input" placeholder="Something to do someday" value={bucketTitle} onChange={(e) => setBucketTitle(e.target.value)} />
+          <form className="row wrap" onSubmit={(e) => { e.preventDefault(); if (bucketTitle.trim()) { addBucket(bucketTitle.trim(), bucketCat); setBucketTitle(''); } }}>
+            <input className="input grow" style={{ minWidth: 160 }} placeholder="Something to do someday" value={bucketTitle} onChange={(e) => setBucketTitle(e.target.value)} />
+            <CategorySelect className="fit" value={bucketCat} onChange={(c) => setForm({ bucketCat: c })} />
             <button className="btn">Add</button>
           </form>
+          {bucket.length > 0 && (
+            <div className="row wrap mt">
+              <span className="small muted">Category</span>
+              <select className="select fit" value={bucketFilter} onChange={(e) => setBucketFilter(e.target.value as Category | 'all')}>
+                <option value="all">All</option>
+                {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </select>
+            </div>
+          )}
           <div className="mt">
             {bucket.length === 0 && <div className="empty">Your bucket list is empty.</div>}
-            {[...bucket].sort((a, b) => Number(a.done) - Number(b.done)).map((b) => <BucketRow key={b.id} b={b} />)}
+            {bucket
+              .filter((b) => bucketFilter === 'all' || bucketCategory(prefs, b.id) === bucketFilter)
+              .sort((a, b) => Number(a.done) - Number(b.done) || CAT_ORDER[bucketCategory(prefs, a.id)] - CAT_ORDER[bucketCategory(prefs, b.id)])
+              .map((b) => <BucketRow key={b.id} b={b} />)}
           </div>
         </div>
       </div>

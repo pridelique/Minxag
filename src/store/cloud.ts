@@ -41,6 +41,9 @@ export const TABLES: Table[] = [
   // Projects (from supabase/schema-ai.sql)
   { table: 'projects', key: 'projects', cols: [c('name'), c('deadline'), c('note'), c('createdAt', 'created_at')], optional: true },
   { table: 'project_tasks', key: 'projectTasks', cols: [c('projectId', 'project_id'), c('title'), c('importance'), c('minutes', 'minutes', 'int'), c('deadline', 'deadline', 'text', true), c('suggested', 'suggested', 'text', true), c('done', 'done', 'bool'), c('eventId', 'event_id'), c('createdAt', 'created_at')], optional: true },
+  // Daily plan and Collection (from supabase/schema-v3.sql)
+  { table: 'daily_logs', key: 'dailyLogs', cols: [c('date'), c('time'), c('text', 'body'), c('createdAt', 'created_at')], optional: true },
+  { table: 'collection_items', key: 'collection', cols: [c('kind'), c('title'), c('note'), c('imageId', 'image_id'), c('date'), c('done', 'done', 'bool'), c('doneAt', 'done_at'), c('createdAt', 'created_at')], optional: true },
 ];
 const missing = new Set<string>(); // optional tables that are not in the database (yet)
 const isMissing = (e: { code?: string; message?: string }) =>
@@ -183,7 +186,7 @@ export async function loadFromTables(userId: string, base: UserData, local?: Par
 // pictures) are one row. Instead of the last device overwriting it, each value this device
 // did not change since it last loaded keeps what the cloud has now.
 type SettingsRow = ReturnType<typeof settingsOf>;
-const MAP_PREFS = new Set(['todoDetails', 'noteImages', 'drafts']); // merged entry by entry
+const MAP_PREFS = new Set(['todoDetails', 'noteImages', 'drafts', 'bucketCategory']); // merged entry by entry
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const pick = (base: unknown, local: unknown, remote: unknown) => (same(local, base) ? remote : local);
 function mergeMaps(base: Record<string, unknown> = {}, local: Record<string, unknown> = {}, remote: Record<string, unknown> = {}) {

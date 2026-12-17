@@ -7,7 +7,7 @@ import { cloudChanged, commitLoaded, deleteFromTables, loadFromTables, saveToTab
 import { dayKey, dayOf } from '../lib/date';
 import { deleteImage } from '../lib/images';
 import type {
-  BlockWidth, Category, CalendarEvent, Countdown, FocusSession, Habit, Letter, Note,
+  BlockWidth, Category, CalendarEvent, CollectionItem, Countdown, FocusSession, Habit, Letter, Note,
   Importance, Project, ProjectTask, Reward, RewardSettings, Slot, Todo, UserData, VisionBlock,
 } from './types';
 
@@ -22,9 +22,14 @@ export function todoDetails(d: Pick<UserData, 'events' | 'prefs'>, t: Todo): str
   const e = t.eventId ? d.events.find((x) => x.id === t.eventId) : undefined;
   return e ? e.note ?? '' : todoDetailsMap(d.prefs)[t.id] ?? '';
 }
-/** Every image the account uses: photo of the day, vision board, notes. */
+const NO_CATS: Record<string, Category> = {};
+/** Category of each bucket list item: item id -> category (kept in prefs, so the bucket_list table needs no new column). */
+export const bucketCategoryMap = (prefs: Record<string, unknown> | undefined) => (prefs?.bucketCategory ?? NO_CATS) as Record<string, Category>;
+export const bucketCategory = (prefs: Record<string, unknown> | undefined, id: string): Category => bucketCategoryMap(prefs)[id] ?? 'others';
+/** Every image the account uses: photo of the day, vision board, notes, collection. */
 export const allImageIds = (d: UserData): string[] => [
   ...Object.values(d.photos),
+  ...(d.collection ?? []).map((c) => c.imageId).filter((x): x is string => !!x),
   ...d.vision.map((b) => b.imageId).filter((x): x is string => !!x),
   ...Object.values(noteImages(d.prefs)).flat(),
 ];
@@ -310,6 +315,8 @@ export const initialData = (): UserData => ({
   notes: [],
   projects: [],
   projectTasks: [],
+  dailyLogs: [],
+  collection: [],
   prefs: {},
 });
 
@@ -341,7 +348,8 @@ interface Actions {
   carryOver: (fromDate: string, toDate: string) => number;
   importEvents: (date: string) => number;
   todoToCalendar: (id: string) => void;
-  addBucket: (title: string) => void;
+  addBucket: (title: string, category?: Category) => void;
+  setBucketCategory: (id: string, category: Category) => void;
   toggleBucket: (id: string) => void;
   deleteBucket: (id: string) => void;
   renameBucket: (id: string, title: string) => void;
@@ -406,6 +414,17 @@ interface Actions {
   deleteNote: (id: string) => void;
   addNoteImage: (noteId: string, imageId: string) => void;
   removeNoteImage: (noteId: string, imageId: string) => void;
+
+  // Daily plan
+  setDailyLog: (date: string, time: string, text: string) => void;
+  moveDailyLog: (id: string, time: string) => void;
+  deleteDailyLog: (id: string) => void;
+
+  // Collection
+  addCollectionItem: (p: { kind: CollectionItem['kind']; title: string; note?: string; imageId?: string; date?: string }) => string;
+  updateCollectionItem: (id: string, p: Partial<Omit<CollectionItem, 'id' | 'kind'>>) => void;
+  setCollectionImage: (id: string, imageId: string | null) => void;
+  deleteCollectionItem: (id: string) => void;
 }
 
 export type DataState = UserData & Actions;
@@ -518,12 +537,25 @@ export const useData = create<DataState>()(
           events: s.events.map((e) => (e.id === evId ? { ...e, done: t.done } : e)),
         }));
       },
-      addBucket: (title) => setS((s) => ({ bucket: [...s.bucket, { id: uid(), title, done: false, createdAt: now() }] })),
+      addBucket: (title, category) => setS((s) => {
+        const id = uid();
+        return {
+          bucket: [...s.bucket, { id, title, done: false, createdAt: now() }],
+          prefs: category && category !== 'others' ? { ...s.prefs, bucketCategory: { ...bucketCategoryMap(s.prefs), [id]: category } } : s.prefs,
+        };
+      }),
+      setBucketCategory: (id, category) => setS((s) => {
+        const rest = { ...bucketCategoryMap(s.prefs) };
+        if (category === 'others') delete rest[id]; else rest[id] = category;
+        return { prefs: { ...s.prefs, bucketCategory: rest } };
+      }),
       toggleBucket: (id) => setS((s) => ({ bucket: s.bucket.map((b) => (b.id === id ? { ...b, done: !b.done } : b)) })),
       deleteBucket: (id) => setS((s) => {
         const rest = { ...todoDetailsMap(s.prefs) };
         delete rest[id];
-        return { bucket: s.bucket.filter((b) => b.id !== id), prefs: { ...s.prefs, todoDetails: rest } };
+        const cats = { ...bucketCategoryMap(s.prefs) };
+        delete cats[id];
+        return { bucket: s.bucket.filter((b) => b.id !== id), prefs: { ...s.prefs, todoDetails: rest, bucketCategory: cats } };
       }),
       renameBucket: (id, title) => setS((s) => ({ bucket: s.bucket.map((b) => (b.id === id ? { ...b, title } : b)) })),
       // bucket list details share the to-do details map (ids never clash), so they follow the item to the to-do list
@@ -540,10 +572,13 @@ export const useData = create<DataState>()(
         const all = todoDetailsMap(s.prefs);
         const rest = { ...all };
         if (all[id]) { rest[todoId] = all[id]; delete rest[id]; }
+        const cats = { ...bucketCategoryMap(s.prefs) };
+        const category: Category = cats[id] ?? 'task';
+        delete cats[id];
         return {
           bucket: s.bucket.filter((x) => x.id !== id),
-          todos: [...s.todos, { id: todoId, title: b.title, category: 'task' as Category, slot: 'later' as Slot, date: dayKey(), done: false, source: 'manual' as const, createdAt: now() }],
-          prefs: { ...s.prefs, todoDetails: rest },
+          todos: [...s.todos, { id: todoId, title: b.title, category, slot: 'later' as Slot, date: dayKey(), done: false, source: 'manual' as const, createdAt: now() }],
+          prefs: { ...s.prefs, todoDetails: rest, bucketCategory: cats },
         };
       }),
 
@@ -758,6 +793,42 @@ export const useData = create<DataState>()(
           const all = noteImages(s.prefs);
           return { prefs: { ...s.prefs, noteImages: { ...all, [noteId]: (all[noteId] ?? []).filter((x) => x !== imageId) } } };
         });
+      },
+
+      // ---------- Daily plan ----------
+      // one note per time of a day: writing at a time that has none adds it, clearing the text removes it
+      setDailyLog: (date, time, text) => setS((s) => {
+        const have = s.dailyLogs.find((l) => l.date === date && l.time === time);
+        if (!text) return have ? { dailyLogs: s.dailyLogs.filter((l) => l.id !== have.id) } : s;
+        if (have) return { dailyLogs: s.dailyLogs.map((l) => (l.id === have.id ? { ...l, text } : l)) };
+        return { dailyLogs: [...s.dailyLogs, { id: uid(), date, time, text, createdAt: now() }] };
+      }),
+      moveDailyLog: (id, time) => setS((s) => {
+        const l = s.dailyLogs.find((x) => x.id === id);
+        if (!l || l.time === time) return s;
+        // a note already at the new time: join the two
+        const other = s.dailyLogs.find((x) => x.date === l.date && x.time === time);
+        if (other) return { dailyLogs: s.dailyLogs.filter((x) => x.id !== id).map((x) => (x.id === other.id ? { ...x, text: `${x.text}\n${l.text}` } : x)) };
+        return { dailyLogs: s.dailyLogs.map((x) => (x.id === id ? { ...x, time } : x)) };
+      }),
+      deleteDailyLog: (id) => setS((s) => ({ dailyLogs: s.dailyLogs.filter((l) => l.id !== id) })),
+
+      // ---------- Collection ----------
+      addCollectionItem: (p) => {
+        const id = uid();
+        setS((s) => ({ collection: [...s.collection, { id, done: false, createdAt: now(), date: p.date ?? dayKey(), ...p }] }));
+        return id;
+      },
+      updateCollectionItem: (id, p) => setS((s) => ({ collection: s.collection.map((c) => (c.id === id ? { ...c, ...p } : c)) })),
+      setCollectionImage: (id, imageId) => {
+        const prev = getS().collection.find((c) => c.id === id)?.imageId;
+        if (prev && prev !== imageId) deleteImage(prev);
+        setS((s) => ({ collection: s.collection.map((c) => (c.id === id ? { ...c, imageId: imageId ?? undefined } : c)) }));
+      },
+      deleteCollectionItem: (id) => {
+        const img = getS().collection.find((c) => c.id === id)?.imageId;
+        if (img) deleteImage(img);
+        setS((s) => ({ collection: s.collection.filter((c) => c.id !== id) }));
       },
     }),
     {

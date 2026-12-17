@@ -137,9 +137,9 @@ const BY_ID = Object.fromEntries(LOADERS.map((l) => [l.id, l]));
 
 // Sidebar groups: daily pages, keepsakes, settings
 const GROUP = {
-  '/': 'doily', '/focus': 'doily', '/todo': 'doily', '/calendar': 'doily', '/habits': 'doily', '/rewards': 'slots',
+  '/': 'doily', '/focus': 'doily', '/todo': 'doily', '/plan': 'doily', '/calendar': 'doily', '/habits': 'doily', '/rewards': 'slots',
   '/review': 'slots', '/projects': 'slots',
-  '/vision': 'polaroids', '/countdowns': 'polaroids', '/letters': 'polaroids', '/notes': 'polaroids',
+  '/vision': 'polaroids', '/countdowns': 'polaroids', '/letters': 'polaroids', '/notes': 'polaroids', '/collection': 'polaroids',
   '/settings': 'vortex',
 };
 

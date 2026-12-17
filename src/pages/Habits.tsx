@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../store/data';
 import { bestStreak, currentStreak, focusByDay, isHabitDone } from '../store/selectors';
-import { PageHead } from '../components/ui';
+import { Chevron, PageHead } from '../components/ui';
 import { addMonths, dayKey, daysInMonth, formatDuration, formatMonth, monthGrid, monthKey } from '../lib/date';
 import { cx } from '../lib/util';
 import type { Habit } from '../store/types';
@@ -25,9 +25,9 @@ export default function Habits() {
   return (
     <div className="page">
       <PageHead title="Habits">
-        <button className="btn ghost icon" onClick={() => setMonth(addMonths(month, -1))} aria-label="Previous month">‹</button>
+        <button className="btn ghost icon" onClick={() => setMonth(addMonths(month, -1))} aria-label="Previous month"><Chevron dir="left" /></button>
         <h2 style={{ minWidth: 140, textAlign: 'center' }}>{formatMonth(month)}</h2>
-        <button className="btn ghost icon" onClick={() => setMonth(addMonths(month, 1))} aria-label="Next month">›</button>
+        <button className="btn ghost icon" onClick={() => setMonth(addMonths(month, 1))} aria-label="Next month"><Chevron dir="right" /></button>
       </PageHead>
 
       <div className="grid grid-3">

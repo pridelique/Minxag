@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useDraft } from '../lib/draft';
 import { useData } from '../store/data';
 import { focusByDay } from '../store/selectors';
-import { CategorySelect, Check, Modal, PageHead, Tabs } from '../components/ui';
+import { CategorySelect, Check, Modal, PageHead, Stepper, Tabs } from '../components/ui';
 import { WEEKDAYS, addMonths, dayKey, formatDay, formatDuration, formatMonth, monthGrid, monthKey } from '../lib/date';
 import { saveImage, useImage } from '../lib/images';
 import { cx } from '../lib/util';
@@ -13,13 +13,13 @@ import { DetailsButton, DetailsPanel } from '../components/Details';
 
 type Mode = 'events' | 'focus' | 'photos';
 
+// Focus colours in steps of 3 hours: 0 · under 4h · 4–7h · 7–10h · 10–13h · 13–16h · 16h+
+const FOCUS_LEVELS = ['0h', 'Under 4h', '4–7h', '7–10h', '10–13h', '13–16h', '16h+'];
 function focusLevel(sec: number) {
   const h = sec / 3600;
   if (h <= 0) return 0;
-  if (h < 1) return 1;
-  if (h < 3) return 2;
-  if (h < 5) return 3;
-  return 4;
+  if (h < 4) return 1;
+  return Math.min(FOCUS_LEVELS.length - 1, 2 + Math.floor((h - 4) / 3));
 }
 
 function PhotoCell({ day, imageId, today, onClick }: { day: string; imageId?: string; today: boolean; onClick: () => void }) {
@@ -42,6 +42,13 @@ export default function CalendarPage() {
   const today = dayKey();
 
   const cells = monthGrid(month);
+  // the month picker: a year back and a year ahead of this month (and the month on screen)
+  const monthChoices = useMemo(() => {
+    const now = monthKey();
+    const out = Array.from({ length: 25 }, (_, i) => addMonths(now, i - 12));
+    if (!out.includes(month)) out.push(month);
+    return out.sort();
+  }, [month]);
   const focus = useMemo(() => focusByDay(sessions), [sessions]);
   const monthFocus = cells.reduce((a, d) => a + (d ? focus[d] ?? 0 : 0), 0);
   const byDay = useMemo(() => {
@@ -61,13 +68,17 @@ export default function CalendarPage() {
         ]} />
       </PageHead>
 
-      <div className="row between" style={{ marginBottom: 12 }}>
+      <div className="row wrap between" style={{ marginBottom: 12 }}>
         <div className="row">
-          <button className="btn ghost icon" onClick={() => setMonth(addMonths(month, -1))} aria-label="Previous month">‹</button>
-          <h2 style={{ minWidth: 150, textAlign: 'center' }}>{formatMonth(month)}</h2>
-          <button className="btn ghost icon" onClick={() => setMonth(addMonths(month, 1))} aria-label="Next month">›</button>
+          <h2 style={{ minWidth: 150 }}>{formatMonth(month)}</h2>
+          {month !== monthKey() && <span className="chip">{month < monthKey() ? 'Past month' : 'Coming up'}</span>}
         </div>
-        <button className="btn sm" onClick={() => setMonth(monthKey())}>This month</button>
+        <div className="row wrap">
+          <select className="select fit" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Pick a month">
+            {monthChoices.map((m) => <option key={m} value={m}>{formatMonth(m)}</option>)}
+          </select>
+          <Stepper unit="month" onPrev={() => setMonth(addMonths(month, -1))} onNext={() => setMonth(addMonths(month, 1))} onReset={() => setMonth(monthKey())} resetLabel="This month" atReset={month === monthKey()} />
+        </div>
       </div>
 
       <div className="cal">
@@ -90,7 +101,7 @@ export default function CalendarPage() {
             <button key={d} className={cx('cal-cell', isToday && 'today')} onClick={() => setSelected(d)}>
               <span className="d">{Number(d.slice(8))}</span>
               {evs.slice(0, 3).map((e) => (
-                <div key={e.id} className={cx('cal-ev', e.category === 'very-important' && 'vi', e.done && 'done')}>
+                <div key={e.id} className={cx('cal-ev', `cat-${e.category}`, e.category === 'very-important' && 'vi', e.done && 'done')}>
                   {e.time && <span className="num">{e.time} </span>}{e.title}
                 </div>
               ))}
@@ -103,9 +114,13 @@ export default function CalendarPage() {
       {mode === 'focus' && (
         <div className="row small muted mt">
           <span>Less</span>
-          {[0, 1, 2, 3, 4].map((l) => <span key={l} className={`lvl-${l}`} style={{ width: 14, height: 14, border: '1px solid var(--border)', borderRadius: 3 }} />)}
+          {FOCUS_LEVELS.map((label, l) => (
+            <span key={l} className="row" style={{ gap: 4 }}>
+              <span className={`lvl-swatch lvl-${l}`} />
+              <span>{label}</span>
+            </span>
+          ))}
           <span>More</span>
-          <span style={{ marginLeft: 12 }}>Under 1h · 1–3h · 3–5h · 5h+</span>
         </div>
       )}
 
@@ -130,6 +145,7 @@ export function showProject(navigate: (to: string) => void, projectId: string) {
 function EventRow({ e, inToday, onClose }: { e: CalendarEvent; inToday: boolean; onClose: () => void }) {
   const { setEventDone, deleteEvent, eventToTodo, eventToProject, updateEvent } = useData.getState();
   const inProject = useData((s) => s.projects.some((p) => p.name === e.title));
+  const inDay = useData((s) => s.todos.some((t) => t.eventId === e.id && t.date === e.date));
   const navigate = useNavigate();
   const today = dayKey();
   const [edit, setEdit] = useState<{ title: string; date: string; time: string; category: Category } | null>(null);
@@ -159,7 +175,8 @@ function EventRow({ e, inToday, onClose }: { e: CalendarEvent; inToday: boolean;
       <Check on={e.done} onChange={(v) => setEventDone(e.id, v)} />
       {e.time && <span className="num muted">{e.time}</span>}
       <span className={e.done ? 'grow done-text' : 'grow'}>{e.title}</span>
-      <span className={e.category === 'very-important' ? 'chip strong' : 'chip'}>{categoryLabel(e.category)}</span>
+      <span className={cx('chip', `cat-${e.category}`, e.category === 'very-important' && 'strong')}>{categoryLabel(e.category)}</span>
+      {inDay && e.date !== today && <span className="chip">In that day’s to-do</span>}
       {inToday && <span className="chip">In today’s to-do</span>}
       {e.note && <DetailsButton open={showDetails} onClick={() => setShowDetails(!showDetails)} />}
       {inProject && <span className="chip">Project</span>}
@@ -169,6 +186,7 @@ function EventRow({ e, inToday, onClose }: { e: CalendarEvent; inToday: boolean;
             <MenuItem close={close} onClick={() => setShowDetails(true)}>{e.note ? 'Details' : 'Add details'}</MenuItem>
             <MenuItem close={close} onClick={() => setEdit({ title: e.title, date: e.date, time: e.time ?? '', category: e.category })}>Edit</MenuItem>
             {!inToday && <MenuItem close={close} onClick={() => eventToTodo(e.id, today)}>Add to today’s to-do</MenuItem>}
+            {e.date !== today && !inDay && <MenuItem close={close} onClick={() => eventToTodo(e.id, e.date)}>Add to the to-do of {formatDay(e.date, { day: 'numeric', month: 'short' })}</MenuItem>}
             <MenuItem close={close} onClick={() => { const id = eventToProject(e.id); if (id) { onClose(); showProject(navigate, id); } }}>{inProject ? 'Open project' : 'Add to projects'}</MenuItem>
             <MenuItem close={close} danger onClick={() => deleteEvent(e.id)}>Delete</MenuItem>
           </>

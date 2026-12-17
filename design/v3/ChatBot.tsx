@@ -12,7 +12,7 @@ import { CATEGORIES, SLOTS, type CalendarEvent, type Category, type Countdown, t
 import { balance, earnings } from '../../src/store/selectors';
 import { averageFocusMinutes } from '../../src/lib/planner';
 
-const PAGES: Record<string, string> = { dashboard: '/', focus: '/focus', todo: '/todo', calendar: '/calendar', habits: '/habits', rewards: '/rewards', projects: '/projects', review: '/review', vision: '/vision', countdowns: '/countdowns', letters: '/letters', notes: '/notes', settings: '/settings' };
+const PAGES: Record<string, string> = { dashboard: '/', focus: '/focus', todo: '/todo', plan: '/plan', collection: '/collection', calendar: '/calendar', habits: '/habits', rewards: '/rewards', projects: '/projects', review: '/review', vision: '/vision', countdowns: '/countdowns', letters: '/letters', notes: '/notes', settings: '/settings' };
 const cats = CATEGORIES.map((c) => c.value);
 const slots = SLOTS.map((s) => s.value);
 const str = (description: string, extra: Record<string, unknown> = {}) => ({ type: 'string', description, ...extra });

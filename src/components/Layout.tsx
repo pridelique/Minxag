@@ -21,6 +21,8 @@ import Notes from '../pages/Notes';
 import Settings from '../pages/Settings';
 import Projects from '../pages/Projects';
 import Review from '../pages/Review';
+import DailyPlan from '../pages/DailyPlan';
+import Collection from '../pages/Collection';
 import { Slots } from '../v3/slots';
 
 interface Section { to: string; label: string; Page: ComponentType }
@@ -30,6 +32,7 @@ const SCROLL_PAGES: Section[] = [
   { to: '/', label: 'Dashboard', Page: Dashboard },
   { to: '/focus', label: 'Focus', Page: Focus },
   { to: '/todo', label: 'To-do', Page: TodoPage },
+  { to: '/plan', label: 'Daily plan', Page: DailyPlan },
   { to: '/calendar', label: 'Calendar', Page: CalendarPage },
   { to: '/habits', label: 'Habits', Page: Habits },
   { to: '/rewards', label: 'Rewards', Page: Rewards },
@@ -39,13 +42,14 @@ const SCROLL_PAGES: Section[] = [
   { to: '/countdowns', label: 'Countdowns', Page: Countdowns },
   { to: '/letters', label: 'Letters', Page: Letters },
   { to: '/notes', label: 'Notes', Page: Notes },
+  { to: '/collection', label: 'Collection', Page: Collection },
 ];
 // Settings opens on its own.
 const SINGLE_PAGES: Section[] = [
   { to: '/settings', label: 'Settings', Page: Settings },
 ];
 const SECTIONS = [...SCROLL_PAGES, ...SINGLE_PAGES];
-const SEPARATOR_AFTER = new Set(['/habits', '/projects', '/notes']);
+const SEPARATOR_AFTER = new Set(['/habits', '/projects', '/collection']);
 const KNOWN = new Set(SCROLL_PAGES.map((s) => s.to));
 const SINGLE = new Map(SINGLE_PAGES.map((s) => [s.to, s]));
 const sectionId = (path: string) => `page-${path === '/' ? 'dashboard' : path.slice(1)}`;

@@ -5,6 +5,7 @@ export const PAGES: { to: string; label: string }[] = [
   { to: '/', label: 'Dashboard' },
   { to: '/focus', label: 'Focus' },
   { to: '/todo', label: 'To-do' },
+  { to: '/plan', label: 'Daily plan' },
   { to: '/calendar', label: 'Calendar' },
   { to: '/habits', label: 'Habits' },
   { to: '/rewards', label: 'Rewards' },
@@ -12,6 +13,7 @@ export const PAGES: { to: string; label: string }[] = [
   { to: '/countdowns', label: 'Countdowns' },
   { to: '/letters', label: 'Letters' },
   { to: '/notes', label: 'Notes' },
+  { to: '/collection', label: 'Collection' },
   { to: '/settings', label: 'Settings' },
 ];
 
@@ -19,6 +21,8 @@ export const PAGES: { to: string; label: string }[] = [
 const LOADING_SCENES: Record<string, SceneName> = {
   '/focus': 'study',
   '/todo': 'kitchen',
+  '/plan': 'kitchen',
+  '/collection': 'attic',
   '/calendar': 'living',
   '/habits': 'garden',
   '/rewards': 'festival',

@@ -376,7 +376,7 @@ Other commands:
 ## Connect Supabase (accounts and cloud save)
 
 1. Make a free project at [supabase.com](https://supabase.com).
-2. In the Supabase **SQL Editor**, run `supabase/schema.sql`, then `supabase/schema-ai.sql`. This makes the tables. Every table has **row-level security**: *a database rule that lets each person read and change only their own rows.*
+2. In the Supabase **SQL Editor**, run `supabase/schema.sql`, then `supabase/schema-ai.sql`, then `supabase/schema-v3.sql` (Daily plan and Collection). This makes the tables. Every table has **row-level security**: *a database rule that lets each person read and change only their own rows.*
 3. In **Storage**, make a **private** bucket called `images`.
 4. Make a file called `.env.local` in the project folder with your project's address and public key:
 
@@ -444,6 +444,7 @@ public/
 supabase/
   schema.sql            database tables and security rules
   schema-ai.sql         tables for Projects
+  schema-v3.sql         tables for Daily plan and Collection
   AI-SETUP.md           how to turn on the AI
   functions/minxag-ai/  the AI server program
 docs/screenshots/       pictures used in this README

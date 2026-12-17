@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDraft } from '../lib/draft';
 import { timerElapsedMs, useData } from '../store/data';
-import { Modal, PageHead, Tabs } from '../components/ui';
+import { Chevron, Modal, PageHead, Tabs } from '../components/ui';
 import { addDays, dayKey, dayOf, formatClock, formatDay, formatDuration, formatTime, toLocalInput } from '../lib/date';
 import { randomQuote } from '../lib/quotes';
 import { V2 } from '../v2/flag';
@@ -139,9 +139,9 @@ export default function Focus() {
       <div className="card mt">
         <div className="card-title">
           <div className="row">
-            <button className="btn ghost icon" onClick={() => setDay(addDays(day, -1))} aria-label="Previous day">‹</button>
+            <button className="btn ghost icon" onClick={() => setDay(addDays(day, -1))} aria-label="Previous day"><Chevron dir="left" /></button>
             <h2>Time log · {formatDay(day)}</h2>
-            <button className="btn ghost icon" onClick={() => setDay(addDays(day, 1))} aria-label="Next day">›</button>
+            <button className="btn ghost icon" onClick={() => setDay(addDays(day, 1))} aria-label="Next day"><Chevron dir="right" /></button>
             {day !== dayKey() && <button className="btn sm" onClick={() => setDay(dayKey())}>Today</button>}
           </div>
           <div className="row">

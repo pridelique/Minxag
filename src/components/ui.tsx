@@ -98,3 +98,25 @@ export function CoinIcon({ size = 14 }: { size?: number }) {
     </svg>
   );
 }
+
+/** Arrow for previous / next buttons (the ‹ › characters are missing from the ver.3 fonts). */
+export function Chevron({ dir }: { dir: 'left' | 'right' }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={{ display: 'block' }}>
+      <path d={dir === 'left' ? 'M10 3 5 8l5 5' : 'M6 3l5 5-5 5'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** ‹ Today › stepper used by pages that show one day, week or month at a time. */
+export function Stepper({ onPrev, onNext, onReset, resetLabel, atReset, nextDisabled, unit }: {
+  onPrev: () => void; onNext: () => void; onReset: () => void; resetLabel: string; atReset: boolean; nextDisabled?: boolean; unit: string;
+}) {
+  return (
+    <div className="row stepper">
+      <button type="button" className="btn icon" onClick={onPrev} aria-label={`Previous ${unit}`} title={`Previous ${unit}`}><Chevron dir="left" /></button>
+      <button type="button" className="btn sm" onClick={onReset} disabled={atReset}>{resetLabel}</button>
+      <button type="button" className="btn icon" onClick={onNext} disabled={nextDisabled} aria-label={`Next ${unit}`} title={`Next ${unit}`}><Chevron dir="right" /></button>
+    </div>
+  );
+}

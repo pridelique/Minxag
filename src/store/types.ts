@@ -151,6 +151,30 @@ export interface ProjectTask {
   createdAt: string;
 }
 
+/** Daily plan: a note written against a time of day. */
+export interface DailyLog {
+  id: string;
+  date: string; // day key
+  time: string; // HH:MM
+  text: string;
+  createdAt: string;
+}
+
+/** Collection: "For the plot" cards (a picture and a line, kept forever) and side quests
+ *  (made first, finished later with a picture). */
+export type CollectionKind = 'plot' | 'quest';
+export interface CollectionItem {
+  id: string;
+  kind: CollectionKind;
+  title: string; // the caption of a plot card, the name of a quest
+  note?: string; // a quest's longer description
+  imageId?: string;
+  date: string; // day key: when it happened (plot) or was made (quest)
+  done: boolean; // quests only
+  doneAt?: string; // day key a quest was finished
+  createdAt: string;
+}
+
 export interface UserData {
   sessions: FocusSession[];
   timer: TimerState;
@@ -169,5 +193,7 @@ export interface UserData {
   notes: Note[];
   projects: Project[];
   projectTasks: ProjectTask[];
+  dailyLogs: DailyLog[];
+  collection: CollectionItem[];
   prefs: Record<string, unknown>; // app look and feel settings (ver.3 keeps its cursor, sounds and animals under prefs.look)
 }

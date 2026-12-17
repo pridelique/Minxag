@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "minxag-v3-local",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "--mode", "localtest", "--port", "5180", "--strictPort"],
+      "port": 5180
+    }
+  ]
+}

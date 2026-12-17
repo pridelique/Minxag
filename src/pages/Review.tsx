@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useData } from '../store/data';
-import { PageHead } from '../components/ui';
+import { PageHead, Stepper } from '../components/ui';
 import { addDays, dayKey, formatDay, formatDuration, parseDay, WEEKDAYS } from '../lib/date';
 import { weirdestTask } from '../lib/ai';
 
@@ -58,16 +58,27 @@ export default function Review() {
     } catch (e) { setAiMsg((e as Error).message); }
     setBusy(false);
   };
-  const isThisWeek = week === mondayOf(dayKey());
+  const thisWeek = mondayOf(dayKey());
+  const isThisWeek = week === thisWeek;
+  // every week back to the first one with anything in it (at least a year), for the week picker
+  const pastWeeks = useMemo(() => {
+    const first = [...sessions.map((s) => s.date), ...todos.map((t) => t.date)].filter(Boolean).sort()[0];
+    const oldest = mondayOf(first && first < addDays(thisWeek, -364) ? first : addDays(thisWeek, -364));
+    const out: string[] = [];
+    for (let w = thisWeek; w >= oldest; w = addDays(w, -7)) out.push(w);
+    if (!out.includes(week)) out.push(week);
+    return out;
+  }, [sessions, todos, thisWeek, week]);
   const medals = ['1st', '2nd', '3rd'];
   const order = [1, 0, 2]; // podium: second, first, third
 
   return (
     <div className="page">
-      <PageHead title="Weekly review" subtitle={`${short(week)} – ${short(end)}${isThisWeek ? ' · this week' : ''}`}>
-        <button className="btn ghost icon" onClick={() => setWeek(addDays(week, -7))} aria-label="Previous week">‹</button>
-        <button className="btn sm" onClick={() => setWeek(mondayOf(dayKey()))} disabled={isThisWeek}>This week</button>
-        <button className="btn ghost icon" onClick={() => setWeek(addDays(week, 7))} disabled={isThisWeek} aria-label="Next week">›</button>
+      <PageHead title="Weekly review" subtitle={`${short(week)} - ${short(end)}${isThisWeek ? ' · this week' : ''}`}>
+        <select className="select fit" value={week} onChange={(e) => setWeek(e.target.value)} aria-label="Pick a week">
+          {pastWeeks.map((w) => <option key={w} value={w}>{short(w)} - {short(addDays(w, 6))}{w === thisWeek ? ' (this week)' : ''}</option>)}
+        </select>
+        <Stepper unit="week" onPrev={() => setWeek(addDays(week, -7))} onNext={() => setWeek(addDays(week, 7))} onReset={() => setWeek(thisWeek)} resetLabel="This week" atReset={isThisWeek} nextDisabled={isThisWeek} />
       </PageHead>
 
       <div className="grid grid-4">
