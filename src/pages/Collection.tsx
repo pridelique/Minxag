@@ -30,7 +30,7 @@ function usePicker(onPicked: (imageId: string) => void) {
 
 function Picture({ imageId, alt, className }: { imageId?: string; alt: string; className?: string }) {
   const src = useImage(imageId);
-  if (!imageId) return <div className={cx('keep-img empty-img', className)}><span>No picture yet</span></div>;
+  if (!imageId) return <div className={cx('keep-img empty-img', className)}><span>No picture</span></div>;
   return <div className={cx('keep-img', className)}>{src ? <img src={src} alt={alt} /> : <span className="faint small">Loading…</span>}</div>;
 }
 
@@ -67,7 +67,7 @@ function CardModal({ item, onClose, footerExtra }: { item: CollectionItem; onClo
     <Modal title={item.kind === 'quest' ? 'Side quest' : 'For the plot'} onClose={onClose} wide
       footer={<>
         {footerExtra}
-        <button className="btn danger" onClick={() => { if (confirm('Delete this card for good?')) { deleteCollectionItem(item.id); onClose(); } }}>Delete</button>
+        <button className="btn danger" onClick={() => { if (confirm('Delete this card?')) { deleteCollectionItem(item.id); onClose(); } }}>Delete</button>
         <button className="btn" disabled={picker.busy} onClick={picker.open}>{item.imageId ? 'Replace picture' : 'Add picture'}</button>
         {!edit && <button className="btn primary" onClick={() => setEdit(true)}>Edit</button>}
       </>}>
@@ -105,8 +105,8 @@ function PlotTab({ onOpen }: { onOpen: (id: string) => void }) {
 
   const add = (e: FormEvent) => {
     e.preventDefault();
-    if (!imageId) return setErr('Pick a picture first.');
-    if (!caption.trim()) return setErr('Write a short line about it.');
+    if (!imageId) return setErr('Please add a picture.');
+    if (!caption.trim()) return setErr('Please add a caption.');
     addCollectionItem({ kind: 'plot', title: caption.trim(), imageId, date: date || dayKey() });
     setCaption(''); setImageId(null); setDate(dayKey()); setErr('');
   };
@@ -119,15 +119,15 @@ function PlotTab({ onOpen }: { onOpen: (id: string) => void }) {
           {imageId ? <Picture imageId={imageId} alt="New card" /> : <span>{picker.busy ? 'Saving…' : '+ Picture'}</span>}
         </button>
         <div className="stack grow" style={{ gap: 8 }}>
-          <input className="input" placeholder="A short line: what happened, for the plot" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={200} />
+          <input className="input" placeholder="Caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={200} />
           <div className="row wrap">
             <input className="input" type="date" style={{ width: 190, flex: 'none' }} value={date} onChange={(e) => setDate(e.target.value)} aria-label="Day" />
-            <button className="btn primary">Keep it</button>
+            <button className="btn primary">Add</button>
             {err && <span className="error small">{err}</span>}
           </div>
         </div>
       </form>
-      {plots.length === 0 ? <div className="empty mt">Nothing kept yet. Strange, funny or lovely moments go here.</div> : (
+      {plots.length === 0 ? <div className="empty mt">Nothing here yet.</div> : (
         <div className="keep-grid mt">{plots.map((c) => <KeepCard key={c.id} item={c} onOpen={() => onOpen(c.id)} />)}</div>
       )}
     </>
@@ -170,11 +170,11 @@ function FinishQuest({ q, onClose }: { q: CollectionItem; onClose: () => void })
   };
   return (
     <Modal title="Quest complete" onClose={onClose}
-      footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn primary" onClick={finish} disabled={picker.busy}>{imageId ? 'Save' : 'Save without picture'}</button></>}>
+      footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn primary" onClick={finish} disabled={picker.busy}>Save</button></>}>
       {picker.el}
       <p><strong>{q.title}</strong></p>
       <button type="button" className="keep-add-pic wide mt" onClick={picker.open} disabled={picker.busy}>
-        {imageId ? <Picture imageId={imageId} alt={q.title} /> : <span>{picker.busy ? 'Saving…' : '+ Add the picture'}</span>}
+        {imageId ? <Picture imageId={imageId} alt={q.title} /> : <span>{picker.busy ? 'Saving…' : '+ Picture'}</span>}
       </button>
       <label className="row mt small muted">Done on <input className="input" type="date" style={{ width: 190 }} value={date} onChange={(e) => setDate(e.target.value)} /></label>
     </Modal>
@@ -202,20 +202,20 @@ function QuestTab({ onOpen }: { onOpen: (id: string) => void }) {
     <>
       <form className="card stack" style={{ gap: 8 }} onSubmit={add}>
         <div className="row wrap">
-          <input className="input grow" style={{ minWidth: 200 }} placeholder="New side quest, e.g. Try every bakery on my street" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <button className="btn primary">Add quest</button>
+          <input className="input grow" style={{ minWidth: 200 }} placeholder="New side quest" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <button className="btn primary">Add</button>
         </div>
-        <input className="input" placeholder="Details (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+        <input className="input" placeholder="Details" value={note} onChange={(e) => setNote(e.target.value)} />
       </form>
 
       <div className="card mt">
-        <div className="card-title"><h2>Open quests</h2><span className="small muted num">{open.length}</span></div>
-        {open.length === 0 ? <div className="empty">No open quests. Give yourself one.</div>
+        <div className="card-title"><h2>Open</h2><span className="small muted num">{open.length}</span></div>
+        {open.length === 0 ? <div className="empty">No open quests.</div>
           : open.map((q) => <QuestRow key={q.id} q={q} onOpen={() => onOpen(q.id)} onDone={() => setFinishing(q.id)} />)}
       </div>
 
       <h2 className="mt">Completed <span className="small muted num">{done.length}</span></h2>
-      {done.length === 0 ? <div className="empty">Finished quests show up here with their picture.</div> : (
+      {done.length === 0 ? <div className="empty">Nothing completed yet.</div> : (
         <div className="keep-grid mt">{done.map((c) => <KeepCard key={c.id} item={c} onOpen={() => onOpen(c.id)} />)}</div>
       )}
 
@@ -245,8 +245,8 @@ export default function Collection() {
 
   return (
     <div className="page">
-      <PageHead title="Collection" subtitle={`${plotCount} kept for the plot · ${questDone} of ${questAll} side quests done`}>
-        <button className="btn" onClick={shuffle} disabled={!memories.length}>Shuffle a memory</button>
+      <PageHead title="Collection" subtitle={`${plotCount} for the plot · ${questDone} of ${questAll} quests done`}>
+        <button className="btn" onClick={shuffle} disabled={!memories.length}>Shuffle</button>
       </PageHead>
       <Tabs<View> value={view} onChange={setView} options={[{ value: 'plot', label: 'For the plot' }, { value: 'quest', label: 'Side quests' }]} />
       <div className="mt">
@@ -255,12 +255,12 @@ export default function Collection() {
 
       {opened && <CardModal key={opened.id} item={opened} onClose={() => setOpenId(null)}
         footerExtra={opened.kind === 'quest' && opened.done
-          ? <button className="btn ghost" onClick={() => { updateCollectionItem(opened.id, { done: false, doneAt: undefined }); setOpenId(null); }}>Not done yet</button>
+          ? <button className="btn ghost" onClick={() => { updateCollectionItem(opened.id, { done: false, doneAt: undefined }); setOpenId(null); }}>Not done</button>
           : undefined} />}
 
       {shuffled && (
-        <Modal title="A memory" onClose={() => setShuffleId(null)} wide
-          footer={<><button className="btn ghost" onClick={() => { setShuffleId(null); setOpenId(shuffled.id); }}>Open card</button><button className="btn primary" onClick={shuffle} disabled={memories.length < 2}>Another one</button></>}>
+        <Modal title="Memory" onClose={() => setShuffleId(null)} wide
+          footer={<><button className="btn ghost" onClick={() => { setShuffleId(null); setOpenId(shuffled.id); }}>Open</button><button className="btn primary" onClick={shuffle} disabled={memories.length < 2}>Next</button></>}>
           <div className={cx('shuffle-card', shuffled.kind === 'quest' && 'quest')}>
             <Picture imageId={shuffled.imageId} alt={shuffled.title} className="large" />
             <p className="keep-big-caption mt">{shuffled.title}</p>

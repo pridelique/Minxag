@@ -14,7 +14,7 @@ import { DetailsButton, DetailsPanel } from '../components/Details';
 type Mode = 'events' | 'focus' | 'photos';
 
 // Focus colours in steps of 3 hours: 0 · under 4h · 4–7h · 7–10h · 10–13h · 13–16h · 16h+
-const FOCUS_LEVELS = ['0h', 'Under 4h', '4–7h', '7–10h', '10–13h', '13–16h', '16h+'];
+const FOCUS_LEVELS = ['0h', '<4h', '4-7h', '7-10h', '10-13h', '13-16h', '16h+'];
 function focusLevel(sec: number) {
   const h = sec / 3600;
   if (h <= 0) return 0;

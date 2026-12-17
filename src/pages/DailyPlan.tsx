@@ -50,7 +50,6 @@ function LogLine({ day, time, log, isNow, events }: { day: string; time: string;
           className="log-input"
           rows={1}
           value={text}
-          placeholder={isNow ? 'What are you doing now?' : ''}
           aria-label={`Note for ${time}`}
           onChange={(e) => setDailyLog(day, time, e.target.value)}
         />
@@ -121,7 +120,7 @@ export default function DailyPlan() {
 
       <form className="card row wrap" onSubmit={add}>
         <input className="input" type="time" style={{ width: 120, flex: 'none' }} value={newTime} onChange={(e) => setNewTime(e.target.value)} aria-label="Time" required />
-        <input className="input grow" style={{ minWidth: 180 }} placeholder="Add a note at a time of your own" value={newText} onChange={(e) => setNewText(e.target.value)} />
+        <input className="input grow" style={{ minWidth: 180 }} placeholder="Add a note" value={newText} onChange={(e) => setNewText(e.target.value)} />
         <button className="btn primary">Add</button>
         <button type="button" className="btn sm" onClick={() => { setNewTime(nowTime()); }}>Now</button>
       </form>
@@ -129,7 +128,7 @@ export default function DailyPlan() {
       <div className="card mt time-log">
         <div className="card-title">
           <h2>Timeline</h2>
-          <button type="button" className="btn sm ghost" onClick={() => setAllHours(!allHours)}>{allHours ? 'Show 06:00–23:00' : 'Show all 24 hours'}</button>
+          <button type="button" className="btn sm ghost" onClick={() => setAllHours(!allHours)}>{allHours ? 'Fewer hours' : 'All hours'}</button>
         </div>
         {times.map((t, i) => (
           <LogLine key={t} day={day} time={t} log={byTime.get(t)} isNow={t === nowLine} events={eventsAt(t, i)} />
