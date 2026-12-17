@@ -94,7 +94,17 @@ A timer for deep work.
 - Filter by time of day and by category.
 - Each item has a **⋯** menu: change the time or category, **Rename**, **Details**, **Add to calendar** or **Delete**. Double-click a title to rename it quickly.
 - **Details** are extra notes on an item. They stay hidden on the list, and you open them when you need them.
-- **Bucket list**: things to do "some day". Each one has a **⋯** menu with **Move to today** (it goes to "Later"), Details, Rename and Delete.
+- **Bucket list**: things to do "some day". Give each one a category when you add it (Very important comes first in the list), and filter by category. Each one has a **⋯** menu to change the category, **Move to today** (it goes to "Later", with its category), Details, Rename and Delete.
+
+### Daily plan
+
+Your day as a list of times.
+
+- Every hour from 06:00 to 23:00 has a line. Write what you will do (or did) at that time. It saves while you type. **All hours** shows the whole day.
+- **Add a note** at a time of your own, such as 14:30. **Now** fills in the current time.
+- The line for the current hour is pink. Calendar entries with a time show up on their hour.
+- Each note has a **⋯** menu: **Change time** or **Clear**.
+- Move between days with the arrows, or jump back to **Today**.
 
 ### Calendar
 
@@ -102,14 +112,16 @@ A timer for deep work.
 
 The calendar has three views:
 
-1. **Tasks & events**: your entries on a month grid. Very important items stand out in dark pink.
-2. **Focus time**: a heat map. The more you focused on a day, the darker the green (under 1 h, 1–3 h, 3–5 h, 5 h+).
+1. **Tasks & events**: your entries on a month grid. Very important items stand out in dark pink, events are blue and tasks are green.
+2. **Focus time**: a heat map with a different colour for every 3 hours: under 4 h, 4–7 h, 7–10 h, 10–13 h, 13–16 h and 16 h+.
 3. **Photos**: one photo for each day, like a photo diary.
 
 ![Focus heat map](docs/screenshots/calendar-heatmap.png)
 
+Move between months with the arrows, or pick a month (a year back or a year ahead) from the list. Every month works the same as this one.
+
 Click a day to open it. There you can add an entry with a time and a category. Each entry has a **⋯** menu:
-**Edit** (title, date, time, category), **Details**, **Add to today's to-do**, **Add to projects** (or **Open project** if it is already one) and **Delete**.
+**Edit** (title, date, time, category), **Details**, **Add to today's to-do**, **Add to the to-do of** its own day, **Add to projects** (or **Open project** if it is already one) and **Delete**.
 
 ### Habits
 
@@ -135,7 +147,7 @@ Earn coins, then spend them on treats you choose.
 
 ![Weekly review](docs/screenshots/review.png)
 
-A look back at any week.
+A look back at any week. Use the arrows, or pick a week from the list (at least a year back).
 
 - **Focus time**, **Longest session**, **Main focus** (the label you used most) and **To-dos done** with habit ticks.
 - **Focus by day**: a bar chart. Bar height follows the real time, so a 6-hour day is clearly taller than a 4-hour day.
@@ -193,6 +205,14 @@ Write to your future self.
 - **Images in notes**: use the **Add image** button, paste a picture (Ctrl+V), or drag one in. Click an image to see it large, and remove it from there.
 - **⋯** menu: **Archive** / **Restore** and **Delete**.
 
+### Collection
+
+Keepsakes, in two tabs.
+
+- **For the plot**: one picture and a short caption for something odd, funny or lovely that happened. Cards are kept forever. Click a card to see it large, change it or delete it.
+- **Side quests**: quests you set for yourself. Make one first, with no picture. When it is done, press **Done** and add its picture (or add it later). Finished quests become cards.
+- **Shuffle** brings back a random card, to remember it. **Next** picks another one.
+
 ### Settings
 
 ![Settings](docs/screenshots/settings.png)
@@ -232,6 +252,8 @@ The assistant can **do things for you**, not only talk. It has about 30 **tools*
 | Focus | start, pause, resume or stop the timer; log time; fix a session |
 | Notes, countdowns, letters, vision board | add and change them |
 | Everything | delete items; open a page |
+
+The AI can open **Daily plan** and **Collection**, but it does not read or change them.
 
 **Safety:** before the AI deletes something or spends your coins, minxag asks you "Are you sure?" first. The AI cannot skip this question.
 
@@ -281,6 +303,8 @@ Every change is saved at once in your browser, in **IndexedDB** *(a small databa
 If you have an account, minxag sends the change to Supabase **1 second after you stop typing**. It sends **only what changed**, not everything.
 
 Each page has its own table in the database (focus sessions, to-dos, notes and so on). Images go to a private storage space. They are made smaller first (up to 1600 pixels wide, as JPEG).
+
+Daily plan and Collection use two tables made by `supabase/schema-v3.sql`. Until that file has been run, those two pages are kept only in this browser. Run it, reload the app, and they are sent to the cloud. Bucket list categories need no table: they are kept with your settings.
 
 ### 3. The save badge
 
@@ -406,7 +430,7 @@ The key stays on the server. Do not put it in the app, in a chat or in any file 
 ## Security
 
 - Every database table shows each user only their own data (row-level security).
-- Images are in a private bucket, in a folder named after your user ID.
+- Images (photos, notes, vision board, Collection) are in a private bucket, in a folder named after your user ID. Each person can only read, add, change and delete their own images.
 - The AI key never reaches the browser. Only signed-in users can use the AI, with a limit of 20 requests a minute.
 - The AI server only accepts requests from minxag's own web addresses.
 - The website sends security headers *(extra rules for the browser, for example to stop other sites from showing minxag inside a frame)*. See `vercel.json`.
