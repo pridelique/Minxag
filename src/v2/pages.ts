@@ -3,17 +3,17 @@ import type { SceneName } from '../scenes/illustrations';
 
 export const PAGES: { to: string; label: string }[] = [
   { to: '/', label: 'Dashboard' },
-  { to: '/focus', label: 'Focus' },
-  { to: '/todo', label: 'To-do' },
-  { to: '/plan', label: 'Daily plan' },
   { to: '/calendar', label: 'Calendar' },
+  { to: '/todo', label: 'To-do' },
+  { to: '/focus', label: 'Focus' },
+  { to: '/plan', label: 'Daily plan' },
   { to: '/habits', label: 'Habits' },
-  { to: '/rewards', label: 'Rewards' },
   { to: '/vision', label: 'Vision board' },
-  { to: '/countdowns', label: 'Countdowns' },
+  { to: '/collection', label: 'Collection' },
   { to: '/letters', label: 'Letters' },
   { to: '/notes', label: 'Notes' },
-  { to: '/collection', label: 'Collection' },
+  { to: '/rewards', label: 'Rewards' },
+  { to: '/countdowns', label: 'Countdowns' },
   { to: '/settings', label: 'Settings' },
 ];
 

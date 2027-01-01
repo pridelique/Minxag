@@ -33,7 +33,7 @@ An AI helper can do almost everything for you, and you can talk to it.
 
 minxag is a personal planner that runs in your web browser. It looks like a scrapbook: gingham paper, washi tape, stickers and hand-drawn letters, in chocolate, rose and lime-green colours.
 
-All pages sit on **one long page**. You scroll down to go from Dashboard to Focus to To-do, and so on. The address in the browser follows the part you are looking at, so you can still bookmark a page. Only Settings has a page of its own.
+All pages sit on **one long page**. You scroll down to go from Dashboard to Calendar to To-do, and so on. The address in the browser follows the part you are looking at, so you can still bookmark a page. Only Settings has a page of its own.
 
 **A day starts at 4 a.m., not at midnight.** If you work until 2 a.m., that time still counts for the day before. This is better for people who stay up late.
 
@@ -69,43 +69,6 @@ Your day at a glance.
 - **Today's to-do**, **Today's habits** and **Upcoming** countdowns. The daily focus habit ticks itself when you reach your goal.
 - A **Start focusing** button.
 
-### Focus
-
-![Focus](docs/screenshots/focus.png)
-
-A timer for deep work.
-
-- **Stopwatch** counts up. **Countdown** counts down from 15, 25, 45, 60 or 90 minutes, or any time you type.
-- Write what you are working on (for example "Thesis"). The Weekly review uses this label later.
-- While the timer runs, a small speech bubble shows a new quote every minute.
-- **Pause**, **Resume**, **Finish and save** or **Discard**.
-- When a countdown ends, you hear a beep and get a browser notification, even if the tab is in the background.
-- A small timer pill stays in the menu, so you can see the time on every page.
-- The **Time log** lists every session of the day. **Add entry** adds time you forgot to record. Each line has a **⋯** menu to edit or delete it.
-
-### To-do
-
-![To-do](docs/screenshots/todo.png)
-
-- Move between days with the arrows, or jump back to **Today**.
-- Each item has a **category** (Very important, Task, Event, Others) and a **time of day** (Morning, Afternoon, Night, Later).
-- **Carry over unfinished** copies yesterday's open items to today. **Import from calendar** adds today's calendar entries.
-- **Now ✦**: can't decide? Press **Pick for me** and minxag picks one item at random. You choose where it may pick from: Morning, Afternoon, Night, Later and the Bucket list.
-- Filter by time of day and by category.
-- Each item has a **⋯** menu: change the time or category, **Rename**, **Details**, **Add to calendar** or **Delete**. Double-click a title to rename it quickly.
-- **Details** are extra notes on an item. They stay hidden on the list, and you open them when you need them.
-- **Bucket list**: things to do "some day". Give each one a category when you add it (Very important comes first in the list), and filter by category. Each one has a **⋯** menu to change the category, **Move to today** (it goes to "Later", with its category), Details, Rename and Delete.
-
-### Daily plan
-
-Your day as a list of times.
-
-- Every hour from 06:00 to 03:00 (the next morning) has a line. Write what you will do (or did) at that time. It saves while you type. **All hours** shows the whole day.
-- **Add a note** at a time of your own, such as 14:30. **Now** fills in the current time.
-- The line for the current hour is pink. Calendar entries with a time show up on their hour.
-- Each note has a **⋯** menu: **Change time** or **Clear**.
-- Move between days with the arrows, or jump back to **Today**.
-
 ### Calendar
 
 ![Calendar](docs/screenshots/calendar.png)
@@ -123,6 +86,43 @@ Move between months with the arrows, or pick a month (a year back or a year ahea
 Click a day to open it. There you can add an entry with a time and a category. Each entry has a **⋯** menu:
 **Edit** (title, date, time, category), **Details**, **Add to today's to-do**, **Add to the to-do of** its own day, **Add to projects** (or **Open project** if it is already one) and **Delete**.
 
+### To-do
+
+![To-do](docs/screenshots/todo.png)
+
+- Move between days with the arrows, or jump back to **Today**.
+- Each item has a **category** (Very important, Task, Event, Others) and a **time of day** (Morning, Afternoon, Night, Later).
+- **Carry over unfinished** copies yesterday's open items to today. **Import from calendar** adds today's calendar entries.
+- **Now ✦**: can't decide? Press **Pick for me** and minxag picks one item at random. You choose where it may pick from: Morning, Afternoon, Night, Later and the Bucket list.
+- Filter by time of day and by category.
+- Each item has a **⋯** menu: change the time or category, **Rename**, **Details**, **Add to calendar** or **Delete**. Double-click a title to rename it quickly.
+- **Details** are extra notes on an item. They stay hidden on the list, and you open them when you need them.
+- **Bucket list**: things to do "some day". Give each one a category when you add it (Very important comes first in the list), and filter by category. Each one has a **⋯** menu to change the category, **Move to today** (it goes to "Later", with its category), Details, Rename and Delete.
+
+### Focus
+
+![Focus](docs/screenshots/focus.png)
+
+A timer for deep work.
+
+- **Stopwatch** counts up. **Countdown** counts down from 15, 25, 45, 60 or 90 minutes, or any time you type.
+- Write what you are working on (for example "Thesis"). The Weekly review uses this label later.
+- While the timer runs, a small speech bubble shows a new quote every minute.
+- **Pause**, **Resume**, **Finish and save** or **Discard**.
+- When a countdown ends, you hear a beep and get a browser notification, even if the tab is in the background.
+- A small timer pill stays in the menu, so you can see the time on every page.
+- The **Time log** lists every session of the day. **Add entry** adds time you forgot to record. Each line has a **⋯** menu to edit or delete it.
+
+### Daily plan
+
+Your day as a list of times.
+
+- Every hour from 06:00 to 03:00 (the next morning) has a line. Write what you will do (or did) at that time. It saves while you type. **All hours** shows the whole day.
+- **Add a note** at a time of your own, such as 14:30. **Now** fills in the current time.
+- The line for the current hour is pink. Calendar entries with a time show up on their hour.
+- Each note has a **⋯** menu: **Change time** or **Clear**.
+- Move between days with the arrows, or jump back to **Today**.
+
 ### Habits
 
 ![Habits](docs/screenshots/habits.png)
@@ -131,6 +131,43 @@ Click a day to open it. There you can add an entry with a time and a category. E
 - **Daily focus** is a special habit. It ticks itself on days when your focus time reaches your goal.
 - Tick days on a small calendar. You see your **current streak** and your **best streak**.
 - A **streak** is a run of **perfect days**: days when you finished *every* habit of that month, including the focus goal.
+
+### Vision board
+
+![Vision board](docs/screenshots/vision.png)
+
+A board of pictures and words for your dreams.
+
+- **Scroll mode** for looking, **Edit mode** for changing.
+- Add **headings**, **text** and **images**. Each block can be 1/3, 1/2 or the full width. Move blocks around or remove them.
+
+### Collection
+
+Keepsakes, in two tabs.
+
+- **For the plot**: one picture and a short caption for something odd, funny or lovely that happened. Cards are kept forever. Click a card to see it large, change it or delete it.
+- **Side quests**: quests you set for yourself. Make one first, with no picture. When it is done, press **Done** and add its picture (or add it later). Finished quests become cards.
+- **Shuffle** brings back a random card, to remember it. **Next** picks another one.
+
+### Letters
+
+![Letters](docs/screenshots/letters.png)
+
+Write to your future self.
+
+- **Seal** a letter until a date, or let it open any time. A sealed letter cannot be read before its date.
+- Your unfinished letter is kept as a draft, even if you close the page.
+- **⋯** menu: **Rename**, **Change seal date** and **Delete**. You can also do these from the reading window.
+- **Change seal date** moves the opening date of a sealed letter, seals an open letter again, or removes the seal (it asks first, because then you can read it right away).
+
+### Notes
+
+![Notes](docs/screenshots/notes.png)
+
+- **Notes** and **Archive** tabs, and a search box.
+- Notes save themselves while you type.
+- **Images in notes**: use the **Add image** button, paste a picture (Ctrl+V), or drag one in. Click an image to see it large, and remove it from there.
+- **⋯** menu: **Archive** / **Restore** and **Delete**.
 
 ### Rewards
 
@@ -168,15 +205,6 @@ Break big work into small steps.
 - Suggestions are not used until you agree. Press **Use** or **Skip** on each one, or **Approve all** / **Discard**.
 - **Put on calendar** adds the steps to your calendar.
 
-### Vision board
-
-![Vision board](docs/screenshots/vision.png)
-
-A board of pictures and words for your dreams.
-
-- **Scroll mode** for looking, **Edit mode** for changing.
-- Add **headings**, **text** and **images**. Each block can be 1/3, 1/2 or the full width. Move blocks around or remove them.
-
 ### Countdowns
 
 ![Countdowns](docs/screenshots/countdowns.png)
@@ -184,34 +212,6 @@ A board of pictures and words for your dreams.
 - Each countdown shows the days and a live clock (hh:mm:ss), with a bar for how much time has passed.
 - A **Timeline** view puts all your dates on one line.
 - Add a short note to each countdown. Edit or delete them any time.
-
-### Letters
-
-![Letters](docs/screenshots/letters.png)
-
-Write to your future self.
-
-- **Seal** a letter until a date, or let it open any time. A sealed letter cannot be read before its date.
-- Your unfinished letter is kept as a draft, even if you close the page.
-- **⋯** menu: **Rename**, **Change seal date** and **Delete**. You can also do these from the reading window.
-- **Change seal date** moves the opening date of a sealed letter, seals an open letter again, or removes the seal (it asks first, because then you can read it right away).
-
-### Notes
-
-![Notes](docs/screenshots/notes.png)
-
-- **Notes** and **Archive** tabs, and a search box.
-- Notes save themselves while you type.
-- **Images in notes**: use the **Add image** button, paste a picture (Ctrl+V), or drag one in. Click an image to see it large, and remove it from there.
-- **⋯** menu: **Archive** / **Restore** and **Delete**.
-
-### Collection
-
-Keepsakes, in two tabs.
-
-- **For the plot**: one picture and a short caption for something odd, funny or lovely that happened. Cards are kept forever. Click a card to see it large, change it or delete it.
-- **Side quests**: quests you set for yourself. Make one first, with no picture. When it is done, press **Done** and add its picture (or add it later). Finished quests become cards.
-- **Shuffle** brings back a random card, to remember it. **Next** picks another one.
 
 ### Settings
 
@@ -370,7 +370,13 @@ You can change all of this in **Settings**. Your choices are saved with your dat
 
 Choose which ones you want, or hide them all.
 
-**Page loaders**: when you jump to another page from the menu, a short animation (about 2 seconds) plays with stickers and patterned paper. Each group of pages in the menu has its own animation.
+**Page loaders**: when you jump to another page from the menu, a short animation (about 2 seconds) plays with stickers and patterned paper. The menu has three groups, and each one has its own animation:
+
+| Group | Pages | Animation |
+|---|---|---|
+| 1 | Dashboard, Calendar, To-do, Focus, Daily plan, Habits | lace doilies that spin open |
+| 2 | Vision board, Collection, Letters, Notes | polaroids tossed on the page, with a camera flash |
+| 3 | Rewards, Weekly review, Projects, Countdowns, Settings | slot-machine reels that stop on three stars |
 
 ---
 

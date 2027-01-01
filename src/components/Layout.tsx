@@ -30,26 +30,28 @@ interface Section { to: string; label: string; Page: ComponentType }
 // Every page except Settings lives in one continuous scroll, in this order.
 const SCROLL_PAGES: Section[] = [
   { to: '/', label: 'Dashboard', Page: Dashboard },
-  { to: '/focus', label: 'Focus', Page: Focus },
-  { to: '/todo', label: 'To-do', Page: TodoPage },
-  { to: '/plan', label: 'Daily plan', Page: DailyPlan },
   { to: '/calendar', label: 'Calendar', Page: CalendarPage },
+  { to: '/todo', label: 'To-do', Page: TodoPage },
+  { to: '/focus', label: 'Focus', Page: Focus },
+  { to: '/plan', label: 'Daily plan', Page: DailyPlan },
   { to: '/habits', label: 'Habits', Page: Habits },
+  { to: '/vision', label: 'Vision board', Page: Vision },
+  { to: '/collection', label: 'Collection', Page: Collection },
+  { to: '/letters', label: 'Letters', Page: Letters },
+  { to: '/notes', label: 'Notes', Page: Notes },
   { to: '/rewards', label: 'Rewards', Page: Rewards },
   { to: '/review', label: 'Weekly review', Page: Review },
   { to: '/projects', label: 'Projects', Page: Projects },
-  { to: '/vision', label: 'Vision board', Page: Vision },
   { to: '/countdowns', label: 'Countdowns', Page: Countdowns },
-  { to: '/letters', label: 'Letters', Page: Letters },
-  { to: '/notes', label: 'Notes', Page: Notes },
-  { to: '/collection', label: 'Collection', Page: Collection },
 ];
 // Settings opens on its own.
 const SINGLE_PAGES: Section[] = [
   { to: '/settings', label: 'Settings', Page: Settings },
 ];
 const SECTIONS = [...SCROLL_PAGES, ...SINGLE_PAGES];
-const SEPARATOR_AFTER = new Set(['/habits', '/projects', '/collection']);
+// The menu has three groups: every day, keepsakes, everything else. Each group has its own
+// opening animation: keep GROUP in design/v3/pageLoaders.js in step with this.
+const SEPARATOR_AFTER = new Set(['/habits', '/notes']);
 const KNOWN = new Set(SCROLL_PAGES.map((s) => s.to));
 const SINGLE = new Map(SINGLE_PAGES.map((s) => [s.to, s]));
 const sectionId = (path: string) => `page-${path === '/' ? 'dashboard' : path.slice(1)}`;

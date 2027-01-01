@@ -135,12 +135,12 @@ const LOADERS = [
 ];
 const BY_ID = Object.fromEntries(LOADERS.map((l) => [l.id, l]));
 
-// Sidebar groups: daily pages, keepsakes, settings
+// Sidebar groups (same as in src/components/Layout.tsx), each with its own loader:
+// every day, keepsakes, everything else. 'vortex' is a spare, not used by any group.
 const GROUP = {
-  '/': 'doily', '/focus': 'doily', '/todo': 'doily', '/plan': 'doily', '/calendar': 'doily', '/habits': 'doily', '/rewards': 'slots',
-  '/review': 'slots', '/projects': 'slots',
-  '/vision': 'polaroids', '/countdowns': 'polaroids', '/letters': 'polaroids', '/notes': 'polaroids', '/collection': 'polaroids',
-  '/settings': 'vortex',
+  '/': 'doily', '/calendar': 'doily', '/todo': 'doily', '/focus': 'doily', '/plan': 'doily', '/habits': 'doily',
+  '/vision': 'polaroids', '/collection': 'polaroids', '/letters': 'polaroids', '/notes': 'polaroids',
+  '/rewards': 'slots', '/review': 'slots', '/projects': 'slots', '/countdowns': 'slots', '/settings': 'slots',
 };
 
 const CSS = `
