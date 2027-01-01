@@ -49,9 +49,9 @@ const SINGLE_PAGES: Section[] = [
   { to: '/settings', label: 'Settings', Page: Settings },
 ];
 const SECTIONS = [...SCROLL_PAGES, ...SINGLE_PAGES];
-// The menu has three groups: every day, keepsakes, everything else. Each group has its own
+// The menu has four groups: every day, keepsakes, everything else, settings. Each group has its own
 // opening animation: keep GROUP in design/v3/pageLoaders.js in step with this.
-const SEPARATOR_AFTER = new Set(['/habits', '/notes']);
+const SEPARATOR_AFTER = new Set(['/habits', '/notes', '/countdowns']);
 const KNOWN = new Set(SCROLL_PAGES.map((s) => s.to));
 const SINGLE = new Map(SINGLE_PAGES.map((s) => [s.to, s]));
 const sectionId = (path: string) => `page-${path === '/' ? 'dashboard' : path.slice(1)}`;

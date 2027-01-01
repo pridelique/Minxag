@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>minxag ver.3 — loaders for Settings</title>
+<link rel="icon" type="image/svg+xml" href="/v3/logo-tile.svg" />
+<style>
+  @font-face { font-family: 'Minx Brand'; src: url('/v3/fonts/Rascal.ttf') format('truetype'); font-display: swap; }
+  @font-face { font-family: 'Minx Sub'; src: url('/v3/fonts/CutieQueues.ttf') format('truetype'); font-display: swap; }
+  @font-face { font-family: 'Minx Body'; src: url('/v3/fonts/PeonyCharming.ttf') format('truetype'); font-display: swap; }
+  :root { --ink: #3E2620; --ink-2: #6B4A40; --line: rgba(62,38,32,.42); --paper: #FBF3E4; --white: #FFFDF8; --rose-soft: #F6D9E1; --pink-ink: #A92D63; --chartreuse-soft: #EEF0C6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); min-height: 100vh; font-family: 'Minx Body', 'DM Sans', system-ui, sans-serif; font-size: 17px;
+    -webkit-text-stroke: .55px currentColor; paint-order: stroke fill; word-spacing: -.14em;
+    background: linear-gradient(90deg, rgba(232,163,184,.4) 50%, transparent 0) 0 0/32px 32px, linear-gradient(rgba(232,163,184,.4) 50%, transparent 0) 0 0/32px 32px, #F9EDEF; }
+  main { max-width: 1160px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-family: 'Minx Brand', cursive; font-weight: 400; font-size: 58px; line-height: 1; margin: 0; -webkit-text-stroke: 0; }
+  .lead { color: var(--ink-2); margin: 10px 0 24px; max-width: 72ch; line-height: 1.45; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .tile { border: 1px solid var(--line); border-radius: 14px; background: var(--white); overflow: hidden; box-shadow: 0 10px 22px -16px rgba(62,38,32,.5); }
+  .tile .stage { aspect-ratio: 16 / 10; border-bottom: 1px solid rgba(62,38,32,.15); }
+  .info { padding: 12px 16px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: start; }
+  .info .n { font-size: 13px; color: var(--ink-2); }
+  .info b { font-family: 'Minx Sub', cursive; font-weight: 400; font-size: 25px; line-height: 1.1; -webkit-text-stroke: .9px currentColor; }
+  .info p { grid-column: 1 / -1; margin: 2px 0 0; font-size: 15px; color: var(--ink-2); line-height: 1.4; }
+  .play { grid-row: 1 / 3; grid-column: 2; align-self: center; font: inherit; font-size: 15px; color: var(--paper); background: var(--ink); border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; -webkit-text-stroke: .4px currentColor; }
+  .play:hover { background: var(--pink-ink); }
+  .tile:nth-child(4n+1) .info { background: var(--rose-soft); } .tile:nth-child(4n+2) .info { background: var(--chartreuse-soft); } .tile:nth-child(4n+3) .info { background: #F8EDC6; }
+
+  .stage { position: relative; overflow: hidden; isolation: isolate; -webkit-text-stroke: 0; }
+  .stage.full { position: fixed; inset: 0; z-index: 50; aspect-ratio: auto; border: 0; }
+  .stage > *, .stage .abs { position: absolute; }
+  .sticker { display: block; filter: drop-shadow(0 3px 3px rgba(62,38,32,.25)); }
+  .spark { clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Settings</h1>
+  <p class="lead">Eight loaders to choose from for the Settings page. All movement, no words. The small boxes replay on a loop; press Play to see one over the whole screen.</p>
+  <div class="grid" id="grid"></div>
+</main>
+<script type="module">
+const STICKERS = ['rosette', 'star-pink', 'star-dots', 'star-brown', 'bow-ribbon', 'bow-brown', 'heart-doily', 'heart-key', 'button', 'matcha-cup', 'tag-gingham', 'eight-ball', 'sunglasses', 'cassette', 'phone', 'wallet'].map((s) => `/v3/stickers/${s}.png`);
+const COLOURS = ['#D94A86', '#E8A3B8', '#CDD36A', '#6E7B3C', '#F3E3A6', '#C2333B', '#2F4BB5', '#FFFDF8'];
+const PAPERS = [
+  'linear-gradient(90deg, rgba(232,163,184,.7) 50%, transparent 0) 0 0 / 16px 16px, linear-gradient(rgba(232,163,184,.7) 50%, #FFFDF8 0) 0 0 / 16px 16px',
+  'linear-gradient(90deg, rgba(205,211,106,.7) 50%, transparent 0) 0 0 / 16px 16px, linear-gradient(rgba(205,211,106,.7) 50%, #FFFDF8 0) 0 0 / 16px 16px',
+  'radial-gradient(circle, #E8A3B8 2.4px, transparent 2.8px) 0 0 / 12px 12px, radial-gradient(circle, #E8A3B8 2.4px, transparent 2.8px) 6px 6px / 12px 12px, #3E2620',
+  'radial-gradient(circle, rgba(62,38,32,.7) 1.6px, transparent 2px) 0 0 / 9px 9px, #F3E3A6',
+  'repeating-linear-gradient(90deg, #CDD36A 0 6px, #FFFDF8 6px 11px)',
+  'repeating-linear-gradient(-45deg, #D94A86 0 7px, #FBF3E4 7px 14px)',
+  'linear-gradient(rgba(110,123,60,.25) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, rgba(110,123,60,.25) 1px, transparent 1px) 0 0 / 12px 12px, #F4F3DA',
+  'radial-gradient(circle, rgba(255,253,248,.9) 1.8px, transparent 2.2px) 0 0 / 10px 10px, #D94A86',
+  'repeating-linear-gradient(0deg, #6E7B3C 0 6px, #CDD36A 6px 12px)',
+  '#DCC6A2',
+];
+const LEN = 2300;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+
+function kit(stage) {
+  const r = stage.getBoundingClientRect();
+  const W = r.width, H = r.height, S = Math.min(W, H), D = Math.hypot(W, H);
+  const el = (tag, cls = '', css = {}, parent = stage) => { const e = document.createElement(tag); if (cls) e.className = cls; Object.assign(e.style, css); parent.appendChild(e); return e; };
+  const go = (e, frames, opts) => e.animate(frames, { fill: 'both', easing: 'ease', ...opts });
+  const img = (src, w, css = {}, parent) => { const e = el('img', 'sticker abs', { width: w + 'px', ...css }, parent); e.src = src; e.alt = ''; return e; };
+  const at = (e, w, h = w, x = W / 2, y = H / 2) => { Object.assign(e.style, { left: x - w / 2 + 'px', top: y - h / 2 + 'px', width: w + 'px', height: h + 'px' }); return e; };
+  return { W, H, S, D, el, go, img, at };
+}
+
+const svg32 = (inner, size, css = '') => `<svg viewBox="0 0 32 32" width="${size}" height="${size}" style="display:block;overflow:visible;${css}">${inner}</svg>`;
+
+// A paper cog with an even number of teeth, pitch radius 42 of a 100-wide box, so cogs 84 apart mesh
+function cog(fill, hub, n = 12) {
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, s = Math.PI * 2 / n;
+    [[-.29, 37], [-.17, 46.5], [.17, 46.5], [.29, 37]].forEach(([k, r]) => { d += (d ? 'L' : 'M') + `${50 + Math.cos(a + k * s) * r} ${50 + Math.sin(a + k * s) * r}`; });
+  }
+  let holes = '';
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; holes += `<circle cx="${50 + Math.cos(a) * 24}" cy="${50 + Math.sin(a) * 24}" r="5" fill="#3E2620"/>`; }
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block;overflow:visible"><path d="${d}Z" fill="${fill}" stroke="#3E2620" stroke-width="1.6" stroke-linejoin="round"/><circle cx="50" cy="50" r="33" fill="none" stroke="#3E2620" stroke-width=".8" stroke-dasharray="2 2.4"/>${holes}<circle cx="50" cy="50" r="11" fill="${hub}" stroke="#3E2620" stroke-width="1.6"/></svg>`;
+}
+const HEART = 'M16 27S4 19.6 4 11.6C4 7.6 7 5 10.4 5c2.4 0 4.3 1.3 5.6 3.2C17.3 6.3 19.2 5 21.6 5 25 5 28 7.6 28 11.6 28 19.6 16 27 16 27z';
+const STAR = 'M16 3.5l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3L16 22.6l-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z';
+const shape = (d, fill) => `<path d="${d}" fill="${fill}" stroke="#3E2620" stroke-width="1.6" stroke-linejoin="round"/>`;
+
+const LOADERS = [
+  { id: 'cogs', name: 'Paper clockwork', desc: 'Paper cogs in the ver.3 colours pop up from the middle outwards until they cover the screen, lock teeth and all turn together, then shrink away one by one.',
+    build(stage) {
+      const { W, H, S, D, el, go, at } = kit(stage);
+      stage.style.background = 'radial-gradient(circle, rgba(255,253,248,.16) 1.6px, transparent 2px) 0 0 / 16px 16px, #3E2620';
+      const box = S * .36, step = box * .84, nx = Math.ceil(W / step / 2), ny = Math.ceil(H / step / 2);
+      const fills = ['#E8A3B8', '#CDD36A', '#F3E3A6', '#D94A86', '#FFFDF8', '#6E7B3C'];
+      for (let i = -nx; i <= nx; i++) for (let j = -ny; j <= ny; j++) {
+        const odd = Math.abs(i + j) % 2, dir = odd ? -1 : 1, far = Math.hypot(i * step, j * step) / D;
+        const c = at(el('div'), box, box, W / 2 + i * step, H / 2 + j * step);
+        c.innerHTML = cog(fills[((i + j * 2) % 6 + 6) % 6], odd ? '#FFFDF8' : '#F3E3A6');
+        const pop = el('div', '', { width: '100%', height: '100%' }, c);
+        pop.appendChild(c.firstChild);
+        // the turn is shared by every cog, so the teeth stay locked; only the pop is staggered
+        go(pop, [{ transform: `rotate(${odd ? 15 : 0}deg)` }, { transform: `rotate(${(odd ? 15 : 0) + dir * 210}deg)` }], { duration: LEN, easing: 'cubic-bezier(.45,0,.4,1)' });
+        go(c, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 420, delay: far * 700, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+        c.animate([{ transform: 'scale(1)' }, { transform: 'scale(0)' }], { duration: 340, delay: 1650 + far * 480, easing: 'cubic-bezier(.6,-.3,.8,.4)', fill: 'forwards' });
+      }
+    } },
+
+  { id: 'switches', name: 'Switchboard', desc: 'A wall of little toggle switches flicks on in a diagonal wave, each one lighting up in its own colour with a heart on the knob, then the wave runs back and switches them all off.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      stage.style.background = PAPERS[6];
+      const w = S * .2, h = w * .52, gx = w * 1.28, gy = h * 1.6, cols = Math.ceil(W / gx) + 1, rows = Math.ceil(H / gy) + 1;
+      const x0 = (W - (cols - 1) * gx - w) / 2, y0 = (H - (rows - 1) * gy - h) / 2;
+      const on = ['#D94A86', '#CDD36A', '#E8A3B8', '#6E7B3C', '#F3E3A6', '#2F4BB5'];
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const t = (c / cols + r / rows) / 2, col = on[(c + r * 2) % on.length];
+        const s = el('div', 'abs', { left: x0 + c * gx + 'px', top: y0 + r * gy + 'px', width: w + 'px', height: h + 'px', borderRadius: h + 'px', border: '2px solid #3E2620', boxShadow: 'inset 0 3px 5px rgba(62,38,32,.25), 0 5px 8px -5px rgba(62,38,32,.6)' });
+        const k = el('div', 'abs', { left: h * .08 + 'px', top: '50%', width: h * .78 + 'px', height: h * .78 + 'px', marginTop: -h * .39 + 'px', borderRadius: '50%', border: '2px solid #3E2620', background: '#FFFDF8', display: 'grid', placeItems: 'center' }, s);
+        k.innerHTML = svg32(shape(HEART, col), h * .42);
+        const move = w - h * .94 - 4, a = .12 + t * .36, b = .62 + t * .3, E = 'cubic-bezier(.3,1.5,.5,1)';
+        go(s, [{ background: '#DCC6A2', offset: 0 }, { background: '#DCC6A2', offset: a }, { background: col, offset: a + .07 }, { background: col, offset: b }, { background: '#DCC6A2', offset: b + .07 }, { background: '#DCC6A2', offset: 1 }], { duration: LEN, easing: 'linear' });
+        go(k, [{ transform: 'none', offset: 0 }, { transform: 'none', offset: a, easing: E }, { transform: `translateX(${move}px) rotate(360deg)`, offset: a + .1 }, { transform: `translateX(${move}px) rotate(360deg)`, offset: b, easing: E }, { transform: 'none', offset: Math.min(b + .08, 1) }].concat(b + .08 < 1 ? [{ transform: 'none', offset: 1 }] : []), { duration: LEN, easing: 'linear' });
+      }
+    } },
+
+  { id: 'mixer', name: 'Mixing desk', desc: 'Tall sliders with heart and star handles shoot up and down like someone is playing with a mixing desk, settle into a wave, then all push to the top and fill the screen with colour.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      stage.style.background = PAPERS[2];
+      const n = Math.max(5, Math.round(W / (S * .2))), cw = W / n, kn = Math.min(cw * .82, S * .16);
+      const cols = ['#D94A86', '#CDD36A', '#E8A3B8', '#F3E3A6', '#6E7B3C'];
+      for (let i = 0; i < n; i++) {
+        const col = cols[i % cols.length], wave = .5 + Math.sin(i / n * Math.PI * 2) * .22;
+        const lv = [0, rnd(.35, .85), rnd(.15, .5), rnd(.5, .9), wave, wave, 1.15], off = [0, .16, .3, .44, .56, .68, .88];
+        el('div', 'abs', { left: (i + .5) * cw - 5 + 'px', top: 0, width: '10px', height: '100%', background: '#FFFDF8', border: '2px solid #3E2620' });
+        const fill = el('div', 'abs', { left: i * cw + cw * .28 + 'px', bottom: 0, width: cw * .44 + 'px', height: '100%', background: col, border: '2px solid #3E2620', transformOrigin: '50% 100%' });
+        const E = 'cubic-bezier(.4,0,.2,1)', o = { duration: LEN, easing: 'linear' };
+        go(fill, [...lv.map((v, k) => ({ transform: `scale(${k === 6 ? 2.6 : 1}, ${v})`, offset: off[k], easing: E })), { transform: 'scale(2.6, 1.15)', offset: 1 }], o);
+        const knob = el('div', 'abs', { left: (i + .5) * cw - kn / 2 + 'px', top: H - kn / 2 + 'px', width: kn + 'px', height: kn + 'px', borderRadius: '28%', background: '#FFFDF8', border: '2px solid #3E2620', boxShadow: '0 6px 8px -4px rgba(0,0,0,.5)', display: 'grid', placeItems: 'center', zIndex: 3 });
+        knob.innerHTML = svg32(shape(i % 2 ? STAR : HEART, col), kn * .62);
+        go(knob, [...lv.map((v, k) => ({ transform: `translateY(${-v * H}px) rotate(${[0, -10, 8, -8, 0, 0, 0][k]}deg)`, offset: off[k], easing: E })), { transform: `translateY(${-1.3 * H}px)`, offset: 1 }], o);
+      }
+    } },
+
+  { id: 'swatches', name: 'Swatch fan', desc: 'A deck of paint and paper swatches snaps open like a fan from the bottom of the screen, sways once as if you were choosing a colour, then sweeps round and out of sight.',
+    build(stage) {
+      const { W, H, D, el, go } = kit(stage);
+      stage.style.background = PAPERS[9];
+      const n = 17, len = D * 1.02, w = len * .3;
+      const looks = COLOURS.slice(0, 7).flatMap((c, i) => [c, PAPERS[i]]);
+      for (let i = 0; i < n; i++) {
+        const a = -88 + i / (n - 1) * 176;
+        const c = el('div', 'abs', { left: W / 2 - w / 2 + 'px', top: H * 1.08 - len + 'px', width: w + 'px', height: len + 'px', borderRadius: w * .12 + 'px', border: '2px solid #3E2620', background: looks[i % looks.length], transformOrigin: '50% 100%', boxShadow: '-6px 0 12px -6px rgba(62,38,32,.55)', zIndex: i });
+        el('div', 'abs', { left: '10%', right: '10%', top: w * .1 + 'px', height: w * .3 + 'px', borderRadius: '6px', background: '#FFFDF8', border: '1.5px solid #3E2620' }, c);
+        go(c, [{ transform: 'translateY(105%) rotate(-88deg)' }, { transform: 'rotate(-88deg)', offset: .1, easing: 'cubic-bezier(.3,1.25,.5,1)' }, { transform: `rotate(${a}deg)`, offset: .42, easing: 'ease-in-out' }, { transform: `rotate(${a * .9 - 7}deg)`, offset: .54, easing: 'ease-in-out' }, { transform: `rotate(${a + 3}deg)`, offset: .66, easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: `rotate(${a + 190}deg)` }], { duration: LEN, easing: 'linear' });
+      }
+      const pin = W * .03 + H * .03;
+      el('div', 'abs', { left: W / 2 - pin + 'px', top: H - pin + 'px', width: pin * 2 + 'px', height: pin * 2 + 'px', borderRadius: '50%', background: '#F3E3A6', border: '2px solid #3E2620', zIndex: 40 });
+    } },
+
+  { id: 'lock', name: 'Heart padlock', desc: 'A big heart padlock drops in, a little key slides into it and turns, the shackle springs open and the heart bursts into stars, hearts and sparkles.',
+    build(stage) {
+      const { W, H, S, D, el, go, at } = kit(stage);
+      stage.style.background = 'radial-gradient(circle, rgba(255,253,248,.55) 2px, transparent 2.6px) 0 0 / 20px 20px, #E8A3B8';
+      const z = S * .62, all = at(el('div', 'abs', { zIndex: 3 }), z);
+      go(all, [{ transform: `translateY(${-H}px) rotate(-14deg)`, easing: 'cubic-bezier(.3,1.35,.5,1)' }, { transform: 'none', offset: .2 }, { transform: 'none', offset: .5, easing: 'ease-in-out' }, { transform: 'scale(.9)', offset: .62, easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: 'scale(1.9)', opacity: 1, offset: .74 }, { transform: 'scale(3)', opacity: 0, offset: .84 }, { transform: 'scale(3)', opacity: 0 }], { duration: LEN, easing: 'linear' });
+      const sh = el('div', 'abs', { inset: 0, transformOrigin: '70% 42%' }, all);
+      sh.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block;overflow:visible"><path d="M31 42V22a19 19 0 0 1 38 0v20" fill="none" stroke="#3E2620" stroke-width="11"/><path d="M31 42V22a19 19 0 0 1 38 0v20" fill="none" stroke="#F3E3A6" stroke-width="7.5"/></svg>`;
+      go(sh, [{ transform: 'none' }, { transform: 'none', offset: .5, easing: 'cubic-bezier(.3,1.8,.5,1)' }, { transform: 'translateY(-9%) rotate(24deg)', offset: .6 }, { transform: 'translateY(-9%) rotate(24deg)' }], { duration: LEN, easing: 'linear' });
+      const body = el('div', 'abs', { inset: 0 }, all);
+      body.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block;overflow:visible"><g transform="translate(2 20) scale(3)"><path d="${HEART}" fill="#D94A86" stroke="#3E2620" stroke-width="1"/><path d="${HEART}" transform="translate(2.4 2.3) scale(.85)" fill="none" stroke="#FFFDF8" stroke-width=".7" stroke-dasharray="1.4 1.3"/></g><circle cx="50" cy="58" r="6" fill="#3E2620"/><path d="M47.5 60h5l2 13h-9z" fill="#3E2620"/></svg>`;
+      const key = el('div', 'abs', { inset: 0, transformOrigin: '50% 58%' }, all);
+      key.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block;overflow:visible"><g stroke="#3E2620" stroke-width="1.6" stroke-linejoin="round" fill="#CDD36A"><path d="M47.6 56h4.8v28h-4.8z"/><path d="M52.4 58h6v4h-6zM52.4 65h4.5v4h-4.5z"/><path d="M50 84c-7-6-15 0-12 7 2 5 8 8 12 12 4-4 10-7 12-12 3-7-5-13-12-7z"/></g></svg>`;
+      go(key, [{ transform: `translateY(${z * 1.3}px)`, opacity: 1 }, { transform: `translateY(${z * 1.3}px)`, offset: .2, easing: 'cubic-bezier(.3,.9,.4,1)' }, { transform: 'none', offset: .36, easing: 'cubic-bezier(.4,0,.3,1.3)' }, { transform: 'rotate(90deg)', offset: .5 }, { transform: 'rotate(90deg)' }], { duration: LEN, easing: 'linear' });
+      for (let i = 0; i < 46; i++) {
+        const a = i / 46 * Math.PI * 2 + rnd(-.1, .1), d = D * rnd(.12, .6), sz = S * rnd(.09, .2), p = at(el('div', 'abs', { zIndex: 2 }), sz);
+        p.innerHTML = svg32(shape(i % 2 ? HEART : STAR, pick(['#D94A86', '#CDD36A', '#F3E3A6', '#FFFDF8', '#6E7B3C'])), '100%');
+        go(p, [{ transform: 'scale(0)' }, { transform: `translate(${Math.cos(a) * d * .8}px, ${Math.sin(a) * d * .8}px) scale(1.2) rotate(${rnd(-160, 160)}deg)`, offset: .5 }, { transform: `translate(${Math.cos(a) * d * 1.25}px, ${Math.sin(a) * d * 1.25}px) scale(.9) rotate(${rnd(-300, 300)}deg)` }], { duration: LEN * .36, delay: LEN * .63, easing: 'cubic-bezier(.2,.7,.5,1)' });
+      }
+    } },
+
+  { id: 'cursors', name: 'Cursor party', desc: 'A crowd of little arrow cursors zooms in from every side, each one clicks and sets off a ring of colour and sparkles, faster and faster, then they all dash off the screen.',
+    build(stage) {
+      const { W, H, S, D, el, go, at } = kit(stage);
+      stage.style.background = PAPERS[0];
+      const cols = ['#D94A86', '#CDD36A', '#F3E3A6', '#6E7B3C', '#FFFDF8', '#2F4BB5', '#C2333B'], n = 20, gx = 5, gy = 4;
+      const order = [...Array(n).keys()].sort(() => Math.random() - .5);
+      order.forEach((cell, i) => {
+        const x = (cell % gx + .5 + rnd(-.25, .25)) * W / gx, y = (Math.floor(cell / gx) + .5 + rnd(-.25, .25)) * H / gy;
+        const sz = S * rnd(.13, .2), col = cols[i % cols.length], a = rnd(0, Math.PI * 2), hit = 380 + 1150 * (1 - Math.pow(1 - i / n, 1.5));
+        const ring = at(el('div', 'abs', { borderRadius: '50%', background: col, border: '2px solid #3E2620', zIndex: 1 }), S * .6, S * .6, x, y);
+        go(ring, [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(.9)', opacity: .95, offset: .6 }, { transform: 'scale(1.15)', opacity: 0 }], { duration: 760, delay: hit, easing: 'cubic-bezier(.2,.8,.3,1)' });
+        for (let k = 0; k < 7; k++) {
+          const b = k / 7 * Math.PI * 2, d = S * .24, sp = at(el('div', 'abs spark', { background: '#3E2620', zIndex: 2 }), S * .05, S * .05, x, y);
+          go(sp, [{ transform: 'scale(0)', opacity: 1 }, { transform: `translate(${Math.cos(b) * d}px, ${Math.sin(b) * d}px) scale(1.2)`, opacity: 1, offset: .6 }, { transform: `translate(${Math.cos(b) * d * 1.4}px, ${Math.sin(b) * d * 1.4}px) scale(0)`, opacity: 0 }], { duration: 560, delay: hit, easing: 'ease-out' });
+        }
+        // the tip of the arrow is the element's top left corner
+        const c = el('div', 'abs', { left: x + 'px', top: y + 'px', width: sz + 'px', height: sz + 'px', transformOrigin: '0 0', zIndex: 3, filter: 'drop-shadow(0 4px 3px rgba(62,38,32,.35))' });
+        c.innerHTML = `<svg viewBox="0 0 24 24" width="100%" height="100%" style="display:block;overflow:visible"><path d="M0 0l17.5 9.2-7.3 2.3 4.6 8.2-3.8 2.1-4.6-8.2L1.3 19z" fill="${col}" stroke="#3E2620" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+        const q = hit / LEN, far = `translate(${Math.cos(a) * D}px, ${Math.sin(a) * D}px)`;
+        go(c, [{ transform: far, easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: 'none', offset: q - .03 }, { transform: 'scale(.72)', offset: q }, { transform: 'none', offset: q + .05 }, { transform: 'none', offset: Math.max(.78, q + .06), easing: 'cubic-bezier(.6,0,.9,.5)' }, { transform: `translate(${-Math.cos(a) * D}px, ${-Math.sin(a) * D}px)` }], { duration: LEN, easing: 'linear' });
+      });
+    } },
+
+  { id: 'zipper', name: 'Zip it open', desc: 'Two pieces of patterned cloth close over the screen, a zip with a heart pull runs down the middle, and the cloth parts to show the real page underneath.',
+    build(stage) {
+      const { W, H, S, el, go } = kit(stage);
+      const E = 'cubic-bezier(.5,0,.4,1)', o = { duration: LEN, easing: 'linear' }, t = S * .05, pull = S * .24;
+      [[-1, PAPERS[5]], [1, PAPERS[1]]].forEach(([dir, paper]) => {
+        const wrap = el('div', 'abs', { inset: 0, filter: 'drop-shadow(0 0 8px rgba(62,38,32,.55))' });
+        const cloth = el('div', 'abs', { inset: 0, background: paper }, wrap);
+        // the metal teeth, half of them on each side, along the middle seam
+        el('div', 'abs', { top: 0, bottom: 0, left: dir < 0 ? W / 2 - t * 1.7 + 'px' : W / 2 + 'px', width: t * 1.7 + 'px', background: '#3E2620' }, cloth);
+        el('div', 'abs', { top: dir < 0 ? 0 : t * .5 + 'px', bottom: 0, left: dir < 0 ? W / 2 - t * .8 + 'px' : W / 2 + 'px', width: t * .8 + 'px', background: `repeating-linear-gradient(0deg, #F3E3A6 0 ${t * .5}px, #3E2620 ${t * .5}px ${t}px)` }, cloth);
+        const edge = (top, y) => dir < 0 ? `polygon(0% 0%, ${50 - top}% 0%, 50% ${y}%, 50% 100%, 0% 100%)` : `polygon(100% 0%, ${50 + top}% 0%, 50% ${y}%, 50% 100%, 100% 100%)`;
+        go(cloth, [{ clipPath: edge(0, 0) }, { clipPath: edge(0, 0), offset: .3, easing: E }, { clipPath: edge(30, 100), offset: .8 }, { clipPath: edge(30, 100) }], o);
+        go(wrap, [{ transform: `translateX(${dir * 52}%)`, easing: 'cubic-bezier(.3,.9,.4,1)' }, { transform: 'none', offset: .16 }, { transform: 'none', offset: .76, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: `translateX(${dir * 60}%)` }], o);
+      });
+      const p = el('div', 'abs', { left: W / 2 - pull / 2 + 'px', top: -pull * .2 + 'px', width: pull + 'px', height: pull + 'px', zIndex: 5, filter: 'drop-shadow(0 6px 4px rgba(62,38,32,.45))' });
+      p.innerHTML = `<svg viewBox="0 0 32 32" width="100%" height="100%" style="display:block;overflow:visible"><path d="M11 1h10l-2 11h-6z" fill="#F3E3A6" stroke="#3E2620" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 9v6" stroke="#3E2620" stroke-width="2.4"/><g transform="translate(5 13) scale(.69)">${shape(HEART, '#D94A86')}</g></svg>`;
+      go(p, [{ transform: 'translateY(-130%)' }, { transform: 'translateY(-130%)', offset: .14, easing: 'cubic-bezier(.3,1.4,.5,1)' }, { transform: 'none', offset: .26 }, { transform: 'none', offset: .3, easing: E }, { transform: `translateY(${H}px)`, offset: .8 }, { transform: `translateY(${H * 1.4}px)` }], o);
+    } },
+
+  { id: 'roller', name: 'Paint roller', desc: 'Chubby paint rollers run across the screen from both sides, each one rolling out a strip of a different scrapbook paper, until everything is redecorated and the strips slide off.',
+    build(stage) {
+      const { W, H, el, go } = kit(stage);
+      stage.style.background = '#FBF3E4';
+      const n = 5, h = H / n, rw = h * .46, papers = [PAPERS[7], PAPERS[1], PAPERS[3], PAPERS[0], PAPERS[4]];
+      for (let i = 0; i < n; i++) {
+        const dir = i % 2 ? -1 : 1, delay = i * 130, dur = 1050, o = { duration: dur, delay, easing: 'cubic-bezier(.45,0,.35,1)' };
+        const strip = el('div', 'abs', { left: 0, top: i * h - 1 + 'px', width: '100%', height: h + 2 + 'px', background: papers[i], borderTop: '2px solid #3E2620' });
+        go(strip, [{ clipPath: dir > 0 ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0% 0 0%)' }], o);
+        strip.animate([{ transform: 'none' }, { transform: `translateX(${dir * 104}%)` }], { duration: 480, delay: 1480 + i * 70, easing: 'cubic-bezier(.6,0,.8,.4)', fill: 'forwards' });
+        const r = el('div', 'abs', { left: -rw / 2 + 'px', top: i * h + h * .03 + 'px', width: rw + 'px', height: h * .94 + 'px', zIndex: 4 });
+        const arm = el('div', 'abs', { top: '44%', width: h * .8 + 'px', height: h * .12 + 'px', background: '#F3E3A6', border: '2px solid #3E2620', borderRadius: h + 'px' }, r);
+        arm.style[dir > 0 ? 'left' : 'right'] = '70%';
+        const drum = el('div', 'abs', { inset: 0, borderRadius: rw * .3 + 'px', border: '2px solid #3E2620', background: `linear-gradient(90deg, rgba(62,38,32,.28), rgba(255,253,248,.45) 40%, rgba(62,38,32,.3)), ${papers[i]}`, boxShadow: '0 8px 12px -6px rgba(62,38,32,.6)' }, r);
+        go(drum, [{ backgroundPosition: '0 0, 0 0' }, { backgroundPosition: `0 0, ${-dir * 160}px 0` }], o);
+        go(r, [{ transform: `translateX(${dir > 0 ? -rw : W + rw}px)` }, { transform: `translateX(${dir > 0 ? W : 0}px)` }], o);
+        r.animate([{ transform: `translateX(${dir > 0 ? W : 0}px)` }, { transform: `translateX(${dir > 0 ? W + h * 1.6 : -h * 1.6}px)` }], { duration: 260, delay: delay + dur, fill: 'forwards', easing: 'ease-out' });
+      }
+    } },
+];
+const grid = document.getElementById('grid');
+function run(stage, l, loop) {
+  stage.replaceChildren(); stage.removeAttribute('style');
+  l.build(stage);
+  if (loop) stage._t = setTimeout(() => run(stage, l, true), LEN + 700);
+}
+grid.innerHTML = LOADERS.map((l, i) => `<div class="tile"><div class="stage" data-k="${l.id}"></div>
+  <div class="info"><span class="n">${i + 1}</span><button class="play" data-id="${l.id}">Play</button><b>${l.name}</b><p>${l.desc}</p></div></div>`).join('');
+document.fonts.ready.then(() => grid.querySelectorAll('.stage').forEach((s, i) => setTimeout(() => run(s, LOADERS.find((l) => l.id === s.dataset.k), true), i * 250)));
+
+let busy = false;
+grid.addEventListener('click', (e) => {
+  const b = e.target.closest('.play'); if (!b || busy) return;
+  busy = true;
+  const s = document.createElement('div'); s.className = 'stage full';
+  document.body.appendChild(s);
+  run(s, LOADERS.find((x) => x.id === b.dataset.id), false);
+  setTimeout(() => { s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => { s.remove(); busy = false; }; }, LEN);
+});
+window.run = run; window.LOADERS = LOADERS;
+</script>
+</body>
+</html>

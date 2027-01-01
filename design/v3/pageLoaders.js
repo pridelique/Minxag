@@ -1,5 +1,5 @@
 // ver.3 page-change loaders: a full-screen animation that plays while the app moves to
-// another page. Each sidebar group has its own (see GROUP below). Designed on loaders-5.html.
+// another page. Each sidebar group has its own (see GROUP below). Designed on loaders-5.html, loaders-6.html and loaders-7.html.
 import { COIN_ICONS } from './coinIcons';
 const coinPic = (id) => (COIN_ICONS.find((c) => c.id === id) ?? COIN_ICONS[0]).svg;
 const svg32 = (inner, size, css = '') => `<svg viewBox="0 0 32 32" width="${size}" height="${size}" style="display:block;overflow:visible;${css}">${inner}</svg>`;
@@ -47,6 +47,11 @@ function doily(fill, bumps, holes) {
     <path d="${d}Z" fill="${fill}" stroke="#3E2620" stroke-width=".5" mask="url(#dm${bumps}${holes})"/>
     <circle cx="50" cy="50" r="13" fill="none" stroke="#3E2620" stroke-width=".4" stroke-dasharray="1 1.5"/><circle cx="50" cy="50" r="41" fill="none" stroke="#3E2620" stroke-width=".35" stroke-dasharray="1 1.6"/></svg>`;
 }
+// 32 x 32 heart and star outlines
+const HEART = 'M16 27S4 19.6 4 11.6C4 7.6 7 5 10.4 5c2.4 0 4.3 1.3 5.6 3.2C17.3 6.3 19.2 5 21.6 5 25 5 28 7.6 28 11.6 28 19.6 16 27 16 27z';
+const STAR = 'M16 3.5l3.7 7.6 8.3 1.2-6 5.9 1.4 8.3L16 22.6l-7.4 3.9 1.4-8.3-6-5.9 8.3-1.2z';
+const shape = (d, fill) => `<path d="${d}" fill="${fill}" stroke="#3E2620" stroke-width="1.6" stroke-linejoin="round"/>`;
+
 const LOADERS = [
   { id: 'slots', name: 'Lucky reels', desc: 'Three slot-machine reels spin through coins, hearts and stars, stop one by one on three matching stars, and the jackpot bursts into sparkles.',
     build(stage) {
@@ -132,15 +137,37 @@ const LOADERS = [
       }
     } },
 
+  { id: 'lock', name: 'Heart padlock', desc: 'A big heart padlock drops in, a little key slides into it and turns, the shackle springs open and the heart bursts into stars, hearts and sparkles.',
+    build(stage) {
+      const { W, H, S, D, el, go, at } = kit(stage);
+      stage.style.background = 'radial-gradient(circle, rgba(255,253,248,.55) 2px, transparent 2.6px) 0 0 / 20px 20px, #E8A3B8';
+      const z = S * .62, all = at(el('div', 'abs', { zIndex: 3 }), z);
+      go(all, [{ transform: `translateY(${-H}px) rotate(-14deg)`, easing: 'cubic-bezier(.3,1.35,.5,1)' }, { transform: 'none', offset: .2 }, { transform: 'none', offset: .5, easing: 'ease-in-out' }, { transform: 'scale(.9)', offset: .62, easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: 'scale(1.9)', opacity: 1, offset: .74 }, { transform: 'scale(3)', opacity: 0, offset: .84 }, { transform: 'scale(3)', opacity: 0 }], { duration: LEN, easing: 'linear' });
+      const sh = el('div', 'abs', { inset: 0, transformOrigin: '70% 42%' }, all);
+      sh.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block;overflow:visible"><path d="M31 42V22a19 19 0 0 1 38 0v20" fill="none" stroke="#3E2620" stroke-width="11"/><path d="M31 42V22a19 19 0 0 1 38 0v20" fill="none" stroke="#F3E3A6" stroke-width="7.5"/></svg>`;
+      go(sh, [{ transform: 'none' }, { transform: 'none', offset: .5, easing: 'cubic-bezier(.3,1.8,.5,1)' }, { transform: 'translateY(-9%) rotate(24deg)', offset: .6 }, { transform: 'translateY(-9%) rotate(24deg)' }], { duration: LEN, easing: 'linear' });
+      const body = el('div', 'abs', { inset: 0 }, all);
+      body.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block;overflow:visible"><g transform="translate(2 20) scale(3)"><path d="${HEART}" fill="#D94A86" stroke="#3E2620" stroke-width="1"/><path d="${HEART}" transform="translate(2.4 2.3) scale(.85)" fill="none" stroke="#FFFDF8" stroke-width=".7" stroke-dasharray="1.4 1.3"/></g><circle cx="50" cy="58" r="6" fill="#3E2620"/><path d="M47.5 60h5l2 13h-9z" fill="#3E2620"/></svg>`;
+      const key = el('div', 'abs', { inset: 0, transformOrigin: '50% 58%' }, all);
+      key.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block;overflow:visible"><g stroke="#3E2620" stroke-width="1.6" stroke-linejoin="round" fill="#CDD36A"><path d="M47.6 56h4.8v28h-4.8z"/><path d="M52.4 58h6v4h-6zM52.4 65h4.5v4h-4.5z"/><path d="M50 84c-7-6-15 0-12 7 2 5 8 8 12 12 4-4 10-7 12-12 3-7-5-13-12-7z"/></g></svg>`;
+      go(key, [{ transform: `translateY(${z * 1.3}px)`, opacity: 1 }, { transform: `translateY(${z * 1.3}px)`, offset: .2, easing: 'cubic-bezier(.3,.9,.4,1)' }, { transform: 'none', offset: .36, easing: 'cubic-bezier(.4,0,.3,1.3)' }, { transform: 'rotate(90deg)', offset: .5 }, { transform: 'rotate(90deg)' }], { duration: LEN, easing: 'linear' });
+      for (let i = 0; i < 46; i++) {
+        const a = i / 46 * Math.PI * 2 + rnd(-.1, .1), d = D * rnd(.12, .6), sz = S * rnd(.09, .2), p = at(el('div', 'abs', { zIndex: 2 }), sz);
+        p.innerHTML = svg32(shape(i % 2 ? HEART : STAR, pick(['#D94A86', '#CDD36A', '#F3E3A6', '#FFFDF8', '#6E7B3C'])), '100%');
+        go(p, [{ transform: 'scale(0)' }, { transform: `translate(${Math.cos(a) * d * .8}px, ${Math.sin(a) * d * .8}px) scale(1.2) rotate(${rnd(-160, 160)}deg)`, offset: .5 }, { transform: `translate(${Math.cos(a) * d * 1.25}px, ${Math.sin(a) * d * 1.25}px) scale(.9) rotate(${rnd(-300, 300)}deg)` }], { duration: LEN * .36, delay: LEN * .63, easing: 'cubic-bezier(.2,.7,.5,1)' });
+      }
+    } },
+
 ];
 const BY_ID = Object.fromEntries(LOADERS.map((l) => [l.id, l]));
 
 // Sidebar groups (same as in src/components/Layout.tsx), each with its own loader:
-// every day, keepsakes, everything else. 'vortex' is a spare, not used by any group.
+// every day, keepsakes, everything else, settings. 'polaroids' is a spare, not used by any group.
 const GROUP = {
   '/': 'doily', '/calendar': 'doily', '/todo': 'doily', '/focus': 'doily', '/plan': 'doily', '/habits': 'doily',
-  '/vision': 'polaroids', '/collection': 'polaroids', '/letters': 'polaroids', '/notes': 'polaroids',
-  '/rewards': 'slots', '/review': 'slots', '/projects': 'slots', '/countdowns': 'slots', '/settings': 'slots',
+  '/vision': 'vortex', '/collection': 'vortex', '/letters': 'vortex', '/notes': 'vortex',
+  '/rewards': 'slots', '/review': 'slots', '/projects': 'slots', '/countdowns': 'slots',
+  '/settings': 'lock',
 };
 
 const CSS = `

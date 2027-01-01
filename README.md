@@ -370,13 +370,14 @@ You can change all of this in **Settings**. Your choices are saved with your dat
 
 Choose which ones you want, or hide them all.
 
-**Page loaders**: when you jump to another page from the menu, a short animation (about 2 seconds) plays with stickers and patterned paper. The menu has three groups, and each one has its own animation:
+**Page loaders**: when you jump to another page from the menu, a short animation (about 2 seconds) plays with stickers and patterned paper. The menu has four groups, and each one has its own animation:
 
 | Group | Pages | Animation |
 |---|---|---|
 | 1 | Dashboard, Calendar, To-do, Focus, Daily plan, Habits | lace doilies that spin open |
-| 2 | Vision board, Collection, Letters, Notes | polaroids tossed on the page, with a camera flash |
-| 3 | Rewards, Weekly review, Projects, Countdowns, Settings | slot-machine reels that stop on three stars |
+| 2 | Vision board, Collection, Letters, Notes | glitter that swirls into the middle and bursts out |
+| 3 | Rewards, Weekly review, Projects, Countdowns | slot-machine reels that stop on three stars |
+| 4 | Settings | a key opens a heart padlock, and it bursts into hearts and stars |
 
 ---
 
